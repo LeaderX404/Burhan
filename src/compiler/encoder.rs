@@ -164,8 +164,9 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
                 return Ok(vec![0x48, 0x89, 0x04, 0x25, 0x00, 0x80, 0x0B, 0x00]);
             }
             ("[0XA0000]", "AL") => {
-                // 32-bit protected-mode: MOV byte ptr [0xA0000], AL (moffs8).
-                return Ok(vec![0xA2, 0x00, 0x00, 0x0A, 0x00]);
+                // Absolute SIB addressing is valid in both 32-bit and 64-bit modes.
+                // MOV byte ptr [0xA0000], AL.
+                return Ok(vec![0x88, 0x04, 0x25, 0x00, 0x00, 0x0A, 0x00]);
             }
             _ => {}
         }
@@ -421,7 +422,7 @@ mod tests {
     fn encodes_mode13h_framebuffer_byte_store() {
         assert_eq!(
             encode_to_bytes("MOV [0xA0000], AL").unwrap(),
-            vec![0xA2, 0x00, 0x00, 0x0A, 0x00]
+            vec![0x88, 0x04, 0x25, 0x00, 0x00, 0x0A, 0x00]
         );
     }
 
