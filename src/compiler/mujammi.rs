@@ -1230,6 +1230,12 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     code.extend_from_slice(
         &super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes(),
     );
+    code.extend_from_slice(&[0xC7, 0x05]); // Initialize shell line length.
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]); // Initialize shell prompt offset.
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_START_X_ADDRESS.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
     code.extend_from_slice(&[0xC7, 0x05]); // MOV [blink_counter], 0
     code.extend_from_slice(&super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS.to_le_bytes());
     code.extend_from_slice(&0u32.to_le_bytes());
@@ -1929,7 +1935,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let timer_isr = build_cursor_timer_isr();
     let draw_routine = build_glyph_draw_routine();
 
-    // Capture every static text operation and shape it before code generation.
+    // Capture all static text and shape it before layout.
     let mut draw_specs = Vec::<(String, Vec<[u8; 16]>, u32, u32)>::new();
     for statement in &statements {
         match statement {
@@ -1940,12 +1946,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                     .into_iter()
                     .map(|glyph| glyph.bitmap)
                     .collect::<Vec<_>>();
-                draw_specs.push((
-                    symbol.clone(),
-                    glyphs,
-                    312,
-                    8,
-                ));
+                draw_specs.push((symbol.clone(), glyphs, 312, 8));
             }
             Statement::DrawText { symbol, text, x, y } => {
                 let glyphs = super::font::shape_text(text)
@@ -1979,30 +1980,69 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let draw_routine_offset = timer_isr_offset
         .checked_add(timer_isr.len())
         .ok_or_else(|| "موضع روتين الرسم تجاوز المجال.".to_owned())?;
-    let consumer_offset = draw_routine_offset
+    let line_renderer_offset = draw_routine_offset
         .checked_add(draw_routine.len())
-        .ok_or_else(|| "موضع مستهلك لوحة المفاتيح تجاوز المجال.".to_owned())?;
+        .ok_or_else(|| "موضع مشكّل سطر الإدخال تجاوز المجال.".to_owned())?;
 
-    // Reserve one isolated bitmap for each distinct key character.
+    // The interactive atlas contains four contextual forms for every supported key.
     let mut key_characters = Vec::<char>::new();
     for entry in super::keyboard::KEY_MAP {
         if !entry.arabic.is_control() && !key_characters.contains(&entry.arabic) {
             key_characters.push(entry.arabic);
         }
     }
-    let dummy_addresses = key_characters
+    for character in super::shell::PROMPT.chars() {
+        if !key_characters.contains(&character) {
+            key_characters.push(character);
+        }
+    }
+
+    let flags_lookup_template = build_live_flags_lookup(&key_characters);
+    let dummy_glyphs = key_characters
         .iter()
         .copied()
-        .filter(|character| !character.is_control())
-        .map(|character| (character, 0u32))
+        .map(|character| (character, [0u32; 4]))
         .collect::<Vec<_>>();
+    let bitmap_lookup_template = build_live_bitmap_lookup(&dummy_glyphs, [0u32; 4]);
+
+    let renderer_template = build_live_line_renderer(
+        line_renderer_offset,
+        0,
+        0,
+        draw_routine_offset,
+    )?;
+    let flags_lookup_offset = line_renderer_offset
+        .checked_add(renderer_template.len())
+        .ok_or_else(|| "موضع جدول خصائص الاتصال تجاوز المجال.".to_owned())?;
+    let bitmap_lookup_offset = flags_lookup_offset
+        .checked_add(flags_lookup_template.len())
+        .ok_or_else(|| "موضع أطلس الأشكال تجاوز المجال.".to_owned())?;
+
+    let prompt_glyphs = super::font::shape_text(super::shell::PROMPT);
+    let prompt_draw_offset = bitmap_lookup_offset
+        .checked_add(bitmap_lookup_template.len())
+        .ok_or_else(|| "موضع طابعة الموجّه تجاوز المجال.".to_owned())?;
+    let prompt_template = build_prompt_draw_routine(
+        &vec![0u32; prompt_glyphs.len()],
+        prompt_draw_offset,
+        draw_routine_offset,
+    )?;
+
+    let consumer_offset = prompt_draw_offset
+        .checked_add(prompt_template.len())
+        .ok_or_else(|| "موضع مستهلك لوحة المفاتيح تجاوز المجال.".to_owned())?;
     let consumer_template =
-        build_keyboard_consumer(&dummy_addresses, consumer_offset, draw_routine_offset, 0)?;
-    let payload_code_size = consumer_offset
+        build_keyboard_consumer(consumer_offset, line_renderer_offset, 0)?;
+    let dispatcher_offset = consumer_offset
         .checked_add(consumer_template.len())
+        .ok_or_else(|| "موضع منفّذ أوامر الصدفة تجاوز المجال.".to_owned())?;
+    let dispatcher_template =
+        build_shell_dispatcher(dispatcher_offset, line_renderer_offset, prompt_draw_offset)?;
+    let payload_code_size = dispatcher_offset
+        .checked_add(dispatcher_template.len())
         .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
 
-    // Put pre-shaped static glyphs and the interactive font atlas after executable code.
+    // Put all code-addressed data after executable code so absolute references stay stable.
     let mut inline_data = Vec::<u8>::new();
     let mut draw_addresses = HashMap::<String, Vec<u32>>::new();
     for (symbol, glyphs, _, _) in &draw_specs {
@@ -2020,35 +2060,79 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         draw_addresses.insert(symbol.clone(), addresses);
     }
 
-    let mut key_addresses = Vec::<(char, u32)>::with_capacity(key_characters.len());
+    let mut key_glyph_addresses = Vec::<(char, [u32; 4])>::with_capacity(key_characters.len());
     for character in key_characters {
-        let offset = payload_code_size
-            .checked_add(inline_data.len())
-            .ok_or_else(|| "إزاحة أطلس لوحة المفاتيح تجاوزت المجال.".to_owned())?;
-        let address = PAYLOAD_BASE
-            .checked_add(u32::try_from(offset).map_err(|_| "عنوان أطلس الخط تجاوز 32-bit.".to_owned())?)
-            .ok_or_else(|| "عنوان أطلس الخط تجاوز 32-bit.".to_owned())?;
-        key_addresses.push((character, address));
-        inline_data.extend_from_slice(
-            &super::font::bitmap_for(character, super::font::Form::Isolated),
-        );
+        let mut addresses = [0u32; 4];
+        for (form_index, form) in [
+            super::font::Form::Isolated,
+            super::font::Form::Final,
+            super::font::Form::Initial,
+            super::font::Form::Medial,
+        ].into_iter().enumerate() {
+            let offset = payload_code_size
+                .checked_add(inline_data.len())
+                .ok_or_else(|| "إزاحة أطلس الحروف تجاوزت المجال.".to_owned())?;
+            let address = PAYLOAD_BASE
+                .checked_add(u32::try_from(offset).map_err(|_| "عنوان أطلس الحروف تجاوز المجال.".to_owned())?)
+                .ok_or_else(|| "عنوان أطلس الحروف تجاوز المجال.".to_owned())?;
+            addresses[form_index] = address;
+            inline_data.extend_from_slice(&super::font::bitmap_for(character, form));
+        }
+        key_glyph_addresses.push((character, addresses));
     }
 
-    let blank_bitmap_offset = payload_code_size
-        .checked_add(inline_data.len())
-        .ok_or_else(|| "إزاحة صورة المسح تجاوزت المجال.".to_owned())?;
-    let blank_bitmap_address = PAYLOAD_BASE
-        .checked_add(u32::try_from(blank_bitmap_offset).map_err(|_| "عنوان صورة المسح تجاوز المجال.".to_owned())?)
-        .ok_or_else(|| "عنوان صورة المسح تجاوز المجال.".to_owned())?;
-    inline_data.extend_from_slice(&[0u8; 16]);
+    let mut fallback_addresses = [0u32; 4];
+    for (form_index, form) in [
+        super::font::Form::Isolated,
+        super::font::Form::Final,
+        super::font::Form::Initial,
+        super::font::Form::Medial,
+    ].into_iter().enumerate() {
+        let offset = payload_code_size
+            .checked_add(inline_data.len())
+            .ok_or_else(|| "إزاحة حروف الاحتياط تجاوزت المجال.".to_owned())?;
+        let address = PAYLOAD_BASE
+            .checked_add(u32::try_from(offset).map_err(|_| "عنوان حروف الاحتياط تجاوز المجال.".to_owned())?)
+            .ok_or_else(|| "عنوان حروف الاحتياط تجاوز المجال.".to_owned())?;
+        fallback_addresses[form_index] = address;
+        inline_data.extend_from_slice(&super::font::bitmap_for('?', form));
+    }
 
-    let keyboard_consumer = build_keyboard_consumer(
-        &key_addresses,
-        consumer_offset,
+    let mut prompt_addresses = Vec::<u32>::with_capacity(prompt_glyphs.len());
+    for glyph in &prompt_glyphs {
+        let offset = payload_code_size
+            .checked_add(inline_data.len())
+            .ok_or_else(|| "إزاحة صور الموجّه تجاوزت المجال.".to_owned())?;
+        let address = PAYLOAD_BASE
+            .checked_add(u32::try_from(offset).map_err(|_| "عنوان صور الموجّه تجاوز المجال.".to_owned())?)
+            .ok_or_else(|| "عنوان صور الموجّه تجاوز المجال.".to_owned())?;
+        prompt_addresses.push(address);
+        inline_data.extend_from_slice(&glyph.bitmap);
+    }
+
+    let flags_lookup = build_live_flags_lookup(&key_characters);
+    debug_assert_eq!(flags_lookup.len(), flags_lookup_template.len());
+    let bitmap_lookup = build_live_bitmap_lookup(&key_glyph_addresses, fallback_addresses);
+    debug_assert_eq!(bitmap_lookup.len(), bitmap_lookup_template.len());
+    let line_renderer = build_live_line_renderer(
+        line_renderer_offset,
+        flags_lookup_offset,
+        bitmap_lookup_offset,
         draw_routine_offset,
-        blank_bitmap_address,
     )?;
+    debug_assert_eq!(line_renderer.len(), renderer_template.len());
+    let prompt_draw = build_prompt_draw_routine(
+        &prompt_addresses,
+        prompt_draw_offset,
+        draw_routine_offset,
+    )?;
+    debug_assert_eq!(prompt_draw.len(), prompt_template.len());
+    let keyboard_consumer =
+        build_keyboard_consumer(consumer_offset, line_renderer_offset, dispatcher_offset)?;
     debug_assert_eq!(keyboard_consumer.len(), consumer_template.len());
+    let shell_dispatcher =
+        build_shell_dispatcher(dispatcher_offset, line_renderer_offset, prompt_draw_offset)?;
+    debug_assert_eq!(shell_dispatcher.len(), dispatcher_template.len());
 
     let idt_offset = payload_code_size
         .checked_add(inline_data.len())
