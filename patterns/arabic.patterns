@@ -1,0 +1,5 @@
+# External Arabic morphology pattern registry
+# Format: name|prefix|template|rules
+# Slots {1}, {2}, {3} receive the three root radicals.
+# Supported fixed engine rule: collapse_weak_gemination
+AlTaf3ila|ال|ت{1}{2}{3}ة|collapse_weak_gemination
