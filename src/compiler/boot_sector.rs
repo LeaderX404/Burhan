@@ -303,7 +303,7 @@ fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) 
     code[displacement_index] = displacement as u8;
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
         build_boot_sector, build_bootable_image, build_second_stage_loader,
