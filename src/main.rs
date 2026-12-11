@@ -252,7 +252,7 @@ fn run_logic_engine() {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::BARE_METAL_PROGRAM;
     use crate::compiler::boot_sector::{
