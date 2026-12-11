@@ -1845,9 +1845,7 @@ fn render_assembly(source: &str) -> Result<String, String> {
             }
             Statement::Return => lines.push("RET".to_owned()),
             Statement::Exit => {
-                lines.push("STI".to_owned());
-                lines.push("HLT".to_owned());
-                lines.push("JMP $".to_owned());
+                lines.push("JMP burhan_keyboard_consumer".to_owned());
             }
             Statement::Instruction(instruction) => lines.push(instruction),
             Statement::PrintLiteral { .. } => {
@@ -1855,7 +1853,8 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push("; shape UTF-8 text into Arabic glyph forms".to_owned());
                 lines.push("MOV ESI, <bitmap rows>".to_owned());
                 lines.push("CALL burhan_draw_glyph".to_owned());
-                lines.push("; each set bit writes one byte into 0xA0000 framebuffer".to_owned());
+                lines.push("MOV [0xA0000], AL ; pixel write in 256-color Mode 13h".to_owned());
+                lines.push("; each set bit writes one byte into the framebuffer".to_owned());
             }
             Statement::DrawText { text, x, y, .. } => {
                 lines.push(format!("; Arabic draw: {text:?} at ({x}, {y}), RTL"));
