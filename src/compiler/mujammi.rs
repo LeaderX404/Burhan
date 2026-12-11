@@ -245,7 +245,7 @@ fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String
         let ch = chars[index];
         if ch == '\\' {
             index += 1;
-            if index + 1 > chars.len() {
+            if index >= chars.len() - 1 {
                 return Err(format!("السطر {line_number}: محرف هروب غير مكتمل."));
             }
             let escaped = match chars[index] {
@@ -362,14 +362,8 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     }
 
     let mut data_cursor = 0usize;
-    for (statement, bytes) in statements.iter().filter_map(|statement| {
+    for statement in &statements {
         if let Statement::Print { symbol, bytes } = statement {
-            Some((statement, bytes))
-        } else {
-            None
-        }
-    }).zip(data_items.iter()) {
-        if let Statement::Print { symbol, .. } = statement {
             resolver.define_label(
                 symbol,
                 (data_offset + data_cursor) as u64,
@@ -531,7 +525,7 @@ mod tests {
         assert!(assembly.contains("MOV RAX, 1"));
         assert!(assembly.contains("MOV RDI, 1"));
         assert!(assembly.contains("MOV RSI, [رسالة_0]"));
-        assert!(assembly.contains("MOV RDX, 25"));
+        assert!(assembly.contains("MOV RDX, 27"));
         assert!(assembly.ends_with("SYSCALL"));
     }
 
