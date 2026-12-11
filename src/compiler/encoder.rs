@@ -3,6 +3,38 @@
 //! يدعم MOV وADD وSUB وCMP وJMP وSYSCALL وXOR وRET.
 //! لا يعتمد على NASM أو GAS أو GCC.
 
+use std::collections::HashMap;
+
+/// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.
+#[derive(Debug, Clone, Default)]
+pub struct Resolver {
+    symbols: HashMap<String, u64>,
+}
+
+impl Resolver {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// تسجيل علامة بإزاحة ملفية؛ يرفض إعادة تعريف الاسم.
+    pub fn define_label(&mut self, name: &str, file_offset: u64) -> Result<(), String> {
+        if name.trim().is_empty() {
+            return Err("اسم العلامة فارغ.".to_owned());
+        }
+        if self.symbols.contains_key(name) {
+            return Err(format!("العلامة «{name}» معرّفة مسبقاً."));
+        }
+        self.symbols.insert(name.to_owned(), file_offset);
+        Ok(())
+    }
+
+    /// إرجاع إزاحة العلامة داخل الملف، أو None إن لم تكن معرّفة.
+    pub fn resolve_label(&self, name: &str) -> Option<u64> {
+        self.symbols.get(name).copied()
+    }
+}
+
+
 #[derive(Debug, Clone, Copy)]
 struct OpcodeSpec {
     mnemonic: &'static str,
@@ -164,6 +196,29 @@ fn parse_signed_imm32(value: &str) -> Result<i32, String> {
             "القيمة «{value}» خارج مجال immediate/displacement الموقّع 32-bit."
         )
     })
+}
+
+#[cfg(test)]
+mod resolver_tests {
+    use super::Resolver;
+
+    #[test]
+    fn resolves_file_offsets_for_ascii_and_arabic_labels() {
+        let mut resolver = Resolver::new();
+        resolver.define_label("start", 0x1000).unwrap();
+        resolver.define_label("رسالة", 0x2000).unwrap();
+
+        assert_eq!(resolver.resolve_label("start"), Some(0x1000));
+        assert_eq!(resolver.resolve_label("رسالة"), Some(0x2000));
+        assert_eq!(resolver.resolve_label("missing"), None);
+    }
+
+    #[test]
+    fn rejects_duplicate_labels() {
+        let mut resolver = Resolver::new();
+        resolver.define_label("نهاية", 64).unwrap();
+        assert!(resolver.define_label("نهاية", 128).is_err());
+    }
 }
 
 #[cfg(test)]
