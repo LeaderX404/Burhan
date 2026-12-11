@@ -827,6 +827,12 @@ fn statement_size(
 }
 
 fn emit_instruction(code: &mut Vec<u8>, instruction: &str) -> Result<(), String> {
+    // Compatibility path for the older hosted ELF compiler only. The new
+    // bare-metal backend rejects syscall instructions and never calls this.
+    if instruction.trim().eq_ignore_ascii_case("SYSCALL") {
+        code.extend_from_slice(&[0x0F, 0x05]);
+        return Ok(());
+    }
     code.extend_from_slice(&encode_to_bytes(instruction)?);
     Ok(())
 }
@@ -1114,6 +1120,211 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     })
 }
 
+fn baremetal_print_size(bytes: &[u8]) -> Result<usize, String> {
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+    let mut size = 0usize;
+    let mut column = 0usize;
+
+    for character in text.chars() {
+        if !character.is_ascii() {
+            return Err(format!(
+                "لا يدعم VGA text mode محارف Unicode «{character}» دون محرك خطوط؛ استخدم ASCII في صورة الإقلاع الحالية."
+            ));
+        }
+        match character {
+            '\r' => {}
+            '\n' => {
+                size += 6; // ADD EDI, (80 - column) * 2
+                column = 0;
+            }
+            _ => {
+                size += 10; // MOV AX, cell; MOV [EDI], AX; ADD EDI, 2
+                column += 1;
+                if column == 80 {
+                    column = 0;
+                }
+            }
+        }
+    }
+
+    Ok(size)
+}
+
+fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
+    match statement {
+        Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
+        Statement::PrintLiteral { bytes, .. } => baremetal_print_size(bytes),
+        Statement::Call(_) | Statement::Jump(_) => Ok(5),
+        Statement::ConditionalJump { .. } => Ok(6),
+        Statement::Return => Ok(1),
+        Statement::Exit => Ok(4), // CLI; HLT; JMP back to HLT.
+        Statement::Instruction(instruction) => Err(format!(
+            "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
+        )),
+        Statement::AssignVariable { .. }
+        | Statement::ReadVariable { .. }
+        | Statement::PrintVariable { .. }
+        | Statement::PointerLoad { .. } => Err(
+            "عمليات المتغيرات والمؤشرات تحتاج إلى تخصيص ذاكرة bare-metal؛ لم تُربط بهذا الهدف بعد."
+                .to_owned(),
+        ),
+    }
+}
+
+fn emit_vga_print(
+    code: &mut Vec<u8>,
+    bytes: &[u8],
+    column: &mut usize,
+) -> Result<(), String> {
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+
+    for character in text.chars() {
+        if !character.is_ascii() {
+            return Err(format!(
+                "المحرف «{character}» يحتاج إلى خط عربي مخصص؛ VGA text mode لا يعرض Unicode مباشرة."
+            ));
+        }
+
+        match character {
+            '\r' => {}
+            '\n' => {
+                let advance = ((80 - *column) * 2) as u32;
+                code.extend_from_slice(&[0x81, 0xC7]); // ADD EDI, imm32
+                code.extend_from_slice(&advance.to_le_bytes());
+                *column = 0;
+            }
+            value => {
+                let cell = (value as u16) | 0x0F00; // White foreground, black background.
+                code.extend_from_slice(&[
+                    0x66, 0xB8, cell as u8, (cell >> 8) as u8, // MOV AX, cell
+                    0x66, 0x89, 0x07,                         // MOV [EDI], AX
+                    0x83, 0xC7, 0x02,                         // ADD EDI, 2
+                ]);
+                *column += 1;
+                if *column == 80 {
+                    *column = 0;
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Compile the Arabic source subset directly to 32-bit protected-mode code.
+///
+/// The emitted program writes ASCII characters to VGA text memory at 0xB8000.
+/// No Linux syscalls, ELF metadata, or hosted runtime are present in this code.
+pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
+    let (statements, _, _) = parse_program(source)?;
+
+    // EDI is the VGA text cursor; flat protected-mode segments are installed
+    // by the first-stage bootloader before this payload is entered.
+    const VGA_PREAMBLE: [u8; 5] = [0xBF, 0x00, 0x80, 0x0B, 0x00]; // MOV EDI, 0xB8000
+    let mut offsets = Vec::with_capacity(statements.len());
+    let mut code_size = VGA_PREAMBLE.len();
+
+    for statement in &statements {
+        offsets.push(code_size);
+        code_size = code_size
+            .checked_add(baremetal_statement_size(statement)?)
+            .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
+    }
+
+    let mut code_labels = HashMap::<String, usize>::new();
+    let mut function_labels = HashMap::<String, usize>::new();
+
+    for (statement, offset) in statements.iter().zip(offsets.iter()) {
+        match statement {
+            Statement::Label(name) => {
+                if code_labels.insert(name.clone(), *offset).is_some() {
+                    return Err(format!("العلامة «{name}» مكررة."));
+                }
+            }
+            Statement::FunctionLabel(name) => {
+                if code_labels.insert(name.clone(), *offset).is_some() {
+                    return Err(format!("العلامة «{name}» مكررة."));
+                }
+                function_labels.insert(name.clone(), *offset);
+            }
+            _ => {}
+        }
+    }
+
+    for statement in &statements {
+        match statement {
+            Statement::Call(name) if !function_labels.contains_key(name) => {
+                return Err(format!("الدالة المستهدفة «{name}» غير معرّفة."));
+            }
+            Statement::Jump(name) | Statement::ConditionalJump { label: name, .. }
+                if !code_labels.contains_key(name) =>
+            {
+                return Err(format!("العلامة الهدف «{name}» غير معرّفة."));
+            }
+            _ => {}
+        }
+    }
+
+    let mut code = Vec::with_capacity(code_size);
+    code.extend_from_slice(&VGA_PREAMBLE);
+    let mut column = 0usize;
+
+    for statement in &statements {
+        match statement {
+            Statement::Label(_) | Statement::FunctionLabel(_) => {}
+            Statement::PrintLiteral { bytes, .. } => {
+                emit_vga_print(&mut code, bytes, &mut column)?;
+            }
+            Statement::Call(name) => {
+                let target = *function_labels.get(name)
+                    .ok_or_else(|| format!("الدالة «{name}» غير معرّفة."))?;
+                let next = code.len() + 5;
+                let displacement = i32::try_from(target as i64 - next as i64)
+                    .map_err(|_| format!("مسافة CALL إلى «{name}» تجاوزت rel32."))?;
+                code.push(0xE8);
+                code.extend_from_slice(&displacement.to_le_bytes());
+            }
+            Statement::Return => code.push(0xC3),
+            Statement::Exit => code.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]),
+            Statement::Jump(name) => {
+                let target = *code_labels.get(name)
+                    .ok_or_else(|| format!("العلامة «{name}» غير معرّفة."))?;
+                let next = code.len() + 5;
+                let displacement = i32::try_from(target as i64 - next as i64)
+                    .map_err(|_| format!("مسافة JMP إلى «{name}» تجاوزت rel32."))?;
+                code.push(0xE9);
+                code.extend_from_slice(&displacement.to_le_bytes());
+            }
+            Statement::ConditionalJump { mnemonic, label } => {
+                let target = *code_labels.get(label)
+                    .ok_or_else(|| format!("العلامة «{label}» غير معرّفة."))?;
+                let next = code.len() + 6;
+                let displacement = i32::try_from(target as i64 - next as i64)
+                    .map_err(|_| format!("مسافة القفز إلى «{label}» تجاوزت rel32."))?;
+                let opcode: [u8; 2] = match mnemonic.as_str() {
+                    "JE" => [0x0F, 0x84],
+                    "JNE" => [0x0F, 0x85],
+                    "JG" => [0x0F, 0x8F],
+                    "JL" => [0x0F, 0x8C],
+                    _ => return Err(format!("القفزة الشرطية «{mnemonic}» غير مدعومة.")),
+                };
+                code.extend_from_slice(&opcode);
+                code.extend_from_slice(&displacement.to_le_bytes());
+            }
+            _ => {
+                return Err(
+                    "يتضمن البرنامج أمراً غير مدعوم في هدف bare-metal الحالي.".to_owned(),
+                );
+            }
+        }
+    }
+
+    debug_assert_eq!(code.len(), code_size);
+    Ok(code)
+}
+
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
 pub fn translate_to_asm(arabic_code: &str) -> String {
     match render_assembly(arabic_code) {
@@ -1201,6 +1412,32 @@ mod tests {
     };
     use super::super::encoder::Resolver;
     use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
+
+    #[test]
+    fn يبني_كود_vga_مباشرا_دون_syscall() {
+        let code = super::compile_baremetal_program("اطبع \"BURHAN\"").unwrap();
+        assert_eq!(&code[..5], &[0xBF, 0x00, 0x80, 0x0B, 0x00]);
+        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0x89, 0x07]));
+        assert!(code.windows(3).any(|bytes| bytes == [0x83, 0xC7, 0x02]));
+        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn يجمع_استدعاء_الدالة_والعودة_في_هدف_32_بت() {
+        let source = "دالة_تحية:\nاطبع \"FUNCTION\"\nارجع\nاطبع \"START\"\nنادِ دالة_تحية\nاطبع \"END\"";
+        let code = super::compile_baremetal_program(source).unwrap();
+        let call = code.iter().position(|byte| *byte == 0xE8).unwrap();
+        let displacement = i32::from_le_bytes(code[call + 1..call + 5].try_into().unwrap());
+        let target = (call + 5) as i64 + displacement as i64;
+        assert!(target > call as i64);
+        assert!(code.contains(&0xC3));
+        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn يرفض_النصوص_العربية_حتى_يتوفر_محرك_خطوط_vga() {
+        assert!(super::compile_baremetal_program("اطبع \"برهان\"").is_err());
+    }
 
     #[test]
     fn يحسب_قيم_حساب_الجمل_للحروف_والاسم() {
