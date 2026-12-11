@@ -631,6 +631,56 @@ mod tests {
     }
 
     #[test]
+    fn يترجم_صياغة_المقارنة_والطرح_العربية() {
+        let assembler = ArabicAssembler::new();
+        assert_eq!(
+            assembler.translate("اطرح ١ من المسجل_الثاني").unwrap(),
+            "SUB RBX, 1"
+        );
+        assert_eq!(
+            assembler.translate("قارن المسجل_الثاني بـ ٠").unwrap(),
+            "CMP RBX, 0"
+        );
+    }
+
+    #[test]
+    fn يترجم_القفزات_الشرطية_الأربع_إلى_علامات() {
+        let source = "إذا تساوى اقفز إلى متساوي\nإذا اختلف اقفز إلى مختلف\nإذا كان أكبر اقفز إلى اكبر\nإذا كان أصغر اقفز إلى اصغر";
+        let assembly = translate_to_asm(source);
+
+        assert!(assembly.contains("JE متساوي"));
+        assert!(assembly.contains("JNE مختلف"));
+        assert!(assembly.contains("JG اكبر"));
+        assert!(assembly.contains("JL اصغر"));
+    }
+
+    #[test]
+    fn يحسب_الإزاحة_السالبة_للقفز_الخلفي_بدقة() {
+        let source = "احمل ٣ في المسجل_الثاني\nعلامة_الحلقة:\nاطبع \"مرحباً\"\nاطرح ١ من المسجل_الثاني\nقارن المسجل_الثاني بـ ٠\nإذا كان أكبر اقفز إلى علامة_الحلقة";
+        let program = compile_program(source).unwrap();
+
+        // MOV RBX,3 (7) + PRINT (30) + SUB RBX,1 (7) + CMP RBX,0 (7).
+        // JG is six bytes, and its next-instruction offset is 57.
+        // The loop label is at offset 7, so rel32 = 7 - 57 = -50.
+        assert!(program.code.windows(6).any(|bytes| {
+            bytes == [0x0F, 0x8F, 0xCE, 0xFF, 0xFF, 0xFF]
+        }));
+    }
+
+    #[test]
+    fn يحسب_طول_القفز_الشرطي_في_المرحلة_الأولى() {
+        let source = "بداية:\nإذا اختلف اقفز إلى نهاية\nنهاية:";
+        let program = compile_program(source).unwrap();
+        let target = program.resolver.resolve_label("نهاية").unwrap();
+        let after_branch_file_offset = 0x1000 + 6;
+
+        assert_eq!(target as i64 - after_branch_file_offset as i64, 0);
+        assert!(program.code.windows(6).any(|bytes| {
+            bytes == [0x0F, 0x85, 0, 0, 0, 0]
+        }));
+    }
+
+    #[test]
     fn يرفض_علامة_غير_معرّفة_وعلامات_مكررة() {
         assert!(compile_program("اقفز إلى مجهولة").is_err());
         assert!(compile_program("نهاية:\nنهاية:").is_err());
