@@ -264,6 +264,22 @@ mod tests {
     }
 
     #[test]
+    fn encodes_linux_write_syscall_register_arguments() {
+        assert_eq!(
+            encode_to_bytes("MOV RDI, 1").unwrap(),
+            vec![0x48, 0xC7, 0xC7, 0x01, 0x00, 0x00, 0x00]
+        );
+        assert_eq!(
+            encode_to_bytes("MOV RSI, 4202496").unwrap(),
+            vec![0x48, 0xC7, 0xC6, 0x00, 0x20, 0x40, 0x00]
+        );
+        assert_eq!(
+            encode_to_bytes("MOV RDX, 27").unwrap(),
+            vec![0x48, 0xC7, 0xC2, 0x1B, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
     fn encodes_cmp_rax_imm32() {
         assert_eq!(
             encode_to_bytes("CMP RAX, 5").unwrap(),
@@ -307,7 +323,7 @@ mod tests {
 
     #[test]
     fn rejects_unsupported_mnemonics_registers_and_immediate_ranges() {
-        assert!(encode_to_bytes("MOV RCX, 1").is_err());
+        assert!(encode_to_bytes("MOV R8, 1").is_err());
         assert!(encode_to_bytes("MOV RAX, 2147483648").is_err());
         assert!(encode_to_bytes("RET 1").is_err());
         assert!(encode_to_bytes("XOR RBX, RBX").is_err());
