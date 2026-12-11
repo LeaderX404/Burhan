@@ -357,7 +357,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
 
     for (statement, code_offset) in statements.iter().zip(statement_offsets.iter()) {
         if let Statement::Label(name) = statement {
-            resolver.define_label(name, (ELF_CODE_FILE_OFFSET + code_offset) as u64)?;
+            resolver.define_label(name, (ELF_CODE_FILE_OFFSET + *code_offset) as u64)?;
         }
     }
 
@@ -413,7 +413,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
                     .resolve_label(name)
                     .ok_or_else(|| format!("العلامة الهدف «{name}» غير معرّفة."))?;
                 let next_instruction_file_offset =
-                    (ELF_CODE_FILE_OFFSET + code_offset + 5) as u64;
+                    (ELF_CODE_FILE_OFFSET + *code_offset + 5) as u64;
                 let displacement = target_file_offset as i64
                     - next_instruction_file_offset as i64;
                 let displacement = i32::try_from(displacement).map_err(|_| {
