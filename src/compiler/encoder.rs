@@ -1,6 +1,6 @@
 //! مُرمّز تعليمات محدود لمعمارية x86_64.
 //!
-//! يدعم MOV وADD وSUB وCMP وJMP وSYSCALL وXOR وRET.
+//! يدعم تعليمات الحساب والتحكم والوصول إلى الذاكرة وSYSCALL.
 //! لا يعتمد على NASM أو GAS أو GCC.
 
 use std::collections::HashMap;
@@ -92,6 +92,58 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
         .to_ascii_uppercase();
 
+    // RIP-relative LEA: the displacement is measured from the next instruction.
+    if mnemonic == "LEA" {
+        let operands = instruction[mnemonic.len()..].trim();
+        let (destination, address) = operands
+            .split_once(',')
+            .ok_or_else(|| "صيغة LEA تتطلب مسجلاً وعنواناً.".to_owned())?;
+        let destination = destination.trim().to_ascii_uppercase();
+        let destination_code = register_code(&destination)?;
+        let address = address.trim();
+        let inner = address
+            .strip_prefix('[')
+            .and_then(|value| value.strip_suffix(']'))
+            .ok_or_else(|| "صيغة LEA المدعومة هي [RIP + displacement].".to_owned())?
+            .trim();
+        let displacement_text = inner
+            .strip_prefix("RIP")
+            .ok_or_else(|| "صيغة LEA المدعومة تستخدم RIP-relative addressing.".to_owned())?
+            .trim()
+            .strip_prefix('+')
+            .map(str::trim)
+            .unwrap_or_else(|| inner.strip_prefix("RIP").unwrap().trim());
+        let displacement = parse_signed_imm32(displacement_text)?;
+        let modrm = (destination_code << 3) | 0b101;
+        let mut bytes = vec![0x48, 0x8D, modrm];
+        bytes.extend_from_slice(&displacement.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    // Register-to-register and the two memory forms used by the variable runtime.
+    if mnemonic == "MOV" {
+        let operands = instruction[mnemonic.len()..].trim();
+        let (destination, source) = operands
+            .split_once(',')
+            .ok_or_else(|| "صيغة MOV تتطلب معاملين مفصولين بفاصلة.".to_owned())?;
+        let destination = destination.trim().to_ascii_uppercase();
+        let source = source.trim().to_ascii_uppercase();
+
+        match (destination.as_str(), source.as_str()) {
+            ("[RAX]", "RBX") => return Ok(vec![0x48, 0x89, 0x18]),
+            ("RBX", "[RAX]") => return Ok(vec![0x48, 0x8B, 0x18]),
+            _ => {}
+        }
+
+        if let (Ok(destination_code), Ok(source_code)) =
+            (register_code(&destination), register_code(&source))
+        {
+            // MOV r/m64, r64: ModRM.mod=11, reg=source, r/m=destination.
+            let modrm = 0b11_000_000 | (source_code << 3) | destination_code;
+            return Ok(vec![0x48, 0x89, modrm]);
+        }
+    }
+
     // CMP RAX, imm32 uses the accumulator-specific encoding.
     // Other supported registers use group-1 opcode 81 /7 with ModRM.
     if mnemonic == "CMP" {
@@ -181,7 +233,18 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
     let register = register.trim().to_ascii_uppercase();
     let register_code = register_code(&register)?;
 
-    let immediate = parse_signed_imm32(immediate.trim())?;
+    let immediate_text = immediate.trim();
+    let immediate = match parse_signed_imm32(immediate_text) {
+        Ok(value) => value,
+        Err(error) if mnemonic == "MOV" => {
+            let value = parse_unsigned_imm64(immediate_text).ok_or(error)?;
+            // MOV r64, imm64: REX.W + B8+rd + imm64.
+            let mut bytes = vec![0x48, 0xB8 + register_code];
+            bytes.extend_from_slice(&value.to_le_bytes());
+            return Ok(bytes);
+        }
+        Err(error) => return Err(error),
+    };
     let extension = spec
         .extension
         .ok_or_else(|| format!("جدول الترميز للتعليمة {mnemonic} غير مكتمل."))?;
@@ -209,6 +272,17 @@ fn register_code(register: &str) -> Result<u8, String> {
         "RSI" => Ok(0b110),
         "RDI" => Ok(0b111),
         _ => Err(format!("المسجل «{register}» غير مدعوم في هذا الترميز.")),
+    }
+}
+
+fn parse_unsigned_imm64(value: &str) -> Option<u64> {
+    if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
+        if hex.is_empty() {
+            return None;
+        }
+        u64::from_str_radix(hex, 16).ok()
+    } else {
+        value.parse::<u64>().ok()
     }
 }
 
@@ -305,6 +379,37 @@ mod tests {
         assert_eq!(
             encode_to_bytes("MOV RDX, 27").unwrap(),
             vec![0x48, 0xC7, 0xC2, 0x1B, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_memory_load_and_store_exactly() {
+        assert_eq!(
+            encode_to_bytes("MOV [RAX], RBX").unwrap(),
+            vec![0x48, 0x89, 0x18]
+        );
+        assert_eq!(
+            encode_to_bytes("MOV RBX, [RAX]").unwrap(),
+            vec![0x48, 0x8B, 0x18]
+        );
+    }
+
+    #[test]
+    fn encodes_rip_relative_lea_and_register_moves() {
+        assert_eq!(
+            encode_to_bytes("LEA RAX, [RIP + 0]").unwrap(),
+            vec![0x48, 0x8D, 0x05, 0, 0, 0, 0]
+        );
+        assert_eq!(encode_to_bytes("MOV RSI, RAX").unwrap(), vec![0x48, 0x89, 0xC6]);
+        assert_eq!(encode_to_bytes("MOV RBX, RAX").unwrap(), vec![0x48, 0x89, 0xC3]);
+        assert_eq!(encode_to_bytes("MOV RDX, RBX").unwrap(), vec![0x48, 0x89, 0xDA]);
+    }
+
+    #[test]
+    fn encodes_full_width_register_immediates() {
+        assert_eq!(
+            encode_to_bytes("MOV RBX, 0x8877665544332211").unwrap(),
+            vec![0x48, 0xBB, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]
         );
     }
 
