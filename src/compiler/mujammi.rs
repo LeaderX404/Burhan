@@ -1334,8 +1334,12 @@ pub fn translate_to_asm(arabic_code: &str) -> String {
 }
 
 fn render_assembly(source: &str) -> Result<String, String> {
-    let (statements, _, variables) = parse_program(source)?;
-    let mut lines = Vec::new();
+    let (statements, _, _) = parse_program(source)?;
+    let mut lines = vec![
+        "BITS 32".to_owned(),
+        "MOV EDI, 0xB8000".to_owned(),
+    ];
+    let mut column = 0usize;
 
     for statement in statements {
         match statement {
@@ -1348,50 +1352,49 @@ fn render_assembly(source: &str) -> Result<String, String> {
             }
             Statement::Return => lines.push("RET".to_owned()),
             Statement::Exit => {
-                lines.push("MOV RAX, 60".to_owned());
-                lines.push("MOV RDI, 0".to_owned());
-                lines.push("SYSCALL".to_owned());
+                lines.push("CLI".to_owned());
+                lines.push("HLT".to_owned());
+                lines.push("JMP $".to_owned());
             }
             Statement::Instruction(instruction) => lines.push(instruction),
-            Statement::PrintLiteral { symbol, bytes } => {
-                lines.push("MOV RAX, 1".to_owned());
-                lines.push("MOV RDI, 1".to_owned());
-                lines.push(format!("MOV RSI, [{symbol}]"));
-                lines.push(format!("MOV RDX, {}", bytes.len()));
-                lines.push("SYSCALL".to_owned());
+            Statement::PrintLiteral { bytes, .. } => {
+                let text = std::str::from_utf8(&bytes)
+                    .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+                for character in text.chars() {
+                    if !character.is_ascii() {
+                        lines.push(format!("; Unicode «{character}» يحتاج إلى خط VGA مخصص"));
+                        continue;
+                    }
+                    match character {
+                        '\r' => {}
+                        '\n' => {
+                            let advance = (80 - column) * 2;
+                            lines.push(format!("ADD EDI, {advance}"));
+                            column = 0;
+                        }
+                        value => {
+                            lines.push(format!("MOV AX, 0x0F{:02X}", value as u8));
+                            lines.push("MOV [EDI], AX".to_owned());
+                            lines.push("ADD EDI, 2".to_owned());
+                            column += 1;
+                            if column == 80 {
+                                column = 0;
+                            }
+                        }
+                    }
+                }
             }
             Statement::AssignVariable { name, bytes } => {
-                let capacity = variables.get(&name).map(|layout| layout.capacity).unwrap_or(bytes.len());
-                lines.push(format!("; اجعل {name}: {} بايت، سعة محجوزة {capacity} في .bss", bytes.len()));
-                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
-                lines.push("MOV RBX, <قيمة 64-bit>".to_owned());
-                lines.push("MOV [RAX], RBX".to_owned());
+                lines.push(format!("; variable {name}, {} byte(s): not yet wired to the bare-metal heap", bytes.len()));
             }
             Statement::ReadVariable { name } => {
-                let capacity = variables.get(&name).map(|layout| layout.capacity).unwrap_or(VARIABLE_READ_CAPACITY);
-                lines.push(format!("; اقرأ حتى {capacity} بايتاً في {name}"));
-                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
-                lines.push("MOV RSI, RAX".to_owned());
-                lines.push("MOV RAX, 0".to_owned());
-                lines.push("MOV RDI, 0".to_owned());
-                lines.push(format!("MOV RDX, {capacity}"));
-                lines.push("SYSCALL".to_owned());
-                lines.push("MOV RBX, RAX".to_owned());
-                lines.push("MOV [عنوان_الطول], RBX".to_owned());
+                lines.push(format!("; keyboard input buffer for {name}: protected-mode IRQ1/IDT integration pending"));
             }
             Statement::PrintVariable { name } => {
-                lines.push(format!("; اطبع محتوى المتغير {name} وطوله المخزّن"));
-                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
-                lines.push("MOV RSI, RAX".to_owned());
-                lines.push("MOV RBX, [عنوان_الطول]".to_owned());
-                lines.push("MOV RDX, RBX".to_owned());
-                lines.push("MOV RAX, 1".to_owned());
-                lines.push("MOV RDI, 1".to_owned());
-                lines.push("SYSCALL".to_owned());
+                lines.push(format!("; print variable {name}: Unicode-aware VGA renderer pending"));
             }
             Statement::PointerLoad { name, register } => {
-                lines.push(format!("; تحميل عنوان المتغير {name} في {register}"));
-                lines.push(format!("LEA {register}, [RIP + <عنوان المتغير>]"));
+                lines.push(format!("; pointer to {name} in {register}: bare-metal memory layout pending"));
             }
         }
     }
@@ -1486,13 +1489,13 @@ mod tests {
     }
 
     #[test]
-    fn يترجم_اطبع_إلى_تعليمات_write_مع_مرجع_بيانات() {
-        let assembly = translate_to_asm("اطبع \"مرحباً بالعالم\"");
-        assert!(assembly.contains("MOV RAX, 1"));
-        assert!(assembly.contains("MOV RDI, 1"));
-        assert!(assembly.contains("MOV RSI, [رسالة_0]"));
-        assert!(assembly.contains("MOV RDX, 27"));
-        assert!(assembly.ends_with("SYSCALL"));
+    fn يترجم_اطبع_إلى_كتابة_vga_مباشرة() {
+        let assembly = translate_to_asm("اطبع \"HELLO\"");
+        assert!(assembly.contains("MOV EDI, 0xB8000"));
+        assert!(assembly.contains("MOV AX, 0x0F48"));
+        assert!(assembly.contains("MOV [EDI], AX"));
+        assert!(assembly.contains("ADD EDI, 2"));
+        assert!(!assembly.contains("SYSCALL"));
     }
 
     #[test]
