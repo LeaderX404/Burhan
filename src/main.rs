@@ -3,7 +3,7 @@
 mod compiler;
 
 use compiler::athar::ProofStatus;
-use compiler::boot_sector::{build_bootable_image, FLOPPY_IMAGE_SIZE};
+use compiler::boot_sector::build_bootable_image;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
