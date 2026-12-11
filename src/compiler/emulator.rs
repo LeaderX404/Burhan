@@ -998,6 +998,16 @@ impl BurhanEmulator {
                         _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(second)); return; }
                     }
                 }
+                0x0C | 0x24 => {
+                    let Some(value) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let left = self.read_reg8(0);
+                    let result = if opcode == 0x0C { left | value } else { left & value };
+                    self.write_reg8(0, result);
+                    self.zero_flag = result == 0;
+                    self.sign_flag = result & 0x80 != 0;
+                    self.carry_flag = false;
+                    self.overflow_flag = false;
+                }
                 0x0D => {
                     let Some(value) = self.fetch32() else { self.fail(self.eip() as usize); return; };
                     let result = self.reg(0) | value;
