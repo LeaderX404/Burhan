@@ -27,6 +27,29 @@ pub enum ShellEvent {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShellAction {
+    ClearScreen,
+    DrawText(Vec<ShapedGlyph>),
+    Jump(String),
+    Noop,
+    Unknown(String),
+}
+
+/// Interpret a submitted command into an explicit shell action.
+///
+/// The host-side shell model uses this dispatcher in tests. The same actions
+/// are the contract for the kernel-side machine-code dispatcher.
+pub fn execute_command(command: ShellCommand) -> ShellAction {
+    match command {
+        ShellCommand::Clear => ShellAction::ClearScreen,
+        ShellCommand::Print(text) => ShellAction::DrawText(shape_text(&text)),
+        ShellCommand::Jump(label) => ShellAction::Jump(label),
+        ShellCommand::Empty => ShellAction::Noop,
+        ShellCommand::Unknown(command) => ShellAction::Unknown(command),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shell {
     input: String,
     history: Vec<String>,
@@ -132,6 +155,20 @@ mod tests {
     fn rejects_malformed_jump_and_unknown_commands() {
         assert_eq!(parse_command("اقفز "), ShellCommand::Unknown("اقفز".into()));
         assert_eq!(parse_command("نفّذ"), ShellCommand::Unknown("نفّذ".into()));
+    }
+
+    #[test]
+    fn command_executor_maps_clear_print_and_jump_to_effects() {
+        use super::{execute_command, ShellAction};
+        assert_eq!(execute_command(ShellCommand::Clear), ShellAction::ClearScreen);
+        assert!(matches!(
+            execute_command(ShellCommand::Print("مر".into())),
+            ShellAction::DrawText(glyphs) if glyphs.len() == 2
+        ));
+        assert_eq!(
+            execute_command(ShellCommand::Jump("علامة".into())),
+            ShellAction::Jump("علامة".into())
+        );
     }
 
     #[test]
