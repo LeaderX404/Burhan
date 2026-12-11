@@ -21,7 +21,7 @@ run_cargo_checks() {
 }
 
 if command -v cargo >/dev/null 2>&1; then
-    echo "Rust toolchain found. Running tests and building the BIOS image..."
+    echo "Rust toolchain found. Running tests and building the ATA PIO image..."
     run_cargo_checks
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
@@ -55,7 +55,7 @@ echo "ATA disk image checks passed: 10 MiB and boot signature 55 AA."
 
 if command -v qemu-system-i386 >/dev/null 2>&1; then
     echo "QEMU is installed. Launch with:"
-    echo "qemu-system-i386 -drive format=raw,file=burhan.img,if=floppy"
+    echo "qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c"
 else
     echo "QEMU is not installed; emulator execution was not attempted."
 fi
