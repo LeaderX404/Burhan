@@ -494,7 +494,11 @@ mod tests {
     #[test]
     fn rejects_unsupported_mnemonics_registers_and_immediate_ranges() {
         assert!(encode_to_bytes("MOV R8, 1").is_err());
-        assert!(encode_to_bytes("MOV RAX, 2147483648").is_err());
+        assert_eq!(
+            encode_to_bytes("MOV RAX, 2147483648").unwrap(),
+            vec![0x48, 0xB8, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00]
+        );
+        assert!(encode_to_bytes("ADD RAX, 2147483648").is_err());
         assert!(encode_to_bytes("RET 1").is_err());
         assert!(encode_to_bytes("XOR RBX, RBX").is_err());
         assert!(encode_to_bytes("CMP R8, 1").is_err());
