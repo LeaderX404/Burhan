@@ -1392,7 +1392,7 @@ fn build_cursor_timer_isr() -> Vec<u8> {
     code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [visible], 0
     code.extend_from_slice(&visible.to_le_bytes());
     code.push(0);
-    code.extend_from_slice(&[0x74, 0x02, 0xB0, 0x0F, 0xEB, 0x02, 0xB0, 0x00]);
+    code.extend_from_slice(&[0x74, 0x04, 0xB0, 0x0F, 0xEB, 0x02, 0xB0, 0x00]);
     code.extend_from_slice(&[0xB9, 0x08, 0x00, 0x00, 0x00, 0xF3, 0xAA]); // Paint 8 underline pixels.
 
     let done_label = code.len();
@@ -2085,6 +2085,8 @@ mod tests {
         assert_eq!(&timer_gate[2..4], &0x0008u16.to_le_bytes());
         assert_eq!(timer_gate[5], 0x8E);
         assert_ne!(&timer_gate[..2], &[0, 0]);
+        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x00]));
+        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0xAA]));
 
         let handler = u32::from_le_bytes([
             gate[0], gate[1], gate[6], gate[7],
