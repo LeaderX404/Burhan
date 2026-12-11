@@ -68,7 +68,18 @@ fn run_direct_payload_emulator(scan_codes: &[u8]) {
     if !scan_codes.is_empty() {
         println!("حقن {} scan code عبر IRQ1 المحاكى: {:02X?}", scan_codes.len(), scan_codes);
     }
-    let emu = compiler::emulator::BurhanEmulator::run_kernel_with_scan_codes(&code, scan_codes);
+    let virtual_disk = match compiler::emulator::VirtualDisk::from_image(&image) {
+        Ok(disk) => disk,
+        Err(error) => {
+            eprintln!("تعذر تهيئة قرص RAM الافتراضي من burhan.img: {error}");
+            std::process::exit(1);
+        }
+    };
+    let emu = compiler::emulator::BurhanEmulator::run_kernel_with_scan_codes_and_disk(
+        &code,
+        scan_codes,
+        virtual_disk,
+    );
     println!("توقف المحاكي: {:?} | خطوات: {}", emu.stop_reason, emu.steps);
     println!("النص المستخرج من VGA:");
     compiler::emulator::print_screen_preview(&emu.vga);
