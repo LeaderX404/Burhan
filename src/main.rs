@@ -1,57 +1,65 @@
-//! نقطة تشغيل محرك برهان المنطقي.
+//! نقطة تشغيل محرك برهان المنطقي وعرض سجل الاستدلال.
 
 mod compiler;
 
+use compiler::athar::ProofStatus;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
 fn main() {
     println!("برهان — محرك المنطق والاستدلال");
-    println!("بناء شجرة المقدمات...");
+    println!("بناء شجرة القضايا الشرطية...");
 
     let mut shajara = JidhrGraph::new();
 
-    // المقدمة الصغرى: سقراط فرد ينتمي إلى صنف الإنسان.
-    let socrates = shajara.add_node(JidhrNode::new(
-        "سقراط".chars(),
-        "سقراط",
+    // Premise 1: rainfall is given as an established proposition.
+    let rain = shajara.add_node(
+        JidhrNode::new(
+            "مطر".chars(),
+            "هطول المطر",
+            IraabState::Marfoo,
+        )
+        .as_asserted(),
+    );
+
+    // Premise 2: if rain falls, the ground becomes wet.
+    let wet_ground = shajara.add_node(JidhrNode::new(
+        "بلل".chars(),
+        "ابتلال الأرض",
         IraabState::Marfoo,
     ));
 
-    // موضوع المقدمة الكبرى: الإنسان.
-    let human = shajara.add_node(JidhrNode::new(
-        "إنسان".chars(),
-        "إنسان",
-        IraabState::Marfoo,
-    ));
-
-    // محمول المقدمة الكبرى: الفناء.
-    let mortal = shajara.add_node(JidhrNode::new(
-        "فان".chars(),
-        "فان",
+    // Premise 3: if the ground is wet, plants benefit.
+    let plants_benefit = shajara.add_node(JidhrNode::new(
+        "نفع".chars(),
+        "انتفاع النبات",
         IraabState::Marfoo,
     ));
 
     if let Err(error) =
-        shajara.add_relation(socrates, human, RelationKind::InstanceOf)
+        shajara.add_relation(rain, wet_ground, RelationKind::Conditional)
     {
         eprintln!("{error}");
         std::process::exit(1);
     }
 
     if let Err(error) =
-        shajara.add_relation(human, mortal, RelationKind::UniversalPredicate)
+        shajara.add_relation(wet_ground, plants_benefit, RelationKind::Conditional)
     {
         eprintln!("{error}");
         std::process::exit(1);
     }
 
-    println!("المقدمة الكبرى: كل إنسان فان.");
-    println!("المقدمة الصغرى: سقراط إنسان.");
-    println!("\nتشغيل محرك الإعراب والاستدلال...");
+    println!("المقدمة الأولى: إذا هطل المطر ابتلت الأرض.");
+    println!("المقدمة الثانية: إذا ابتلت الأرض انتفع النبات.");
+    println!("المقدمة المثبتة: هطول المطر متحقق.");
+    println!("\nتشغيل محرك الاستدلال...");
 
-    // istidlal يتحقق من الإعراب أولاً، ثم يطبق القياس.
-    let natija = istidlal(&shajara);
-    println!("{natija}");
+    let trace = istidlal(&shajara);
+    println!("{trace}");
+
+    if trace.status == ProofStatus::InvalidGraph {
+        std::process::exit(1);
+    }
 }
