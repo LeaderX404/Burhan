@@ -70,7 +70,9 @@ fn run_direct_payload_emulator(scan_codes: &[u8]) {
     }
     let emu = compiler::emulator::BurhanEmulator::run_kernel_with_scan_codes(&code, scan_codes);
     println!("توقف المحاكي: {:?} | خطوات: {}", emu.stop_reason, emu.steps);
-    println!("VGA framebuffer (ASCII preview):");
+    println!("النص المستخرج من VGA:");
+    compiler::emulator::print_screen_preview(&emu.vga);
+    println!("معاينة البكسلات:");
     print!("{}", emu.render_ascii());
 }
 
