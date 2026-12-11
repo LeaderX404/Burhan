@@ -43,6 +43,7 @@ enum Statement {
     Label(String),
     FunctionLabel(String),
     PrintLiteral { symbol: String, bytes: Vec<u8> },
+    DrawText { symbol: String, text: String, x: u32, y: u32 },
     AssignVariable { name: String, bytes: Vec<u8> },
     ReadVariable { name: String },
     PrintVariable { name: String },
@@ -532,6 +533,26 @@ fn parse_pointer_load(
     }))
 }
 
+fn parse_graphics_coordinates(source: &str, line_number: usize) -> Result<(u32, u32), String> {
+    let coordinates = source.trim().trim_start_matches('[').trim_end_matches(']');
+    let pair = coordinates
+        .split_once('،')
+        .or_else(|| coordinates.split_once(','))
+        .ok_or_else(|| format!("السطر {line_number}: افصل الإحداثيين بفاصلة: x، y."))?;
+    let x = parse_arabic_number(pair.0.trim())
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(|| format!("السطر {line_number}: إحداثي x يجب أن يكون عدداً غير سالب."))?;
+    let y = parse_arabic_number(pair.1.trim())
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(|| format!("السطر {line_number}: إحداثي y يجب أن يكون عدداً غير سالب."))?;
+    if x > 312 || y > 184 {
+        return Err(format!(
+            "السطر {line_number}: نطاق Mode 13h هو 320x200؛ موضع النص يجب أن يترك مساحة لحرف 8x16."
+        ));
+    }
+    Ok((x, y))
+}
+
 fn parse_program(
     source: &str,
 ) -> Result<
@@ -671,6 +692,25 @@ fn parse_program(
                 Statement::ReadVariable {
                     name: name.to_owned(),
                 },
+            );
+            continue;
+        }
+
+        if let Some(rest) = line.strip_prefix("ارسم ") {
+            let (quoted_text, coordinates) = rest.split_once("\" في ").ok_or_else(|| {
+                format!("السطر {line_number}: الصيغة هي «ارسم \"نص عربي\" في س، ص».")
+            })?;
+            let literal = format!("{quoted_text}\"");
+            let bytes = parse_quoted_text(&literal, line_number)?;
+            let text = String::from_utf8(bytes)
+                .map_err(|_| format!("السطر {line_number}: النص المرسوم ليس UTF-8 صالحاً."))?;
+            let (x, y) = parse_graphics_coordinates(coordinates, line_number)?;
+            let symbol = format!("رسم_{print_index}");
+            print_index += 1;
+            push_statement(
+                &mut main_statements,
+                &mut active_function,
+                Statement::DrawText { symbol, text, x, y },
             );
             continue;
         }
