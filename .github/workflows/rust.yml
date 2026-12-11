@@ -1,4 +1,4 @@
-name: Burhan Rust CI
+name: Burhan Logic Engine CI
 
 on:
   push:
