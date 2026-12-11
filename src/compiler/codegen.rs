@@ -76,13 +76,14 @@ fn shift_arabic_char(ch: char) -> char {
 mod tests {
     use super::{generate_ir, obfuscate_ir};
     use crate::compiler::ir::{IRInstruction, Pattern};
-    use crate::compiler::lexer::tokenize;
+    use crate::compiler::lexer::{attach_aether_signature, tokenize};
     use crate::compiler::parser::Parser;
     use crate::compiler::semantic::analyze;
 
     #[test]
     fn يولد_تعليمات_جذرية_لجملة_برهان() {
-        let tokens = tokenize("اطبع التحية 10");
+        let signed = attach_aether_signature("اطبع التحية 10");
+        let tokens = tokenize(&signed).expect("بصمة الأثير صحيحة");
         let mut parser = Parser::new(tokens);
         let ast = parser.parse().expect("يجب أن ينجح التحليل النحوي");
         analyze(&ast).expect("يجب أن تنجح المراجعة الدلالية");
