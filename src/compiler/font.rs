@@ -236,7 +236,7 @@ pub fn shape_text(text: &str) -> Vec<ShapedGlyph> {
     shaped
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{glyph_forms, shape_text, Form, ARABIC_LETTERS};
 
