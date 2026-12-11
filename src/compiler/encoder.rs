@@ -92,6 +92,39 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
         .to_ascii_uppercase();
 
+    // The initial stack instruction set exposes the accumulator register.
+    if mnemonic == "PUSH" || mnemonic == "POP" {
+        let register = instruction[mnemonic.len()..].trim().to_ascii_uppercase();
+        if register != "RAX" {
+            return Err(format!("التعليمة {mnemonic} تدعم RAX فقط في هذا الإصدار."));
+        }
+        if mnemonic == "PUSH" {
+            return Ok(vec![0x50]);
+        }
+        return Ok(vec![0x58]);
+    }
+
+    // Direct near CALL: rel32 is relative to the next instruction.
+    if mnemonic == "CALL" {
+        let displacement_text = instruction[mnemonic.len()..].trim();
+        let displacement = parse_signed_imm32(displacement_text)?;
+        let mut bytes = vec![0xE8];
+        bytes.extend_from_slice(&displacement.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    // Register-register arithmetic encodings requested by the runtime.
+    if mnemonic == "ADD" || mnemonic == "SUB" {
+        let operands = instruction[mnemonic.len()..].trim();
+        if operands.eq_ignore_ascii_case("RAX, RBX") {
+            return Ok(if mnemonic == "ADD" {
+                vec![0x48, 0x01, 0xD8]
+            } else {
+                vec![0x48, 0x29, 0xD8]
+            });
+        }
+    }
+
     // RIP-relative LEA: the displacement is measured from the next instruction.
     if mnemonic == "LEA" {
         let operands = instruction[mnemonic.len()..].trim();
@@ -410,6 +443,25 @@ mod tests {
         assert_eq!(
             encode_to_bytes("MOV RBX, 0x8877665544332211").unwrap(),
             vec![0x48, 0xBB, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]
+        );
+    }
+
+    #[test]
+    fn encodes_stack_call_and_register_arithmetic() {
+        assert_eq!(encode_to_bytes("PUSH RAX").unwrap(), vec![0x50]);
+        assert_eq!(encode_to_bytes("POP RAX").unwrap(), vec![0x58]);
+        assert_eq!(
+            encode_to_bytes("CALL -16").unwrap(),
+            vec![0xE8, 0xF0, 0xFF, 0xFF, 0xFF]
+        );
+        assert_eq!(encode_to_bytes("RET").unwrap(), vec![0xC3]);
+        assert_eq!(
+            encode_to_bytes("ADD RAX, RBX").unwrap(),
+            vec![0x48, 0x01, 0xD8]
+        );
+        assert_eq!(
+            encode_to_bytes("SUB RAX, RBX").unwrap(),
+            vec![0x48, 0x29, 0xD8]
         );
     }
 
