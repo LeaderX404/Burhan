@@ -132,7 +132,8 @@ pub fn build_elf_with_bss(
     let names_name = section_names.len() as u32;
     section_names.extend_from_slice(b".shstrtab\0");
 
-    let section_table_offset = align_up(elf.len(), 8);
+    // Keep the SHT_NOBITS .bss offset at or before the section-header table.
+    let section_table_offset = align_up(elf.len().max(bss_offset), 8);
     elf.resize(section_table_offset, 0);
     let section_table_size = ELF_SECTION_HEADER_SIZE * SECTION_HEADER_COUNT as usize;
     let names_offset = section_table_offset + section_table_size;
@@ -334,6 +335,14 @@ mod tests {
             bss_file_offset(code_size, data_size) % 0x1000,
             0
         );
+    }
+
+    #[test]
+    fn section_table_follows_the_logical_bss_offset() {
+        let elf = build_elf_with_bss(vec![0xC3], b"data".to_vec(), 96);
+        let section_table = u64_at(&elf, 40) as usize;
+        let bss_offset = bss_file_offset(1, 4);
+        assert!(section_table >= bss_offset);
     }
 
     #[test]
