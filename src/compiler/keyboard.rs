@@ -26,6 +26,9 @@ pub const BARE_METAL_CURSOR_START_X: u32 = 312;
 pub const KEY_BACKSPACE: char = '\u{8}';
 pub const KEY_ENTER: char = '\n';
 pub const BARE_METAL_CURSOR_START_Y: u32 = 32;
+/// PIT timer state used by the IRQ0 blinking cursor handler.
+pub const BARE_METAL_BLINK_COUNTER_ADDRESS: u32 = 0x0002_0210;
+pub const BARE_METAL_BLINK_VISIBLE_ADDRESS: u32 = 0x0002_0214;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyMapEntry {
