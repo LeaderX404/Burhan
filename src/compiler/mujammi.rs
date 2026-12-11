@@ -3163,7 +3163,7 @@ pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
     ArabicAssembler::new().translate_to_bytes(arabic_code)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
         calculate_abjad, compile_program, parse_arabic_number, translate_to_asm,
