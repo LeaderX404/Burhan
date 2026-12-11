@@ -1,18 +1,31 @@
-//! Minimal, dependency-free x86 payload interpreter for focused instruction tests.
-//! It is not a BIOS/OS emulator; unsupported opcodes stop execution explicitly.
+//! Dependency-free direct-payload interpreter for the x86-32 subset emitted by Burhan.
+//!
+//! This is deliberately not a PC/BIOS emulator. It starts at the kernel payload,
+//! models flat 32-bit memory and Mode 13h VRAM, and stops at HLT/unsupported code.
 
 pub const RAM_SIZE: usize = 2 * 1024 * 1024;
 pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
-pub const DEFAULT_STEP_LIMIT: usize = 100_000;
+pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
+
+// x86 register encoding order is EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI.
+// Public register storage keeps the requested order and translates at the boundary.
+const X86_TO_SLOT: [usize; 8] = [0, 2, 3, 1, 6, 7, 4, 5];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StopReason {
     Halted,
+    WaitingForInput,
     StepLimit,
     UnsupportedOpcode(u8),
     MemoryFault(usize),
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Operand {
+    Register(u8),
+    Memory(u32),
 }
 
 #[derive(Debug, Clone)]
@@ -21,22 +34,28 @@ pub struct BurhanEmulator {
     /// Register order: EAX, EBX, ECX, EDX, ESI, EDI, ESP, EBP, EIP.
     pub registers: Vec<u32>,
     pub zero_flag: bool,
+    pub carry_flag: bool,
+    pub sign_flag: bool,
+    pub overflow_flag: bool,
     pub vga: Vec<u8>,
     pub steps: usize,
     pub stop_reason: Option<StopReason>,
+    direction_down: bool,
 }
 
 impl Default for BurhanEmulator {
     fn default() -> Self {
-        let mut ram = vec![0; RAM_SIZE];
-        // Initial stack near the top of the modeled RAM.
         Self {
-            ram: std::mem::take(&mut ram),
+            ram: vec![0; RAM_SIZE],
             registers: vec![0; 9],
             zero_flag: false,
+            carry_flag: false,
+            sign_flag: false,
+            overflow_flag: false,
             vga: vec![0; VGA_SIZE],
             steps: 0,
             stop_reason: None,
+            direction_down: false,
         }
     }
 }
@@ -48,132 +67,629 @@ impl BurhanEmulator {
 
     pub fn run_kernel_with_limit(payload: &[u8], step_limit: usize) -> Self {
         let mut emu = Self::default();
-        if PAYLOAD_BASE + payload.len() > emu.ram.len() {
-            emu.stop_reason = Some(StopReason::MemoryFault(PAYLOAD_BASE + payload.len()));
+        let Some(end) = PAYLOAD_BASE.checked_add(payload.len()) else {
+            emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
+            return emu;
+        };
+        if end > emu.ram.len() {
+            emu.stop_reason = Some(StopReason::MemoryFault(end));
             return emu;
         }
-        emu.ram[PAYLOAD_BASE..PAYLOAD_BASE + payload.len()].copy_from_slice(payload);
-        emu.registers[6] = (RAM_SIZE - 4) as u32; // ESP
-        emu.registers[8] = PAYLOAD_BASE as u32; // EIP
+
+        emu.ram[PAYLOAD_BASE..end].copy_from_slice(payload);
+        emu.set_reg(4, (RAM_SIZE - 16) as u32); // ESP
+        emu.registers[8] = PAYLOAD_BASE as u32;
         emu.execute(step_limit);
         emu
     }
 
+    #[inline]
+    fn reg(&self, x86_index: u8) -> u32 {
+        self.registers[X86_TO_SLOT[(x86_index & 7) as usize]]
+    }
+
+    #[inline]
+    fn set_reg(&mut self, x86_index: u8, value: u32) {
+        self.registers[X86_TO_SLOT[(x86_index & 7) as usize]] = value;
+    }
+
+    #[inline]
+    fn eip(&self) -> u32 {
+        self.registers[8]
+    }
+
+    #[inline]
+    fn set_eip(&mut self, value: u32) {
+        self.registers[8] = value;
+    }
+
     fn fetch8(&mut self) -> Option<u8> {
-        let ip = self.registers[8] as usize;
-        let value = *self.ram.get(ip)?;
-        self.registers[8] = self.registers[8].wrapping_add(1);
+        let address = self.eip() as usize;
+        let value = *self.ram.get(address)?;
+        self.set_eip(self.eip().wrapping_add(1));
         Some(value)
     }
 
+    fn fetch16(&mut self) -> Option<u16> {
+        let lo = self.fetch8()?;
+        let hi = self.fetch8()?;
+        Some(u16::from_le_bytes([lo, hi]))
+    }
+
     fn fetch32(&mut self) -> Option<u32> {
-        let mut bytes = [0; 4];
-        for b in &mut bytes { *b = self.fetch8()?; }
+        let bytes = [self.fetch8()?, self.fetch8()?, self.fetch8()?, self.fetch8()?];
         Some(u32::from_le_bytes(bytes))
     }
 
+    fn read_u8(&self, address: u32) -> Option<u8> {
+        self.ram.get(address as usize).copied()
+    }
+
+    fn read_u32(&self, address: u32) -> Option<u32> {
+        let start = address as usize;
+        let bytes = self.ram.get(start..start.checked_add(4)?)?;
+        Some(u32::from_le_bytes(bytes.try_into().ok()?))
+    }
+
+    fn write_u8(&mut self, address: u32, value: u8) -> bool {
+        let index = address as usize;
+        let Some(cell) = self.ram.get_mut(index) else { return false; };
+        *cell = value;
+        if (VGA_BASE..VGA_BASE + VGA_SIZE).contains(&index) {
+            self.vga[index - VGA_BASE] = value;
+        }
+        true
+    }
+
+    fn write_u32(&mut self, address: u32, value: u32) -> bool {
+        let bytes = value.to_le_bytes();
+        for (offset, byte) in bytes.into_iter().enumerate() {
+            if !self.write_u8(address.wrapping_add(offset as u32), byte) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn read_reg8(&self, index: u8) -> u8 {
+        let parent = if index < 4 { index } else { index - 4 };
+        let shift = if index < 4 { 0 } else { 8 };
+        (self.reg(parent) >> shift) as u8
+    }
+
+    fn write_reg8(&mut self, index: u8, value: u8) {
+        let parent = if index < 4 { index } else { index - 4 };
+        let shift = if index < 4 { 0 } else { 8 };
+        let old = self.reg(parent);
+        let mask = !(0xFFu32 << shift);
+        self.set_reg(parent, (old & mask) | ((value as u32) << shift));
+    }
+
+    fn decode_rm(&mut self, modrm: u8) -> Option<Operand> {
+        let mode = modrm >> 6;
+        let rm = modrm & 7;
+        if mode == 3 {
+            return Some(Operand::Register(rm));
+        }
+
+        let mut base = 0u32;
+        let mut has_base = true;
+        if rm == 4 {
+            let sib = self.fetch8()?;
+            let scale = (sib >> 6) & 3;
+            let index = (sib >> 3) & 7;
+            let base_index = sib & 7;
+            if index != 4 {
+                base = base.wrapping_add(self.reg(index).wrapping_shl(scale as u32));
+            }
+            if mode == 0 && base_index == 5 {
+                has_base = false;
+            } else {
+                base = base.wrapping_add(self.reg(base_index));
+            }
+        } else if mode == 0 && rm == 5 {
+            has_base = false;
+        } else {
+            base = self.reg(rm);
+        }
+
+        let displacement = match mode {
+            0 if !has_base => self.fetch32()? as i32,
+            0 => 0,
+            1 => self.fetch8()? as i8 as i32,
+            2 => self.fetch32()? as i32,
+            _ => return None,
+        };
+        Some(Operand::Memory(base.wrapping_add(displacement as u32)))
+    }
+
+    fn read_operand32(&self, operand: Operand) -> Option<u32> {
+        match operand {
+            Operand::Register(index) => Some(self.reg(index)),
+            Operand::Memory(address) => self.read_u32(address),
+        }
+    }
+
+    fn write_operand32(&mut self, operand: Operand, value: u32) -> bool {
+        match operand {
+            Operand::Register(index) => { self.set_reg(index, value); true }
+            Operand::Memory(address) => self.write_u32(address, value),
+        }
+    }
+
+    fn read_operand8(&self, operand: Operand) -> Option<u8> {
+        match operand {
+            Operand::Register(index) => Some(self.read_reg8(index)),
+            Operand::Memory(address) => self.read_u8(address),
+        }
+    }
+
+    fn write_operand8(&mut self, operand: Operand, value: u8) -> bool {
+        match operand {
+            Operand::Register(index) => { self.write_reg8(index, value); true }
+            Operand::Memory(address) => self.write_u8(address, value),
+        }
+    }
+
+    fn push(&mut self, value: u32) -> bool {
+        let stack = self.reg(4).wrapping_sub(4);
+        if !self.write_u32(stack, value) { return false; }
+        self.set_reg(4, stack);
+        true
+    }
+
+    fn pop(&mut self) -> Option<u32> {
+        let stack = self.reg(4);
+        let value = self.read_u32(stack)?;
+        self.set_reg(4, stack.wrapping_add(4));
+        Some(value)
+    }
+
+    fn set_logic_flags(&mut self, result: u32) {
+        self.zero_flag = result == 0;
+        self.sign_flag = result & 0x8000_0000 != 0;
+        self.carry_flag = false;
+        self.overflow_flag = false;
+    }
+
+    fn add32(&mut self, left: u32, right: u32) -> u32 {
+        let (result, carry) = left.overflowing_add(right);
+        self.carry_flag = carry;
+        self.overflow_flag = (!(left ^ right) & (left ^ result)) & 0x8000_0000 != 0;
+        self.zero_flag = result == 0;
+        self.sign_flag = result & 0x8000_0000 != 0;
+        result
+    }
+
+    fn sub32(&mut self, left: u32, right: u32) -> u32 {
+        let (result, borrow) = left.overflowing_sub(right);
+        self.carry_flag = borrow;
+        self.overflow_flag = ((left ^ right) & (left ^ result)) & 0x8000_0000 != 0;
+        self.zero_flag = result == 0;
+        self.sign_flag = result & 0x8000_0000 != 0;
+        result
+    }
+
+    fn condition(&self, condition: u8) -> bool {
+        match condition & 0x0F {
+            0x0 => self.overflow_flag,
+            0x1 => !self.overflow_flag,
+            0x2 => self.carry_flag,
+            0x3 => !self.carry_flag,
+            0x4 => self.zero_flag,
+            0x5 => !self.zero_flag,
+            0x6 => self.carry_flag || self.zero_flag,
+            0x7 => !self.carry_flag && !self.zero_flag,
+            0x8 => self.sign_flag,
+            0x9 => !self.sign_flag,
+            0xC => self.sign_flag != self.overflow_flag,
+            0xD => self.sign_flag == self.overflow_flag,
+            0xE => self.zero_flag || (self.sign_flag != self.overflow_flag),
+            0xF => !self.zero_flag && (self.sign_flag == self.overflow_flag),
+            _ => false,
+        }
+    }
+
+    fn branch8(&mut self, displacement: u8) {
+        self.set_eip(self.eip().wrapping_add((displacement as i8 as i32) as u32));
+    }
+
+    fn branch32(&mut self, displacement: u32) {
+        self.set_eip(self.eip().wrapping_add(displacement));
+    }
+
+    fn fail(&mut self, address: usize) {
+        self.stop_reason = Some(StopReason::MemoryFault(address));
+    }
+
     fn execute(&mut self, limit: usize) {
+        let mut repeat = false;
         while self.steps < limit {
+            let Some(mut opcode) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+
+            // Prefixes used by the generated kernel. 66 is accepted for PIO
+            // word transfers; device I/O itself remains intentionally absent.
+            repeat = false;
+            let mut operand16 = false;
+            loop {
+                match opcode {
+                    0xF3 => { repeat = true; }
+                    0x66 => { operand16 = true; }
+                    _ => break,
+                }
+                let Some(next) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                opcode = next;
+            }
+
             self.steps += 1;
-            let Some(op) = self.fetch8() else {
-                self.stop_reason = Some(StopReason::MemoryFault(self.registers[8] as usize));
-                return;
-            };
-            match op {
+            match opcode {
+                0x90 | 0xFA | 0xFB | 0xFC | 0xFD => {
+                    self.direction_down = opcode == 0xFD;
+                }
+                0xF4 => {
+                    self.stop_reason = Some(StopReason::WaitingForInput);
+                    return;
+                }
+                0xB0..=0xB7 => {
+                    let Some(value) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    self.write_reg8(opcode - 0xB0, value);
+                }
                 0xB8..=0xBF => {
-                    let Some(v) = self.fetch32() else { self.fault(); return; };
-                    self.registers[(op - 0xB8) as usize] = v;
+                    let Some(value) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    self.set_reg(opcode - 0xB8, value);
                 }
-                0x05 => { // ADD EAX, imm32
-                    let Some(v) = self.fetch32() else { self.fault(); return; };
-                    let (r, _) = self.registers[0].overflowing_add(v);
-                    self.registers[0] = r; self.zero_flag = r == 0;
+                0x40..=0x47 => {
+                    let index = opcode - 0x40;
+                    let result = self.add32(self.reg(index), 1);
+                    self.set_reg(index, result);
                 }
-                0x2D => { // SUB EAX, imm32
-                    let Some(v) = self.fetch32() else { self.fault(); return; };
-                    let r = self.registers[0].wrapping_sub(v);
-                    self.registers[0] = r; self.zero_flag = r == 0;
+                0x48..=0x4F => {
+                    let index = opcode - 0x48;
+                    let result = self.sub32(self.reg(index), 1);
+                    self.set_reg(index, result);
                 }
-                0x3D => { // CMP EAX, imm32
-                    let Some(v) = self.fetch32() else { self.fault(); return; };
-                    self.zero_flag = self.registers[0] == v;
+                0x50..=0x57 => {
+                    if !self.push(self.reg(opcode - 0x50)) { self.fail(self.reg(4) as usize); return; }
                 }
-                0xEB => { let Some(d) = self.fetch8() else { self.fault(); return; }; self.rel8(d); }
-                0xE9 => { let Some(d) = self.fetch32() else { self.fault(); return; }; self.registers[8] = self.registers[8].wrapping_add(d); }
-                0x74 | 0x75 => {
-                    let Some(d) = self.fetch8() else { self.fault(); return; };
-                    if (op == 0x74 && self.zero_flag) || (op == 0x75 && !self.zero_flag) { self.rel8(d); }
+                0x58..=0x5F => {
+                    let Some(value) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    self.set_reg(opcode - 0x58, value);
                 }
-                0x50..=0x57 => { let v = self.registers[(op-0x50) as usize]; if !self.push(v) { self.fault(); return; } }
-                0x58..=0x5F => { let Some(v) = self.pop() else { self.fault(); return; }; self.registers[(op-0x58) as usize] = v; }
-                0xE8 => {
-                    let Some(d) = self.fetch32() else { self.fault(); return; };
-                    let ret = self.registers[8];
-                    if !self.push(ret) { self.fault(); return; }
-                    self.registers[8] = self.registers[8].wrapping_add(d);
-                }
-                0xC3 => { let Some(ip) = self.pop() else { self.fault(); return; }; self.registers[8] = ip; }
-                0xA2 => { // MOV [imm32], AL — route physical VGA writes to framebuffer
-                    let Some(addr) = self.fetch32() else { self.fault(); return; };
-                    let value = self.registers[0] as u8;
-                    if !self.write8(addr as usize, value) { self.fault_at(addr as usize); return; }
-                }
-                0xA3 => { // MOV [imm32], EAX
-                    let Some(addr) = self.fetch32() else { self.fault(); return; };
-                    let bytes = self.registers[0].to_le_bytes();
-                    for (i,b) in bytes.into_iter().enumerate() {
-                        if !self.write8(addr as usize + i, b) { self.fault_at(addr as usize + i); return; }
+                0x60 => {
+                    let old_sp = self.reg(4);
+                    for value in [self.reg(0), self.reg(1), self.reg(2), self.reg(3), old_sp, self.reg(5), self.reg(6), self.reg(7)] {
+                        if !self.push(value) { self.fail(self.reg(4) as usize); return; }
                     }
                 }
-                0xA1 => { // MOV EAX, [imm32]
-                    let Some(addr) = self.fetch32() else { self.fault(); return; };
-                    let Some(slice) = self.ram.get(addr as usize..addr as usize + 4) else { self.fault_at(addr as usize); return; };
-                    self.registers[0] = u32::from_le_bytes(slice.try_into().unwrap());
+                0x61 => {
+                    for index in [7u8, 6, 5, 4, 3, 2, 1, 0] {
+                        let Some(value) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                        if index != 4 { self.set_reg(index, value); }
+                    }
                 }
-                0xCD => { // INT: basic software interrupt hook; INT 20h/21h/10h stop in this minimal core.
-                    let Some(vector) = self.fetch8() else { self.fault(); return; };
+                0x68 | 0x6A => {
+                    let value = if opcode == 0x68 {
+                        let Some(value) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                        value
+                    } else {
+                        let Some(value) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                        (value as i8 as i32) as u32
+                    };
+                    if !self.push(value) { self.fail(self.reg(4) as usize); return; }
+                }
+                0x69 => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let Some(source) = self.read_operand32(self.decode_rm(modrm).unwrap_or(Operand::Memory(u32::MAX))) else { self.fail(self.eip() as usize); return; };
+                    let Some(immediate) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    let destination = (modrm >> 3) & 7;
+                    let result = (source as i32).wrapping_mul(immediate as i32) as u32;
+                    self.set_reg(destination, result);
+                    self.set_logic_flags(result);
+                }
+                0x89 | 0x8B | 0x31 | 0x33 | 0x01 | 0x03 | 0x29 | 0x2B | 0x39 | 0x3B | 0x85 | 0x09 | 0x0B => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let reg_index = (modrm >> 3) & 7;
+                    let rm_value = match self.read_operand32(operand) { Some(v) => v, None => { self.fail(self.eip() as usize); return; } };
+                    let reg_value = self.reg(reg_index);
+                    match opcode {
+                        0x89 => { if !self.write_operand32(operand, reg_value) { self.fail(self.eip() as usize); return; } }
+                        0x8B => self.set_reg(reg_index, rm_value),
+                        0x31 | 0x33 => {
+                            let result = rm_value ^ reg_value;
+                            if opcode == 0x31 {
+                                if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                            } else { self.set_reg(reg_index, result); }
+                            self.set_logic_flags(result);
+                        }
+                        0x01 | 0x03 => {
+                            let result = self.add32(if opcode == 0x01 { rm_value } else { reg_value }, if opcode == 0x01 { reg_value } else { rm_value });
+                            if opcode == 0x01 {
+                                if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                            } else { self.set_reg(reg_index, result); }
+                        }
+                        0x29 | 0x2B => {
+                            let result = self.sub32(if opcode == 0x29 { rm_value } else { reg_value }, if opcode == 0x29 { reg_value } else { rm_value });
+                            if opcode == 0x29 {
+                                if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                            } else { self.set_reg(reg_index, result); }
+                        }
+                        0x39 | 0x3B => {
+                            let (left, right) = if opcode == 0x39 { (rm_value, reg_value) } else { (reg_value, rm_value) };
+                            let _ = self.sub32(left, right);
+                        }
+                        0x85 => self.set_logic_flags(rm_value & reg_value),
+                        0x09 | 0x0B => {
+                            let result = rm_value | reg_value;
+                            if opcode == 0x09 {
+                                if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                            } else { self.set_reg(reg_index, result); }
+                            self.set_logic_flags(result);
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                0x05 | 0x2D | 0x3D | 0xA9 => {
+                    let Some(value) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    match opcode {
+                        0x05 => { let result = self.add32(self.reg(0), value); self.set_reg(0, result); }
+                        0x2D => { let result = self.sub32(self.reg(0), value); self.set_reg(0, result); }
+                        0x3D => { let _ = self.sub32(self.reg(0), value); }
+                        0xA9 => self.set_logic_flags(self.reg(0) & value),
+                        _ => unreachable!(),
+                    }
+                }
+                0x80 | 0x81 | 0x83 => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let extension = (modrm >> 3) & 7;
+                    let immediate = match opcode {
+                        0x80 => self.fetch8().map(u32::from),
+                        0x81 => self.fetch32(),
+                        _ => self.fetch8().map(|v| (v as i8 as i32) as u32),
+                    };
+                    let Some(immediate) = immediate else { self.fail(self.eip() as usize); return; };
+                    let current = if opcode == 0x80 {
+                        match self.read_operand8(operand) { Some(v) => v as u32, None => { self.fail(self.eip() as usize); return; } }
+                    } else {
+                        match self.read_operand32(operand) { Some(v) => v, None => { self.fail(self.eip() as usize); return; } }
+                    };
+                    let result = match extension {
+                        0 => self.add32(current, immediate),
+                        1 => { let r = current | immediate; self.set_logic_flags(r); r }
+                        4 => { let r = current & immediate; self.set_logic_flags(r); r }
+                        5 => self.sub32(current, immediate),
+                        6 => { let r = current ^ immediate; self.set_logic_flags(r); r }
+                        7 => { let _ = self.sub32(current, immediate); current }
+                        _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode)); return; }
+                    };
+                    if extension != 7 {
+                        let ok = if opcode == 0x80 { self.write_operand8(operand, result as u8) } else { self.write_operand32(operand, result) };
+                        if !ok { self.fail(self.eip() as usize); return; }
+                    }
+                }
+                0xC6 | 0xC7 => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    if (modrm >> 3) & 7 != 0 { self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode)); return; }
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let ok = if opcode == 0xC6 {
+                        match self.fetch8() { Some(v) => self.write_operand8(operand, v), None => false }
+                    } else {
+                        match self.fetch32() { Some(v) => self.write_operand32(operand, v), None => false }
+                    };
+                    if !ok { self.fail(self.eip() as usize); return; }
+                }
+                0xA0 | 0xA1 | 0xA2 | 0xA3 => {
+                    let Some(address) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    match opcode {
+                        0xA0 => match self.read_u8(address) { Some(v) => self.write_reg8(0, v), None => { self.fail(address as usize); return; } },
+                        0xA1 => match self.read_u32(address) { Some(v) => self.set_reg(0, v), None => { self.fail(address as usize); return; } },
+                        0xA2 => if !self.write_u8(address, self.read_reg8(0)) { self.fail(address as usize); return; },
+                        0xA3 => if !self.write_u32(address, self.reg(0)) { self.fail(address as usize); return; },
+                        _ => unreachable!(),
+                    }
+                }
+                0x3C => {
+                    let Some(value) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let result = self.read_reg8(0).wrapping_sub(value);
+                    self.zero_flag = result == 0;
+                    self.sign_flag = result & 0x80 != 0;
+                    self.carry_flag = self.read_reg8(0) < value;
+                    self.overflow_flag = false;
+                }
+                0xA8 => {
+                    let Some(value) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    self.set_logic_flags((self.read_reg8(0) & value) as u32);
+                }
+                0x88 | 0x8A => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let reg_index = (modrm >> 3) & 7;
+                    if opcode == 0x88 {
+                        if !self.write_operand8(operand, self.read_reg8(reg_index)) { self.fail(self.eip() as usize); return; }
+                    } else {
+                        let Some(value) = self.read_operand8(operand) else { self.fail(self.eip() as usize); return; };
+                        self.write_reg8(reg_index, value);
+                    }
+                }
+                0x69 => unreachable!(),
+                0xC1 | 0xD1 => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let extension = (modrm >> 3) & 7;
+                    let count = if opcode == 0xD1 { 1 } else {
+                        match self.fetch8() { Some(v) => (v & 0x1F) as u32, None => { self.fail(self.eip() as usize); return; } }
+                    };
+                    let Some(value) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                    let result = match extension {
+                        4 => value.wrapping_shl(count),
+                        5 => value.wrapping_shr(count),
+                        7 => ((value as i32) >> count) as u32,
+                        _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode)); return; }
+                    };
+                    self.set_logic_flags(result);
+                    if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                }
+                0x47 | 0x46 => {
+                    let index = if opcode == 0x47 { 7 } else { 6 };
+                    let result = self.reg(index).wrapping_add(1);
+                    self.set_reg(index, result);
+                    self.zero_flag = result == 0;
+                    self.sign_flag = result & 0x8000_0000 != 0;
+                }
+                0xE2 => {
+                    let Some(displacement) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let count = self.reg(1).wrapping_sub(1);
+                    self.set_reg(1, count);
+                    if count != 0 { self.branch8(displacement); }
+                }
+                0xEB => {
+                    let Some(displacement) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    self.branch8(displacement);
+                }
+                0xE9 | 0xE8 => {
+                    let Some(displacement) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    if opcode == 0xE8 && !self.push(self.eip()) { self.fail(self.reg(4) as usize); return; }
+                    self.branch32(displacement);
+                }
+                0x70..=0x7F => {
+                    let Some(displacement) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    if self.condition(opcode & 0x0F) { self.branch8(displacement); }
+                }
+                0xC3 => {
+                    let Some(address) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    self.set_eip(address);
+                }
+                0xC2 => {
+                    let Some(extra) = self.fetch16() else { self.fail(self.eip() as usize); return; };
+                    let Some(address) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    self.set_eip(address);
+                    self.set_reg(4, self.reg(4).wrapping_add(extra as u32));
+                }
+                0xCD => {
+                    let Some(vector) = self.fetch8() else { self.fail(self.eip() as usize); return; };
                     if vector == 0x20 { self.stop_reason = Some(StopReason::Halted); return; }
+                    // BIOS video mode requests are irrelevant after direct payload entry.
                 }
-                _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(op)); return; }
+                0xE6 | 0xE7 => {
+                    let Some(_port) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    // PIC/video control writes are inert in this direct execution model.
+                }
+                0xEE | 0xEF => {
+                    // OUT DX, AL/EAX.
+                }
+                0xE4 | 0xEC => {
+                    let port = if opcode == 0xE4 {
+                        match self.fetch8() { Some(p) => p as u16, None => { self.fail(self.eip() as usize); return; } }
+                    } else { self.reg(3) as u16 };
+                    self.write_reg8(0, if port == 0x60 { 0 } else { 0 });
+                }
+                0xF3 if false => unreachable!(),
+                0xAB | 0xAA => {
+                    let count = if repeat { self.reg(1) as usize } else { 1 };
+                    let width = if opcode == 0xAB { 4u32 } else { 1u32 };
+                    let mut destination = self.reg(7);
+                    for _ in 0..count {
+                        let ok = if width == 4 { self.write_u32(destination, self.reg(0)) }
+                                 else { self.write_u8(destination, self.read_reg8(0)) };
+                        if !ok { self.fail(destination as usize); return; }
+                        destination = if self.direction_down { destination.wrapping_sub(width) } else { destination.wrapping_add(width) };
+                    }
+                    self.set_reg(7, destination);
+                    if repeat { self.set_reg(1, 0); }
+                }
+                0x0F => {
+                    let Some(second) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    match second {
+                        0x01 => {
+                            let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                            if self.decode_rm(modrm).is_none() { self.fail(self.eip() as usize); return; }
+                            // LIDT/LGDT are treated as metadata-only in this non-interrupting model.
+                        }
+                        0xB6 | 0xB7 => {
+                            let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                            let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                            let value = if second == 0xB6 {
+                                match self.read_operand8(operand) { Some(v) => v as u32, None => { self.fail(self.eip() as usize); return; } }
+                            } else {
+                                self.stop_reason = Some(StopReason::UnsupportedOpcode(second)); return;
+                            };
+                            self.set_reg((modrm >> 3) & 7, value);
+                        }
+                        0x80..=0x8F => {
+                            let Some(displacement) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                            if self.condition(second & 0x0F) { self.branch32(displacement); }
+                        }
+                        _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(second)); return; }
+                    }
+                }
+                0x0D => {
+                    let Some(value) = self.fetch32() else { self.fail(self.eip() as usize); return; };
+                    let result = self.reg(0) | value;
+                    self.set_reg(0, result);
+                    self.set_logic_flags(result);
+                }
+                0xA5 | 0xA4 => {
+                    let count = if repeat { self.reg(1) as usize } else { 1 };
+                    let width = if opcode == 0xA5 { 4u32 } else { 1u32 };
+                    let mut source = self.reg(6);
+                    let mut destination = self.reg(7);
+                    for _ in 0..count {
+                        let value = if width == 4 {
+                            let Some(v) = self.read_u32(source) else { self.fail(source as usize); return; };
+                            v
+                        } else {
+                            let Some(v) = self.read_u8(source) else { self.fail(source as usize); return; };
+                            v as u32
+                        };
+                        let ok = if width == 4 { self.write_u32(destination, value) } else { self.write_u8(destination, value as u8) };
+                        if !ok { self.fail(destination as usize); return; }
+                        let delta = if self.direction_down { width.wrapping_neg() } else { width };
+                        source = source.wrapping_add(delta);
+                        destination = destination.wrapping_add(delta);
+                    }
+                    self.set_reg(6, source);
+                    self.set_reg(7, destination);
+                    if repeat { self.set_reg(1, 0); }
+                }
+                _ => {
+                    self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode));
+                    return;
+                }
+            }
+
+            // An operand-size prefix is accepted only for the device transfer
+            // opcodes above; avoid silently pretending to implement 16-bit ALU.
+            if operand16 && !matches!(opcode, 0x6D | 0x6F) {
+                self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode));
+                return;
             }
         }
         self.stop_reason = Some(StopReason::StepLimit);
     }
 
-    fn rel8(&mut self, d: u8) {
-        self.registers[8] = self.registers[8].wrapping_add((d as i8 as i32) as u32);
-    }
-    fn push(&mut self, v: u32) -> bool {
-        let sp = self.registers[6].wrapping_sub(4) as usize;
-        if sp + 4 > self.ram.len() { return false; }
-        self.ram[sp..sp+4].copy_from_slice(&v.to_le_bytes());
-        self.registers[6] = sp as u32; true
-    }
-    fn pop(&mut self) -> Option<u32> {
-        let sp = self.registers[6] as usize;
-        let b = self.ram.get(sp..sp+4)?;
-        let v = u32::from_le_bytes(b.try_into().ok()?);
-        self.registers[6] = self.registers[6].wrapping_add(4); Some(v)
-    }
-    fn write8(&mut self, addr: usize, v: u8) -> bool {
-        let Some(cell) = self.ram.get_mut(addr) else { return false; };
-        *cell = v;
-        if (VGA_BASE..VGA_BASE + VGA_SIZE).contains(&addr) { self.vga[addr - VGA_BASE] = v; }
-        true
-    }
-    fn fault(&mut self) { self.fault_at(self.registers[8] as usize); }
-    fn fault_at(&mut self, addr: usize) { self.stop_reason = Some(StopReason::MemoryFault(addr)); }
-    /// Render Mode 13h pixels as coarse ASCII luminance blocks for terminal inspection.
+    /// Coarse Mode 13h preview. It is a pixel view, not OCR or a text decoder.
     pub fn render_ascii(&self) -> String {
-        let mut out = String::new();
-        for y in (0..200).step_by(4) {
+        let mut output = String::new();
+        for y in (0..200).step_by(2) {
             for x in (0..320).step_by(2) {
-                let p = self.vga[y * 320 + x];
-                out.push(if p == 0 { ' ' } else if p < 8 { '.' } else if p < 32 { '*' } else if p < 128 { 'o' } else { '#' });
+                let mut intensity = 0u8;
+                for dy in 0..2 {
+                    for dx in 0..2 {
+                        intensity = intensity.max(self.vga[(y + dy) * 320 + x + dx]);
+                    }
+                }
+                output.push(match intensity {
+                    0 => ' ',
+                    1..=7 => '.',
+                    8..=31 => '*',
+                    32..=127 => 'o',
+                    _ => '#',
+                });
             }
-            out.push('\n');
+            output.push('\n');
         }
-        out
+        output
     }
 }
 
@@ -182,20 +698,39 @@ mod tests {
     use super::{BurhanEmulator, StopReason, VGA_BASE};
 
     #[test]
-    fn executes_mov_add_and_relative_jump() {
-        // MOV EAX, 7; ADD EAX, 5; JMP short +0; INT 20h
-        let code = [0xB8,7,0,0,0, 0x05,5,0,0,0, 0xEB,0, 0xCD,0x20];
-        let emu = BurhanEmulator::run_kernel_with_limit(&code, 32);
-        assert_eq!(emu.registers[0], 12);
-        assert_eq!(emu.stop_reason, Some(StopReason::Halted));
+    fn executes_mov_add_and_relative_jump_with_x86_register_encoding() {
+        // MOV EAX, 7; ADD EAX, 5; JMP short +0; INT 20h.
+        let code = [0xB8, 7, 0, 0, 0, 0x05, 5, 0, 0, 0, 0xEB, 0, 0xCD, 0x20];
+        let emulator = BurhanEmulator::run_kernel_with_limit(&code, 32);
+        assert_eq!(emulator.registers[0], 12);
+        assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
+    }
+
+    #[test]
+    fn maps_x86_bf_encoding_to_edi_not_ebp() {
+        // MOV EDI, 0xA0000; INT 20h.
+        let code = [0xBF, 0x00, 0x00, 0x0A, 0x00, 0xCD, 0x20];
+        let emulator = BurhanEmulator::run_kernel(&code);
+        assert_eq!(emulator.registers[5], VGA_BASE as u32);
+        assert_eq!(emulator.registers[7], 0);
     }
 
     #[test]
     fn stores_a_byte_into_the_vga_framebuffer() {
-        // MOV EAX, 0x2A; MOV [0xA0000], AL; INT 20h
-        let code = [0xB8,0x2A,0,0,0, 0xA2,0,0,0x0A,0, 0xCD,0x20];
-        let emu = BurhanEmulator::run_kernel(&code);
-        assert_eq!(emu.vga[0], 0x2A);
-        assert_eq!(emu.ram[VGA_BASE], 0x2A);
+        // MOV EAX, 0x2A; MOV [0xA0000], AL; INT 20h.
+        let code = [0xB8, 0x2A, 0, 0, 0, 0xA2, 0, 0, 0x0A, 0, 0xCD, 0x20];
+        let emulator = BurhanEmulator::run_kernel(&code);
+        assert_eq!(emulator.vga[0], 0x2A);
+        assert_eq!(emulator.ram[VGA_BASE], 0x2A);
+    }
+
+    #[test]
+    fn generated_default_kernel_draws_before_waiting_for_keyboard_input() {
+        let payload = crate::compiler::mujammi::compile_baremetal_program(
+            crate::compiler::shell::default_kernel_program(),
+        ).unwrap();
+        let emulator = BurhanEmulator::run_kernel(&payload);
+        assert_eq!(emulator.stop_reason, Some(StopReason::WaitingForInput));
+        assert!(emulator.vga.iter().any(|pixel| *pixel != 0));
     }
 }
