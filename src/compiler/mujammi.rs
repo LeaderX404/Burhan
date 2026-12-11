@@ -1,7 +1,7 @@
 //! المُجمّع العربي، محلّل العلامات، ومولّد مقاطع الكود والبيانات والذاكرة.
 //!
 //! يدعم النصوص الثابتة، المتغيرات ذات عناوين Abjad، القراءة من stdin،
-//! وطباعة محتوى المتغيرات باستخدام Linux x86_64 syscalls.
+//! مع مسار bare-metal مستقل؛ تبقى واجهة ELF القديمة للتوافق الخلفي فقط.
 
 use std::collections::HashMap;
 
@@ -69,7 +69,6 @@ impl ArabicAssembler {
             ("اطرح", "SUB"),
             ("اقفز", "JMP"),
             ("قارن", "CMP"),
-            ("الشاشة", "SYSCALL"),
             ("صفّر", "XOR RAX, RAX"),
             ("ارجع", "RET"),
         ]);
@@ -156,7 +155,7 @@ impl ArabicAssembler {
                     let right = self.operand(tokens[3], line_number)?;
                     format!("{opcode} {left}, {right}")
                 }
-                "الشاشة" | "صفّر" | "ارجع" => {
+                "صفّر" | "ارجع" => {
                     if tokens.len() != 1 {
                         return Err(format!(
                             "السطر {line_number}: الأمر «{command}» لا يقبل معاملات."
