@@ -82,9 +82,8 @@ pub fn istidlal(shajara: &JidhrGraph) -> Natija {
                                 "المقدمة الصغرى: {} {}.",
                                 subject_node.concept, class_node.concept
                             ),
-                            format!(
-                                "قاعدة القياس: إذا انتمى الفرد إلى الصنف، انتقل إليه محموله الكلي."
-                            ),
+                            "قاعدة القياس: إذا انتمى الفرد إلى الصنف، انتقل إليه محموله الكلي."
+                                .to_owned(),
                         ],
                     };
                 }
