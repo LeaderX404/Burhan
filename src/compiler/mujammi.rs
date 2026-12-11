@@ -1827,7 +1827,7 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
     let data_ready_label = routine_offset + code.len();
     code.extend_from_slice(&[0xBA, 0xF0, 0x01, 0xB9, 0x00, 0x01, 0x00, 0x00]);
     code.push(0xFC); // CLD
-    code.extend_from_slice(if write { &[0xF3, 0x6F] } else { &[0xF3, 0x6D] }); // REP OUTSW / INSW
+    code.extend_from_slice(if write { &[0x66, 0xF3, 0x6F] } else { &[0x66, 0xF3, 0x6D] }); // REP OUTSW / INSW (16-bit words)
 
     // Wait until the transfer command has completed.
     code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
@@ -3445,8 +3445,8 @@ mod tests {
         let bfs_magic = u32::from_le_bytes(super::super::bfs::BFS_MAGIC).to_le_bytes();
 
         assert!(code.windows(4).any(|bytes| bytes == bfs_magic));
-        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0x6D])); // REP INSW
-        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0x6F])); // REP OUTSW
+        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0xF3, 0x6D])); // REP INSW
+        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0xF3, 0x6F])); // REP OUTSW
         assert!(code.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0xE7, 0xEE])); // FLUSH CACHE
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x10, 0x00, 0x00])); // BFS base LBA
     }
