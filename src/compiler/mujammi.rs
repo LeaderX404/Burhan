@@ -1475,21 +1475,337 @@ fn build_glyph_draw_routine() -> Vec<u8> {
     code
 }
 
-/// Main-loop consumer for the IRQ1 UTF-32 ring. It draws isolated forms at the
-/// interactive cursor; static strings are context-shaped by the compiler.
-fn build_keyboard_consumer(
-    glyph_addresses: &[(char, u32)],
-    consumer_offset: usize,
+fn build_live_flags_lookup(characters: &[char]) -> Vec<u8> {
+    let mut code = Vec::new();
+    for character in characters {
+        code.push(0x3D); // CMP EAX, codepoint
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x75, 0x06]); // JNE next_entry
+        code.push(0xB8); // MOV EAX, joining flags
+        code.push(super::font::joining_flags(*character));
+        code.push(0xC3); // RET
+    }
+    code.extend_from_slice(&[0x31, 0xC0, 0xC3]); // Unknown -> no joining flags.
+    code
+}
+
+/// EAX=codepoint, EDX=form (0 isolated, 1 final, 2 initial, 3 medial), ESI=bitmap.
+fn build_live_bitmap_lookup(
+    glyph_addresses: &[(char, [u32; 4])],
+    fallback_addresses: [u32; 4],
+) -> Vec<u8> {
+    let mut code = Vec::new();
+    for (character, addresses) in glyph_addresses {
+        code.push(0x3D); // CMP EAX, codepoint
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.push(0x75);
+        code.push(0x0B); // JNE next_entry (skip MOV/SHL/ADD/RET)
+        code.push(0xBE); // MOV ESI, selected glyph's isolated bitmap
+        code.extend_from_slice(&addresses[0].to_le_bytes());
+        code.extend_from_slice(&[0xC1, 0xE2, 0x04]); // SHL EDX, 4 (16 bytes per form)
+        code.extend_from_slice(&[0x01, 0xD6, 0xC3]); // ADD ESI, EDX; RET
+    }
+    code.push(0xBE); // Fallback glyph forms.
+    code.extend_from_slice(&fallback_addresses[0].to_le_bytes());
+    code.extend_from_slice(&[0xC1, 0xE2, 0x04, 0x01, 0xD6, 0xC3]);
+    code
+}
+
+fn emit_call_rel32(
+    code: &mut Vec<u8>,
+    code_base: usize,
+    target_offset: usize,
+) -> Result<(), String> {
+    code.push(0xE8);
+    let displacement_index = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    patch_rel32(code, displacement_index, code_base, target_offset)
+}
+
+fn build_live_line_renderer(
+    renderer_offset: usize,
+    flags_lookup_offset: usize,
+    bitmap_lookup_offset: usize,
     draw_routine_offset: usize,
-    blank_bitmap_address: u32,
+) -> Result<Vec<u8>, String> {
+    let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
+    let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
+    let flags_temp = super::keyboard::BARE_METAL_SHELL_FLAGS_TEMP_ADDRESS;
+    let character_temp = super::keyboard::BARE_METAL_SHELL_CHAR_TEMP_ADDRESS;
+    let start_x = super::keyboard::BARE_METAL_SHELL_START_X_ADDRESS;
+    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+
+    let mut code = vec![0x60]; // PUSHAD: preserve the keyboard consumer's state.
+
+    // Clear only the input region; the prompt to its right remains visible.
+    code.extend_from_slice(&[0x8B, 0x05]); // MOV EAX, [cursor_y]
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&[0x69, 0xC0, 0x40, 0x01, 0x00, 0x00]); // IMUL EAX, EAX, 320
+    code.extend_from_slice(&[0x05, 0x00, 0x00, 0x0A, 0x00]); // ADD EAX, A0000h
+    code.extend_from_slice(&[0x89, 0xC7]); // MOV EDI, EAX
+    code.extend_from_slice(&[0xA1]); // MOV EAX, [render_start_x]
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&[0xC1, 0xE0, 0x04, 0x89, 0xC1]); // ECX = start_x * 16
+    code.extend_from_slice(&[0x31, 0xC0, 0xFC, 0xF3, 0xAA]); // Clear pixels with REP STOSB.
+
+    code.extend_from_slice(&[0x31, 0xC9]); // XOR ECX, ECX (glyph index)
+    let loop_label = renderer_offset + code.len();
+    code.extend_from_slice(&[0x3B, 0x0D]); // CMP ECX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE render_done
+    let done_branch = code.len() - 4;
+
+    // Capture the current code point and its joining capabilities.
+    code.extend_from_slice(&[0x8B, 0x04, 0x8D]); // MOV EAX, [line_buffer + ECX*4]
+    code.extend_from_slice(&line_buffer.to_le_bytes());
+    code.push(0xA3); // MOV [character_temp], EAX
+    code.extend_from_slice(&character_temp.to_le_bytes());
+    emit_call_rel32(&mut code, renderer_offset, flags_lookup_offset)?;
+    code.push(0xA3); // MOV [flags_temp], EAX
+    code.extend_from_slice(&flags_temp.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xD2]); // XOR EDX, EDX (form = isolated)
+
+    // Join to the previous logical character when both joining directions permit it.
+    code.extend_from_slice(&[0x85, 0xC9]); // TEST ECX, ECX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE skip_previous
+    let no_previous_branch = code.len() - 4;
+    code.extend_from_slice(&[0x8B, 0x04, 0x8D]); // MOV EAX, [line_buffer + ECX*4 - 4]
+    code.extend_from_slice(&line_buffer.wrapping_sub(4).to_le_bytes());
+    emit_call_rel32(&mut code, renderer_offset, flags_lookup_offset)?;
+    code.extend_from_slice(&[0xA9, 0x02, 0x00, 0x00, 0x00]); // TEST EAX, can_join_next
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE skip_previous
+    let previous_right_branch = code.len() - 4;
+    code.push(0xA1); // MOV EAX, [current_flags]
+    code.extend_from_slice(&flags_temp.to_le_bytes());
+    code.extend_from_slice(&[0xA9, 0x01, 0x00, 0x00, 0x00]); // TEST EAX, can_join_previous
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE skip_previous
+    let current_left_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0xCA, 0x01]); // OR EDX, final-form bit
+    let skip_previous = renderer_offset + code.len();
+
+    // Join to the next logical character when both joining directions permit it.
+    code.extend_from_slice(&[0x8B, 0xC1, 0x40]); // MOV EAX, ECX; INC EAX
+    code.extend_from_slice(&[0x3B, 0x05]); // CMP EAX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE skip_next
+    let no_next_branch = code.len() - 4;
+    code.extend_from_slice(&[0x8B, 0x04, 0x8D]); // MOV EAX, [line_buffer + ECX*4 + 4]
+    code.extend_from_slice(&line_buffer.wrapping_add(4).to_le_bytes());
+    emit_call_rel32(&mut code, renderer_offset, flags_lookup_offset)?;
+    code.extend_from_slice(&[0xA9, 0x01, 0x00, 0x00, 0x00]); // TEST EAX, can_join_previous
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE skip_next
+    let next_left_branch = code.len() - 4;
+    code.push(0xA1); // MOV EAX, [current_flags]
+    code.extend_from_slice(&flags_temp.to_le_bytes());
+    code.extend_from_slice(&[0xA9, 0x02, 0x00, 0x00, 0x00]); // TEST EAX, can_join_next
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE skip_next
+    let current_right_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0xCA, 0x02]); // OR EDX, initial-form bit
+    const _FORM_MEDIAL_NOTE: u8 = 3;
+    let skip_next = renderer_offset + code.len();
+
+    // Resolve the form bitmap and draw at start_x - index*8 (right-to-left).
+    code.push(0xA1); // MOV EAX, [character_temp]
+    code.extend_from_slice(&character_temp.to_le_bytes());
+    emit_call_rel32(&mut code, renderer_offset, bitmap_lookup_offset)?;
+    code.extend_from_slice(&[0x8B, 0xD9, 0xC1, 0xE3, 0x03]); // EBX = ECX * 8
+    code.push(0xA1); // MOV EAX, [render_start_x]
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&[0x29, 0xD8, 0x89, 0xC3]); // EBX = start_x - ECX*8
+    code.extend_from_slice(&[0x8B, 0x15]); // MOV EDX, [cursor_y]
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    emit_call_rel32(&mut code, renderer_offset, draw_routine_offset)?;
+
+    code.push(0x41); // INC ECX
+    code.push(0xE9); // JMP render_loop
+    let loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let done_label = renderer_offset + code.len();
+    code.push(0xA1); // MOV EAX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0xC1, 0xE0, 0x03]); // EAX = line_length * 8
+    code.push(0x8B);
+    code.push(0x1D); // MOV EBX, [render_start_x]
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&[0x29, 0xC3, 0x89, 0x1D]); // EBX = start_x - EAX; MOV [cursor_x], EBX
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&[0x61, 0xC3]); // POPAD; RET
+
+    patch_rel32(&mut code, done_branch, renderer_offset, done_label)?;
+    patch_rel32(&mut code, no_previous_branch, renderer_offset, skip_previous)?;
+    patch_rel32(&mut code, previous_right_branch, renderer_offset, skip_previous)?;
+    patch_rel32(&mut code, current_left_branch, renderer_offset, skip_previous)?;
+    patch_rel32(&mut code, no_next_branch, renderer_offset, skip_next)?;
+    patch_rel32(&mut code, next_left_branch, renderer_offset, skip_next)?;
+    patch_rel32(&mut code, current_right_branch, renderer_offset, skip_next)?;
+    patch_rel32(&mut code, loop_jump, renderer_offset, loop_label)?;
+    Ok(code)
+}
+
+fn build_prompt_draw_routine(
+    glyph_addresses: &[u32],
+    prompt_offset: usize,
+    draw_routine_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+    let mut code = Vec::new();
+    for (index, bitmap_address) in glyph_addresses.iter().enumerate() {
+        code.push(0xBE); // MOV ESI, bitmap
+        code.extend_from_slice(&bitmap_address.to_le_bytes());
+        code.push(0xBB); // MOV EBX, x (RTL)
+        code.extend_from_slice(&(312u32 - index as u32 * 8).to_le_bytes());
+        code.extend_from_slice(&[0x8B, 0x15]); // MOV EDX, [cursor_y]
+        code.extend_from_slice(&cursor_y.to_le_bytes());
+        emit_call_rel32(&mut code, prompt_offset, draw_routine_offset)?;
+    }
+    code.push(0xC3); // RET
+    Ok(code)
+}
+
+fn build_shell_dispatcher(
+    dispatcher_offset: usize,
+    renderer_offset: usize,
+    prompt_draw_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
+    let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
+    let start_x = super::keyboard::BARE_METAL_SHELL_START_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+    let mut code = Vec::new();
+    let mut clear_mismatch = Vec::new();
+
+    let clear_command = "امسح الشاشة";
+    let clear_chars: Vec<char> = clear_command.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [line_length], clear length
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(clear_chars.len() as u8);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_print
+    clear_mismatch.push(code.len() - 4);
+    for (index, character) in clear_chars.iter().enumerate() {
+        code.push(0xA1); // MOV EAX, [line_buffer + index*4]
+        code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+        code.push(0x3D); // CMP EAX, codepoint
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_print
+        clear_mismatch.push(code.len() - 4);
+    }
+
+    // امسح الشاشة: clear Mode 13h, redraw prompt and reset the input row.
+    let mut done_jumps = Vec::new();
+    code.extend_from_slice(&[0xBF, 0x00, 0x00, 0x0A, 0x00]); // MOV EDI, A0000h
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x80, 0x3E, 0x00, 0x00]);
+    code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+    code.push(0xE9); // JMP done
+    let clear_done_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    done_jumps.push(clear_done_jump);
+
+    let try_print = dispatcher_offset + code.len();
+    for displacement_index in clear_mismatch {
+        patch_rel32(&mut code, displacement_index, dispatcher_offset, try_print)?;
+    }
+
+    // اطبع <text>: move the argument to the front of the line buffer and render it.
+    let print_prefix = "اطبع ";
+    let prefix_chars: Vec<char> = print_prefix.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [line_length], prefix length
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(prefix_chars.len() as u8);
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB unknown
+    let mut print_mismatch = vec![code.len() - 4];
+    for (index, character) in prefix_chars.iter().enumerate() {
+        code.push(0xA1);
+        code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+        code.push(0x3D);
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE unknown
+        print_mismatch.push(code.len() - 4);
+    }
+
+    code.push(0xBE); // MOV ESI, line_buffer + prefix length
+    code.extend_from_slice(&(line_buffer + prefix_chars.len() as u32 * 4).to_le_bytes());
+    code.push(0xBF); // MOV EDI, line_buffer
+    code.extend_from_slice(&line_buffer.to_le_bytes());
+    code.push(0xA1); // MOV EAX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xE8, prefix_chars.len() as u8]); // SUB EAX, prefix length
+    code.extend_from_slice(&[0x89, 0xC1, 0xFC, 0xF3, 0xA5]); // ECX=payload length; REP MOVSD
+    code.extend_from_slice(&[0x89, 0x0D]); // MOV [line_length], ECX
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], 16
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0xC7, 0x05]); // start_x = 312 for output line
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&312u32.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+    code.extend_from_slice(&[0x83, 0x05]); // next row for the prompt
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0xC7, 0x05]); // restore input start after prompt
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+    code.push(0xE9); // JMP done
+    let print_done_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    done_jumps.push(print_done_jump);
+
+    let unknown = dispatcher_offset + code.len();
+    for displacement_index in print_mismatch {
+        patch_rel32(&mut code, displacement_index, dispatcher_offset, unknown)?;
+    }
+    // Unknown command: advance to a fresh prompt and preserve a usable shell.
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+
+    let done = dispatcher_offset + code.len();
+    for displacement_index in done_jumps {
+        patch_rel32(&mut code, displacement_index, dispatcher_offset, done)?;
+    }
+    code.push(0xC3); // RET
+    Ok(code)
+}
+
+fn build_keyboard_consumer(
+    consumer_offset: usize,
+    renderer_offset: usize,
+    dispatcher_offset: usize,
 ) -> Result<Vec<u8>, String> {
     let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
     let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
     let buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
     let buffer_end = buffer_base
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
+    let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
+    let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
     let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
-    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
     let mut code = vec![0xFA]; // CLI: dequeue atomically against IRQ1.
     let loop_label = consumer_offset + code.len();
 
@@ -1512,125 +1828,51 @@ fn build_keyboard_consumer(
     let read_pointer_ready = consumer_offset + code.len();
     code.extend_from_slice(&[0x89, 0x35]);
     code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV [read_pointer], ESI
-    code.push(0xFB); // STI: slot is released before any rendering work.
+    code.push(0xFB); // STI: slot is released before rendering.
     patch_rel32(&mut code, no_wrap_branch, consumer_offset, read_pointer_ready)?;
     code.extend_from_slice(&build_cursor_erase_code());
 
-    // Control characters have dedicated edit/submit paths, not glyph lookups.
-    code.extend_from_slice(&[0x3D, 0x08, 0x00, 0x00, 0x00]); // CMP EAX, Backspace
+    code.extend_from_slice(&[0x3D, 0x08, 0x00, 0x00, 0x00]); // Backspace
     code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
     let backspace_branch = code.len() - 4;
-    code.extend_from_slice(&[0x3D, 0x0A, 0x00, 0x00, 0x00]); // CMP EAX, Enter
+    code.extend_from_slice(&[0x3D, 0x0A, 0x00, 0x00, 0x00]); // Enter
     code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
     let enter_branch = code.len() - 4;
 
-    let mut found_mapping_jumps = Vec::new();
-    for (character, bitmap_address) in glyph_addresses {
-        code.push(0x3D); // CMP EAX, code point
-        code.extend_from_slice(&(*character as u32).to_le_bytes());
-        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
-        let next_branch = code.len() - 4;
-        code.push(0xBE); // MOV ESI, bitmap
-        code.extend_from_slice(&bitmap_address.to_le_bytes());
-        code.push(0xE9); // JMP glyph_found
-        let found_jump = code.len();
-        code.extend_from_slice(&[0, 0, 0, 0]);
-        found_mapping_jumps.push(found_jump);
-        let next_mapping = consumer_offset + code.len();
-        patch_rel32(&mut code, next_branch, consumer_offset, next_mapping)?;
-    }
-
-    code.push(0xE9); // Unknown character: ignore it and poll again.
-    let unknown_jump = code.len();
+    // Normal key: append UTF-32 to the command buffer and reshape the line.
+    code.extend_from_slice(&[0x8B, 0x0D]); // MOV ECX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xF9, super::keyboard::BARE_METAL_SHELL_BUFFER_CAPACITY as u8]);
+    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE poll
+    let full_line_branch = code.len() - 4;
+    code.extend_from_slice(&[0x89, 0x04, 0x8D]); // MOV [line_buffer + ECX*4], EAX
+    code.extend_from_slice(&line_buffer.to_le_bytes());
+    code.extend_from_slice(&[0xFF, 0x05]); // INC dword [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    emit_call_rel32(&mut code, consumer_offset, renderer_offset)?;
+    code.push(0xE9);
+    let normal_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
-    let glyph_found = consumer_offset + code.len();
-    for displacement_index in found_mapping_jumps {
-        patch_rel32(&mut code, displacement_index, consumer_offset, glyph_found)?;
-    }
-
-    code.extend_from_slice(&[0x8B, 0x1D]);
-    code.extend_from_slice(&cursor_x.to_le_bytes()); // MOV EBX, [cursor_x]
-    code.extend_from_slice(&[0x8B, 0x15]);
-    code.extend_from_slice(&cursor_y.to_le_bytes()); // MOV EDX, [cursor_y]
-    code.push(0xE8); // CALL draw_glyph
-    let draw_call_disp = code.len();
-    code.extend_from_slice(&[0, 0, 0, 0]);
-    patch_rel32(&mut code, draw_call_disp, consumer_offset, draw_routine_offset)?;
-
-    code.extend_from_slice(&[0x83, 0x2D]); // SUB dword [cursor_x], 8
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.push(0x08);
-    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [cursor_x], 8
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.push(0x08);
-    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE poll loop
-    let cursor_in_range_branch = code.len() - 4;
-
-    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_x], 312
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
-    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], 16
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.push(0x10);
-    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_y], 184
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.extend_from_slice(&184u32.to_le_bytes());
-    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE poll loop
-    let cursor_y_branch = code.len() - 4;
-    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], first input row
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
-
-    code.push(0xE9); // JMP poll loop after rendering
-    let render_loop_jump = code.len();
-    code.extend_from_slice(&[0, 0, 0, 0]);
-
-    // Backspace restores the insertion point and paints the removed cell black.
     let backspace_label = consumer_offset + code.len();
-    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_x], initial_x
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
-    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE poll_loop (empty line)
+    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [line_length], 0
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE poll
     let empty_backspace_branch = code.len() - 4;
-    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_x], 8
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.push(0x08);
-    code.push(0xBE); // MOV ESI, blank bitmap
-    code.extend_from_slice(&blank_bitmap_address.to_le_bytes());
-    code.extend_from_slice(&[0x8B, 0x1D]);
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.extend_from_slice(&[0x8B, 0x15]);
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.push(0xE8); // CALL draw_glyph
-    let erase_call_disp = code.len();
-    code.extend_from_slice(&[0, 0, 0, 0]);
-    patch_rel32(&mut code, erase_call_disp, consumer_offset, draw_routine_offset)?;
+    code.extend_from_slice(&[0xFF, 0x0D]); // DEC dword [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    emit_call_rel32(&mut code, consumer_offset, renderer_offset)?;
     code.push(0xE9);
     let backspace_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
-    // Enter commits the line visually and advances to the next input row.
     let enter_label = consumer_offset + code.len();
-    code.extend_from_slice(&[0xC7, 0x05]);
-    code.extend_from_slice(&cursor_x.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
-    code.extend_from_slice(&[0x83, 0x05]);
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.push(0x10);
-    code.extend_from_slice(&[0x81, 0x3D]);
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.extend_from_slice(&184u32.to_le_bytes());
-    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]);
-    let enter_in_range_branch = code.len() - 4;
-    code.extend_from_slice(&[0xC7, 0x05]);
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
+    emit_call_rel32(&mut code, consumer_offset, dispatcher_offset)?;
     code.push(0xE9);
     let enter_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
-    // Interruptible idle remains low-power; IRQ1 wakes it when a key arrives.
     let idle_label = consumer_offset + code.len();
     code.extend_from_slice(&[0xFB, 0xF4]); // STI; HLT
     code.push(0xE9);
@@ -1640,15 +1882,13 @@ fn build_keyboard_consumer(
     patch_rel32(&mut code, empty_branch, consumer_offset, idle_label)?;
     patch_rel32(&mut code, backspace_branch, consumer_offset, backspace_label)?;
     patch_rel32(&mut code, enter_branch, consumer_offset, enter_label)?;
+    patch_rel32(&mut code, full_line_branch, consumer_offset, loop_label)?;
     patch_rel32(&mut code, empty_backspace_branch, consumer_offset, loop_label)?;
-    patch_rel32(&mut code, unknown_jump, consumer_offset, loop_label)?;
-    patch_rel32(&mut code, cursor_in_range_branch, consumer_offset, loop_label)?;
-    patch_rel32(&mut code, cursor_y_branch, consumer_offset, loop_label)?;
-    patch_rel32(&mut code, render_loop_jump, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, normal_loop_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, backspace_loop_jump, consumer_offset, loop_label)?;
-    patch_rel32(&mut code, enter_in_range_branch, consumer_offset, loop_label)?;
     patch_rel32(&mut code, enter_loop_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, idle_loop_jump, consumer_offset, loop_label)?;
+    let _ = cursor_x; // Cursor position is recalculated by the line renderer.
     Ok(code)
 }
 
