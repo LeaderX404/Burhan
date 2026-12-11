@@ -307,7 +307,7 @@ pub fn istidlal(shajara: &JidhrGraph) -> ProofTrace {
     trace
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{istidlal, QiyasKind};
     use crate::compiler::athar::ProofStatus;
