@@ -290,9 +290,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
 fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) {
     let next = displacement_index + 1;
     let displacement = i8::try_from(target_offset as isize - next as isize)
-        .map_err(|_| "ATA boot-stage short branch is out of range.".to_owned())?;
+        .expect("ATA boot-stage short branch fits rel8");
     code[displacement_index] = displacement as u8;
-    Ok(())
 }
 
 #[cfg(test)]
