@@ -12,3 +12,4 @@ pub mod boot_sector;
 pub mod keyboard;
 pub mod font;
 pub mod shell;
+pub mod bfs;
