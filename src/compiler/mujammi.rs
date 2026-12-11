@@ -538,6 +538,11 @@ mod tests {
         assert_eq!(symbol as usize, expected_data_offset);
         assert_eq!(file_offset_to_vaddr(symbol as usize), 0x0040_2000);
         assert_eq!(program.data, "مرحباً بالعالم".as_bytes());
+
+        // MOV RSI, imm32 contains the resolved virtual address of the string.
+        assert!(program.code.windows(7).any(|bytes| {
+            bytes == [0x48, 0xC7, 0xC6, 0x00, 0x20, 0x40, 0x00]
+        }));
     }
 
     #[test]
