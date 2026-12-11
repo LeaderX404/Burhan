@@ -6,21 +6,21 @@
 #   chmod +x run_tests.sh
 #   ./run_tests.sh
 #
-# Android usage (Termux):
+# Android usage (Termux; run these commands inside the repository folder):
 #   pkg update
 #   pkg install rust
-#   cd ~/Burhan
+#   cd /path/to/Burhan
 #   sh run_tests.sh
 #
-# Docker fallback (when cargo is not installed):
-#   Install Docker, then run "sh run_tests.sh".
-#   The script builds the local Dockerfile and runs the same Cargo commands.
+# Docker fallback (desktop systems with Docker installed, when cargo is absent):
+#   sh run_tests.sh
+#   The script builds the local Dockerfile, then runs Cargo tests and demos.
 #
 # This script does not use GitHub Actions.
 
 set -eu
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
 run_cargo_checks() {
