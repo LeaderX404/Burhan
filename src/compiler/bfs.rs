@@ -490,6 +490,23 @@ mod tests {
     }
 
     #[test]
+    fn refuses_to_overwrite_non_bfs_data_in_a_target_sector() {
+        let mut bfs = filesystem();
+        let lba = BFS_DATA_LBA_BASE + 3;
+        let foreign_data = [0xA5u8; SECTOR_SIZE];
+        bfs.device_mut().write_sector(lba, &foreign_data).unwrap();
+
+        assert_eq!(
+            bfs.save("ج", "محفوظ"),
+            Err(BfsError::SectorOccupied { lba })
+        );
+        assert_eq!(
+            bfs.device_mut().read_sector(lba).unwrap(),
+            foreign_data
+        );
+    }
+
+    #[test]
     fn empty_sectors_report_not_found() {
         let mut bfs = filesystem();
         assert_eq!(bfs.open("كتاب"), Err(BfsError::NotFound));
