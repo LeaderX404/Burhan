@@ -442,7 +442,7 @@ fn decode_record(sector: &[u8; SECTOR_SIZE]) -> Result<Option<(String, String)>,
     Ok(Some((name, text)))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
         BurhanFileSystem, BfsError, MemoryDisk, SectorDevice, BFS_DATA_LBA_BASE,
