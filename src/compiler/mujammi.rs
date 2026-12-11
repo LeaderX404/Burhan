@@ -2420,6 +2420,16 @@ fn build_shell_dispatcher(
             mismatch_branches.push(code.len() - 4);
         }
 
+        // Clear the submitted command and restore an empty prompt before transfer.
+        code.extend_from_slice(&[0xC7, 0x05]);
+        code.extend_from_slice(&line_length.to_le_bytes());
+        code.extend_from_slice(&0u32.to_le_bytes());
+        code.extend_from_slice(&[0xC7, 0x05]);
+        code.extend_from_slice(&start_x.to_le_bytes());
+        code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+        emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
+        emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+
         // The dispatcher was entered by CALL; discard its return address before
         // transferring control so repeated runtime jumps do not leak stack space.
         code.extend_from_slice(&[0x83, 0xC4, 0x04]); // ADD ESP, 4
