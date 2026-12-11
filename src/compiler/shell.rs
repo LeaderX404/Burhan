@@ -5,7 +5,7 @@
 //! joining forms are recalculated after insertion and backspace.
 
 use super::font::{shape_text, ShapedGlyph};
-use super::bfs::{BfsError, BurhanFileSystem, SectorDevice};
+use super::bfs::{BurhanFileSystem, SectorDevice};
 
 pub const PROMPT: &str = "برهان> ";
 pub const MAX_LINE_CHARS: usize = 96;
@@ -191,8 +191,8 @@ fn valid_label(label: &str) -> bool {
         && chars.all(|ch| ch.is_alphanumeric() || ch == '_')
 }
 
-/// Current bare-metal entry draws the prompt and enters the native keyboard consumer.
-/// Command parsing below is tested here; the generated kernel dispatcher is a later step.
+/// Default kernel entry draws the prompt before entering the live line consumer.
+/// The generated dispatcher handles print/clear; execute_with_bfs is the sector-backed Rust path.
 pub fn default_kernel_program() -> &'static str {
     "اطبع \"برهان> \""
 }
