@@ -175,4 +175,16 @@ mod tests {
         let word = derive_word(&['ح', 'ي', 'ي'], &Pattern::new("UnknownPattern"));
         assert!(word.starts_with("خطأ اشتقاق:"));
     }
+
+    #[test]
+    fn يشتق_صيغة_عامية_مبسطة() {
+        let word = derive_word(&['ح', 'ي', 'ي'], &Pattern::new("AlAmiya"));
+        assert_eq!(word, "تحية");
+    }
+
+    #[test]
+    fn يشتق_الصيغة_الرسمية() {
+        let word = derive_word(&['ح', 'ي', 'ي'], &Pattern::new("AlRasmi"));
+        assert_eq!(word, "الـتحية");
+    }
 }
