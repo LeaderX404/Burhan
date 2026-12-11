@@ -1,12 +1,12 @@
 #!/usr/bin/env sh
 #
-# Build and verify the BIOS floppy image.
+# Build and verify the ATA PIO hard-disk image.
 #
 # Local usage:
 #   sh run_tests.sh
 #
 # On Linux x86_64 with QEMU installed, launch the generated image manually:
-#   qemu-system-i386 -drive format=raw,file=burhan.img,if=floppy
+#   qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c
 
 set -eu
 
@@ -40,8 +40,8 @@ if [ ! -f burhan.img ]; then
 fi
 
 image_size="$(wc -c < burhan.img | tr -d ' ')"
-if [ "$image_size" != "1474560" ]; then
-    echo "Unexpected floppy image size: $image_size" >&2
+if [ "$image_size" != "10485760" ]; then
+    echo "Unexpected ATA disk image size: $image_size" >&2
     exit 1
 fi
 
@@ -51,7 +51,7 @@ if [ "$signature" != "55aa" ]; then
     exit 1
 fi
 
-echo "BIOS image checks passed: 1.44 MiB and boot signature 55 AA."
+echo "ATA disk image checks passed: 10 MiB and boot signature 55 AA."
 
 if command -v qemu-system-i386 >/dev/null 2>&1; then
     echo "QEMU is installed. Launch with:"
