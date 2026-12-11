@@ -92,7 +92,8 @@ pub fn build_boot_sector() -> Vec<u8> {
     // Enable the A20 gate through the fast A20 port.
     boot.extend_from_slice(&[
         0xE4, 0x92,             // IN AL, 92h
-        0x0C, 0x02,             // OR AL, 2
+        0x24, 0xFE,             // AND AL, 0FEh (do not assert fast-reset bit)
+        0x0C, 0x02,             // OR AL, 2 (enable A20)
         0xE6, 0x92,             // OUT 92h, AL
         0xFA,                   // CLI
         0x0F, 0x01, 0x16, 0, 0, // LGDT [gdt_descriptor] (patched below)
@@ -180,6 +181,13 @@ mod tests {
         assert!(boot.windows(4).any(|bytes| bytes == [0x66, 0x0F, 0x22, 0xC0]));
         assert!(boot.windows(2).any(|bytes| bytes == [0x66, 0xEA]));
         assert!(boot.windows(7).any(|bytes| bytes == [0xEA, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00]));
+    }
+
+    #[test]
+    fn initializes_bios_color_text_mode_before_entering_protected_mode() {
+        let boot = build_boot_sector();
+        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x03, 0x00, 0xCD, 0x10]));
+        assert!(boot.windows(4).any(|bytes| bytes == [0xE4, 0x92, 0x24, 0xFE]));
     }
 
     #[test]
