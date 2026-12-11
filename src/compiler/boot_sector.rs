@@ -319,6 +319,7 @@ mod tests {
     #[test]
     fn stage_two_uses_ata_lba28_and_reads_multiple_sectors_into_one_megabyte() {
         let stage2 = build_second_stage_loader(20478);
+        assert_eq!(&stage2[17..21], &20478u32.to_le_bytes());
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF0, 0x01]));
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF7, 0x01]));
         assert!(stage2.windows(2).any(|w| w == [0xF3, 0x6D]));
