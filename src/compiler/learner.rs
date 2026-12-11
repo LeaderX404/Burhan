@@ -12,7 +12,10 @@ use super::morphology::derive_word;
 /// الجذر «علم» والكلمة «معلوم» ينتجان القالب «م{1}{2}و{3}»
 /// واسمه الصرفي المعروف «مفعول».
 pub fn learn_pattern(root: &[char], target_word: &str) -> Option<Pattern> {
-    if root.len() != 3 || target_word.is_empty() {
+    if root.len() != 3
+        || target_word.is_empty()
+        || target_word.chars().any(char::is_whitespace)
+    {
         return None;
     }
 
