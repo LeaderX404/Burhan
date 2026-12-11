@@ -129,6 +129,19 @@ fn fallback_forms() -> GlyphForms {
 }
 
 pub fn glyph_forms(character: char) -> GlyphForms {
+    if character == '>' {
+        let chevron = [
+            0x00, 0x00, 0x80, 0x40, 0x20, 0x10, 0x20, 0x40,
+            0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ];
+        return GlyphForms {
+            isolated: chevron,
+            final_form: chevron,
+            initial: chevron,
+            medial: chevron,
+        };
+    }
+
     let Some(glyph) = base_glyph(character) else {
         if character == ' ' {
             return GlyphForms {
@@ -243,6 +256,13 @@ mod tests {
         assert_ne!(forms.isolated, forms.final_form);
         assert_ne!(forms.isolated, forms.initial);
         assert_ne!(forms.medial, forms.isolated);
+    }
+
+    #[test]
+    fn renders_the_shell_prompt_greater_than_sign_as_a_real_glyph() {
+        let chevron = super::bitmap_for('>', Form::Isolated);
+        assert!(chevron.iter().any(|row| *row != 0));
+        assert_ne!(chevron, super::bitmap_for('?', Form::Isolated));
     }
 
     #[test]
