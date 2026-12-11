@@ -2729,4 +2729,28 @@ mod tests {
         assert_eq!(resolver.resolve_label("رسالة"), Some(0x2000));
         assert_eq!(resolver.resolve_label("مجهولة"), None);
     }
+    #[test]
+    fn generated_kernel_renders_the_input_from_a_utf32_line_buffer() {
+        let code = super::compile_baremetal_program("اطبع \"برهان> \"").unwrap();
+        let line_buffer = super::super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS.to_le_bytes();
+        let line_length = super::super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS.to_le_bytes();
+
+        assert!(code.windows(4).any(|bytes| bytes == line_buffer));
+        assert!(code.windows(4).any(|bytes| bytes == line_length));
+        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0xAA])); // REP STOSB.
+        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0xA5])); // REP MOVSD.
+    }
+
+    #[test]
+    fn generated_live_font_lookup_contains_contextual_forms_and_command_dispatch() {
+        let flags = super::build_live_flags_lookup(&['م', 'ر']);
+        assert!(flags.windows(6).any(|bytes| bytes == [0xB8, 0x03, 0x00, 0x00, 0x00, 0xC3]));
+        assert!(flags.windows(6).any(|bytes| bytes == [0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3]));
+
+        let code = super::compile_baremetal_program("اطبع \"برهان> \"").unwrap();
+        assert!(code.windows(5).any(|bytes| bytes == [0x3D, 0x08, 0x00, 0x00, 0x00]));
+        assert!(code.windows(5).any(|bytes| bytes == [0x3D, 0x0A, 0x00, 0x00, 0x00]));
+    }
+
+
 }
