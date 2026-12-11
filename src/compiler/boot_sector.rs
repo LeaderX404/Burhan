@@ -10,6 +10,11 @@ pub const SECTOR_SIZE: usize = 512;
 pub const BOOT_SIGNATURE: [u8; 2] = [0x55, 0xAA];
 pub const PAYLOAD_LOAD_ADDRESS: u32 = 0x0001_0000;
 pub const PAYLOAD_SECTORS: usize = 17;
+pub const VGA_MODE: u8 = 0x13;
+pub const FRAMEBUFFER_ADDRESS: u32 = 0x000A_0000;
+pub const SCREEN_WIDTH: usize = 320;
+pub const SCREEN_HEIGHT: usize = 200;
+pub const BYTES_PER_PIXEL: usize = 1;
 pub const MAX_PAYLOAD_SIZE: usize = PAYLOAD_SECTORS * SECTOR_SIZE;
 
 /// Build a 1.44 MiB BIOS floppy image with a 16-bit boot sector and a 32-bit payload.
@@ -83,9 +88,9 @@ pub fn build_boot_sector() -> Vec<u8> {
         0x8E, 0xD8,             // MOV DS, AX
     ]);
 
-    // Ask the BIOS to enter 80x25 color text mode before leaving real mode.
+    // Ask the BIOS to enter VGA Mode 13h: 320x200 indexed color, one byte per pixel.
     boot.extend_from_slice(&[
-        0xB8, 0x03, 0x00,       // MOV AX, 0003h
+        0xB8, 0x13, 0x00,       // MOV AX, 0013h
         0xCD, 0x10,             // INT 10h, set video mode 3
     ]);
 
@@ -184,10 +189,12 @@ mod tests {
     }
 
     #[test]
-    fn initializes_bios_color_text_mode_before_entering_protected_mode() {
+    fn initializes_vga_mode_13h_before_entering_protected_mode() {
         let boot = build_boot_sector();
-        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x03, 0x00, 0xCD, 0x10]));
+        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x13, 0x00, 0xCD, 0x10]));
         assert!(boot.windows(4).any(|bytes| bytes == [0xE4, 0x92, 0x24, 0xFE]));
+        assert_eq!(super::FRAMEBUFFER_ADDRESS, 0xA0000);
+        assert_eq!(super::SCREEN_WIDTH * super::SCREEN_HEIGHT * super::BYTES_PER_PIXEL, 64_000);
     }
 
     #[test]
