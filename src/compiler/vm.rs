@@ -188,7 +188,7 @@ impl VirtualMachine {
                                 format!("خطأ كمومي: حالة المتغير «{name}» فارغة.")
                             })?;
 
-                            if matches!(selected_value, Value::Quantum(_)) {
+                            if matches!(&selected_value, Value::Quantum(_)) {
                                 return Err(
                                     "خطأ كمومي: لا يمكن انهيار حالة تراكب متداخلة."
                                         .to_owned()
@@ -261,7 +261,7 @@ impl VirtualMachine {
                 ));
             }
             if target_index == directive_index
-                || matches!(sandbox[target_index], IRInstruction::Mutate(_))
+                || matches!(&sandbox[target_index], IRInstruction::Mutate(_))
             {
                 return Err(
                     "خطأ صندوق: لا يمكن تحوير تعليمة تحوير أو الإشارة إلى التعليمة نفسها."
