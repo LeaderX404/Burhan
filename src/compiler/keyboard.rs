@@ -1,9 +1,9 @@
 //! Arabic keyboard scan-code translation core.
 //!
 //! Set-1 scan codes are mapped using the common Arabic 101-key layout.
-//! The public no-argument handler consumes a scan code queued by a future
-//! protected-mode IRQ1/IDT stub; this module intentionally does not execute
-//! privileged port I/O from the hosted compiler process.
+//! The bare-metal compiler serializes KEY_MAP into a 32-bit IRQ1 handler and
+//! installs it at protected-mode vector 0x21. The no-argument Rust handler is
+//! a safe host-side dispatcher for tests; it never performs privileged I/O.
 
 use std::sync::atomic::{AtomicU8, AtomicU32, AtomicUsize, Ordering};
 
@@ -94,19 +94,16 @@ pub fn translate_scan_code(scan_code: u8) -> Option<char> {
         .map(|entry| entry.arabic)
 }
 
-/// Queue a scan code received by the hardware IRQ stub.
+/// Queue a scan code for the host-side handler harness.
 ///
-/// A ring-0 interrupt entry point must read port 0x60, call this function,
-/// invoke the handler body, acknowledge the PIC and issue IRET.
+/// The emitted bare-metal IRQ1 machine-code stub reads port 0x60 directly.
 pub fn submit_scan_code(scan_code: u8) {
     PENDING_SCAN_CODE.store(scan_code, Ordering::Release);
 }
 
-/// Process the pending key event and store its Arabic Unicode code point.
-///
-/// This is the high-level handler body, not a complete IDT interrupt gate.
-/// The protected-mode boot stage still needs PIC remapping and an IDT assembly
-/// entry stub before physical keyboard interrupts can call it.
+/// Process a queued scan code and store its Arabic Unicode code point in the
+/// host-side ring buffer. The emitted bare-metal image has a separate native
+/// 32-bit IRQ1 entry stub generated from the same KEY_MAP.
 pub fn arabic_keyboard_handler() {
     let scan_code = PENDING_SCAN_CODE.swap(0, Ordering::AcqRel);
     if let Some(character) = translate_scan_code(scan_code) {
@@ -137,6 +134,8 @@ mod tests {
     use super::{
         arabic_keyboard_handler, submit_scan_code, take_last_arabic_character,
         translate_scan_code, BIOS_KEYBOARD_INTERRUPT_VECTOR, KEY_MAP,
+        BARE_METAL_KEY_BUFFER_ADDRESS, BARE_METAL_KEY_BUFFER_CAPACITY,
+        BARE_METAL_KEY_BUFFER_POINTER,
         PROTECTED_MODE_KEYBOARD_IRQ_VECTOR,
     };
 
@@ -160,6 +159,14 @@ mod tests {
         arabic_keyboard_handler();
         assert_eq!(take_last_arabic_character(), Some('ض'));
         assert_eq!(take_last_arabic_character(), None);
+    }
+
+    #[test]
+    fn bare_metal_key_buffer_pointer_is_outside_the_data_ring() {
+        assert_eq!(
+            BARE_METAL_KEY_BUFFER_POINTER,
+            BARE_METAL_KEY_BUFFER_ADDRESS + (BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4)
+        );
     }
 
     #[test]
