@@ -177,6 +177,13 @@ fn can_connect_to_next(character: char) -> bool {
         .is_some_and(|glyph| glyph.joining == JoiningKind::DualJoining)
 }
 
+/// Bit 0: can join to a preceding letter; bit 1: can join to a following letter.
+pub fn joining_flags(character: char) -> u8 {
+    let can_previous = can_connect_to_previous(character);
+    let can_next = can_connect_to_next(character);
+    u8::from(can_previous) | (u8::from(can_next) << 1)
+}
+
 pub fn shape_text(text: &str) -> Vec<ShapedGlyph> {
     let characters: Vec<char> = text.chars().filter(|ch| !is_diacritic(*ch)).collect();
     let mut shaped = Vec::with_capacity(characters.len());
@@ -236,6 +243,15 @@ mod tests {
         assert_ne!(forms.isolated, forms.final_form);
         assert_ne!(forms.isolated, forms.initial);
         assert_ne!(forms.medial, forms.isolated);
+    }
+
+    #[test]
+    fn exposes_directional_joining_flags_for_live_rendering() {
+        use super::joining_flags;
+        assert_eq!(joining_flags('م'), 0b11);
+        assert_eq!(joining_flags('ر'), 0b01);
+        assert_eq!(joining_flags('ا'), 0b01);
+        assert_eq!(joining_flags(' '), 0);
     }
 
     #[test]
