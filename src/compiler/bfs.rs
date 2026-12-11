@@ -271,7 +271,7 @@ fn decode_record(sector: &[u8; SECTOR_SIZE]) -> Result<Option<(String, String)>,
 mod tests {
     use super::{
         BurhanFileSystem, BfsError, MemoryDisk, SectorDevice, BFS_DATA_LBA_BASE,
-        BFS_HEADER_SIZE, MAX_FILE_TEXT_CHARS, SECTOR_SIZE,
+        BFS_HEADER_SIZE, MAX_FILE_TEXT_CHARS, MAX_FILE_NAME_CHARS, SECTOR_SIZE,
     };
 
     fn filesystem() -> BurhanFileSystem<MemoryDisk> {
@@ -309,7 +309,7 @@ mod tests {
         let mut bfs = filesystem();
         assert_eq!(bfs.save("ملف 1", "نص"), Err(BfsError::InvalidFileName));
         assert_eq!(
-            bfs.save("ملف", &"ن".repeat(MAX_FILE_TEXT_CHARS + 1)),
+             bfs.save("ملف", &"ن".repeat(MAX_FILE_TEXT_CHARS + (MAX_FILE_NAME_CHARS - 3) + 1)),
             Err(BfsError::FileTooLarge)
         );
     }
