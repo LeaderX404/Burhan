@@ -92,20 +92,42 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
         .to_ascii_uppercase();
 
-    // CMP accumulator, imm32 has the compact accumulator-specific encoding.
+    // CMP RAX, imm32 uses the accumulator-specific encoding.
+    // Other supported registers use group-1 opcode 81 /7 with ModRM.
     if mnemonic == "CMP" {
         let operands = instruction[mnemonic.len()..].trim();
         let (register, immediate) = operands
             .split_once(',')
-            .ok_or_else(|| "صيغة CMP تتطلب RAX وقيمة فورية.".to_owned())?;
+            .ok_or_else(|| "صيغة CMP تتطلب مسجلاً وقيمة فورية.".to_owned())?;
 
-        if !register.trim().eq_ignore_ascii_case("RAX") {
-            return Err("الترميز الحالي يدعم CMP RAX, imm32 فقط.".to_owned());
+        let register = register.trim().to_ascii_uppercase();
+        let register_code = register_code(&register)?;
+        let immediate = parse_signed_imm32(immediate.trim())?;
+
+        if register == "RAX" {
+            let mut bytes = vec![0x48, 0x3D];
+            bytes.extend_from_slice(&immediate.to_le_bytes());
+            return Ok(bytes);
         }
 
-        let immediate = parse_signed_imm32(immediate.trim())?;
-        let mut bytes = vec![0x48, 0x3D];
+        let modrm = 0b11_111_000 | register_code;
+        let mut bytes = vec![0x48, 0x81, modrm];
         bytes.extend_from_slice(&immediate.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    // Conditional branches use a signed rel32 displacement from the next instruction.
+    let conditional_opcodes: &[(&str, &[u8])] = &[
+        ("JE", &[0x0F, 0x84]),
+        ("JNE", &[0x0F, 0x85]),
+        ("JG", &[0x0F, 0x8F]),
+        ("JL", &[0x0F, 0x8C]),
+    ];
+    if let Some((_, opcode)) = conditional_opcodes.iter().find(|(name, _)| *name == mnemonic) {
+        let displacement = instruction[mnemonic.len()..].trim();
+        let displacement = parse_signed_imm32(displacement)?;
+        let mut bytes = opcode.to_vec();
+        bytes.extend_from_slice(&displacement.to_le_bytes());
         return Ok(bytes);
     }
 
@@ -150,21 +172,7 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| format!("صيغة {mnemonic} تتطلب مسجلاً وقيمة مفصولة بفاصلة."))?;
 
     let register = register.trim().to_ascii_uppercase();
-    let register_code = match register.as_str() {
-        "RAX" => 0b000,
-        "RCX" => 0b001,
-        "RDX" => 0b010,
-        "RBX" => 0b011,
-        "RSP" => 0b100,
-        "RBP" => 0b101,
-        "RSI" => 0b110,
-        "RDI" => 0b111,
-        _ => {
-            return Err(format!(
-                "المسجل «{register}» غير مدعوم؛ المتاح RAX وRCX وRDX وRBX وRSP وRBP وRSI وRDI."
-            ));
-        }
-    };
+    let register_code = register_code(&register)?;
 
     let immediate = parse_signed_imm32(immediate.trim())?;
     let extension = spec
@@ -181,6 +189,20 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
     bytes.push(modrm);
     bytes.extend_from_slice(&immediate.to_le_bytes());
     Ok(bytes)
+}
+
+fn register_code(register: &str) -> Result<u8, String> {
+    match register {
+        "RAX" => Ok(0b000),
+        "RCX" => Ok(0b001),
+        "RDX" => Ok(0b010),
+        "RBX" => Ok(0b011),
+        "RSP" => Ok(0b100),
+        "RBP" => Ok(0b101),
+        "RSI" => Ok(0b110),
+        "RDI" => Ok(0b111),
+        _ => Err(format!("المسجل «{register}» غير مدعوم في هذا الترميز.")),
+    }
 }
 
 fn parse_signed_imm32(value: &str) -> Result<i32, String> {
@@ -296,6 +318,42 @@ mod tests {
     }
 
     #[test]
+    fn encodes_je_rel32() {
+        assert_eq!(
+            encode_to_bytes("JE 8").unwrap(),
+            vec![0x0F, 0x84, 0x08, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_jne_rel32() {
+        assert_eq!(
+            encode_to_bytes("JNE -6").unwrap(),
+            vec![0x0F, 0x85, 0xFA, 0xFF, 0xFF, 0xFF]
+        );
+    }
+
+    #[test]
+    fn encodes_jg_and_jl_rel32() {
+        assert_eq!(
+            encode_to_bytes("JG -50").unwrap(),
+            vec![0x0F, 0x8F, 0xCE, 0xFF, 0xFF, 0xFF]
+        );
+        assert_eq!(
+            encode_to_bytes("JL 12").unwrap(),
+            vec![0x0F, 0x8C, 0x0C, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_cmp_rbx_immediate() {
+        assert_eq!(
+            encode_to_bytes("CMP RBX, 0").unwrap(),
+            vec![0x48, 0x81, 0xFB, 0x00, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
     fn encodes_syscall() {
         assert_eq!(encode_to_bytes("SYSCALL").unwrap(), vec![0x0F, 0x05]);
     }
@@ -327,7 +385,7 @@ mod tests {
         assert!(encode_to_bytes("MOV RAX, 2147483648").is_err());
         assert!(encode_to_bytes("RET 1").is_err());
         assert!(encode_to_bytes("XOR RBX, RBX").is_err());
-        assert!(encode_to_bytes("CMP RBX, 1").is_err());
+        assert!(encode_to_bytes("CMP R8, 1").is_err());
         assert!(encode_to_bytes("JMP some_label").is_err());
     }
 }
