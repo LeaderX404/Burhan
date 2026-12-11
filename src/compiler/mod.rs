@@ -7,3 +7,6 @@ pub mod mantiq;
 pub mod mujammi;
 pub mod encoder;
 pub mod elf_builder;
+
+pub mod boot_sector;
+pub mod keyboard;
