@@ -79,7 +79,7 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, 80h
         0x75, 0x00,             // JNZ wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, first_wait)?;
+    patch_rel8(&mut boot, boot.len() - 1, first_wait);
 
     // Select primary master, LBA 1, one sector, READ SECTORS.
     boot.extend_from_slice(&[
@@ -99,7 +99,7 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, BSY
         0x75, 0x00,             // JNZ data_wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, data_wait)?;
+    patch_rel8(&mut boot, boot.len() - 1, data_wait);
     boot.extend_from_slice(&[
         0xA8, 0x21,             // TEST AL, ERR | DF
         0x75, 0x00,             // JNZ disk_error
@@ -204,7 +204,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xBE, 0x02, 0x00, 0x00, 0x00, // MOV ESI, LBA 2
         0xBD, 0, 0, 0, 0,      // MOV EBP, sector_count (patched)
     ]);
-    code[18..22].copy_from_slice(&sectors.to_le_bytes());
+    code[17..21].copy_from_slice(&sectors.to_le_bytes());
 
     let sector_loop = code.len();
     code.extend_from_slice(&[
@@ -216,7 +216,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, BSY
         0x75, 0x00,             // JNZ busy_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, busy_wait)?;
+    patch_rel8(&mut code, code.len() - 1, busy_wait);
 
     // Select LBA28 from the current ESI address.
     code.extend_from_slice(&[
@@ -246,7 +246,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x80,             // TEST BSY
         0x75, 0x00,             // JNZ drq_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, drq_wait)?;
+    patch_rel8(&mut code, code.len() - 1, drq_wait);
     code.extend_from_slice(&[
         0xA8, 0x08,             // TEST DRQ
         0x74, 0x00,             // JZ drq_wait
@@ -284,7 +284,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     code
 }
 
-fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) -> Result<(), String> {
+fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) {
     let next = displacement_index + 1;
     let displacement = i8::try_from(target_offset as isize - next as isize)
         .map_err(|_| "ATA boot-stage short branch is out of range.".to_owned())?;
