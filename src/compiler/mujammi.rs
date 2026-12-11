@@ -959,9 +959,11 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     }
 
     let mut data_cursor = 0usize;
+    let mut data = Vec::with_capacity(data_size);
     for statement in &statements {
         if let Statement::PrintLiteral { symbol, bytes } = statement {
             resolver.define_label(symbol, (data_offset + data_cursor) as u64)?;
+            data.extend_from_slice(bytes);
             data_cursor += bytes.len();
         }
     }
@@ -1105,7 +1107,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
 
     Ok(CompiledProgram {
         code,
-        data: data_items.concat(),
+        data,
         bss_size,
         resolver,
         variables,
