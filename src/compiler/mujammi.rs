@@ -2239,6 +2239,7 @@ fn build_shell_dispatcher(
     prompt_draw_offset: usize,
     save_routine_offset: usize,
     open_routine_offset: usize,
+    jump_labels: &[(String, usize)],
 ) -> Result<Vec<u8>, String> {
     let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
     let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
@@ -2248,6 +2249,7 @@ fn build_shell_dispatcher(
     let mut clear_mismatch = Vec::new();
     let mut print_to_save = Vec::new();
     let mut save_to_open = Vec::new();
+    let mut open_to_jump = Vec::new();
     let mut open_to_prompt = Vec::new();
     let mut prompt_jumps = Vec::new();
     let mut output_jumps = Vec::new();
@@ -2367,15 +2369,15 @@ fn build_shell_dispatcher(
     code.extend_from_slice(&[0x83, 0x3D]);
     code.extend_from_slice(&line_length.to_le_bytes());
     code.push(open_chars.len() as u8);
-    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE next_prompt
-    open_to_prompt.push(code.len() - 4);
+    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE try_jump
+    open_to_jump.push(code.len() - 4);
     for (index, character) in open_chars.iter().enumerate() {
         code.push(0xA1);
         code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
         code.push(0x3D);
         code.extend_from_slice(&(*character as u32).to_le_bytes());
-        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next_prompt
-        open_to_prompt.push(code.len() - 4);
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_jump
+        open_to_jump.push(code.len() - 4);
     }
     emit_call_rel32(&mut code, dispatcher_offset, open_routine_offset)?;
     code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, open status
@@ -2391,6 +2393,49 @@ fn build_shell_dispatcher(
         patch_rel32(&mut code, displacement, dispatcher_offset, next_prompt)?;
     }
     patch_rel32(&mut code, save_error, dispatcher_offset, next_prompt)?;
+
+    // اقفز <label>: match a runtime label and jump directly into its code.
+    let try_jump = dispatcher_offset + code.len();
+    for displacement in open_to_jump {
+        patch_rel32(&mut code, displacement, dispatcher_offset, try_jump)?;
+    }
+
+    let jump_prefix = "اقفز ";
+    let jump_prefix_chars: Vec<char> = jump_prefix.chars().collect();
+    for (label, target_offset) in jump_labels {
+        let label_chars: Vec<char> = label.chars().collect();
+        if label_chars.is_empty() || label_chars.len() + jump_prefix_chars.len() > u8::MAX as usize {
+            continue;
+        }
+
+        code.extend_from_slice(&[0x83, 0x3D]); // CMP [line_length], exact command length
+        code.extend_from_slice(&line_length.to_le_bytes());
+        code.push((jump_prefix_chars.len() + label_chars.len()) as u8);
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next candidate
+        let mut mismatch_branches = vec![code.len() - 4];
+
+        for (index, character) in jump_prefix_chars.iter().chain(label_chars.iter()).enumerate() {
+            code.push(0xA1); // MOV EAX, [line_buffer + index*4]
+            code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+            code.push(0x3D); // CMP EAX, command code point
+            code.extend_from_slice(&(*character as u32).to_le_bytes());
+            code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+            mismatch_branches.push(code.len() - 4);
+        }
+
+        code.push(0xE9); // Matched label: transfer control into its payload address.
+        let jump_displacement = code.len();
+        code.extend_from_slice(&[0, 0, 0, 0]);
+        patch_rel32(&mut code, jump_displacement, dispatcher_offset, *target_offset)?;
+
+        let next_candidate = dispatcher_offset + code.len();
+        for displacement in mismatch_branches {
+            patch_rel32(&mut code, displacement, dispatcher_offset, next_candidate)?;
+        }
+    }
+
+    let no_jump_match = dispatcher_offset + code.len();
+    let _ = no_jump_match; // Fall through to the normal prompt reset when no label matches.
 
     // Unknown or failed command: keep the shell alive and draw a fresh prompt.
     code.extend_from_slice(&[0xC7, 0x05]);
@@ -2615,6 +2660,15 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
             .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
     }
 
+    let jump_labels: Vec<(String, usize)> = statements
+        .iter()
+        .zip(statement_offsets.iter())
+        .filter_map(|(statement, offset)| match statement {
+            Statement::Label(name) => Some((name.clone(), *offset)),
+            _ => None,
+        })
+        .collect();
+
     let keyboard_isr_offset = statement_code_size;
     let timer_isr_offset = keyboard_isr_offset
         .checked_add(keyboard_isr.len())
@@ -2684,6 +2738,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         prompt_draw_offset,
         0,
         0,
+        &jump_labels,
     )?;
     let save_routine_offset = dispatcher_offset
         .checked_add(dispatcher_template.len())
@@ -2807,6 +2862,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         prompt_draw_offset,
         save_routine_offset,
         open_routine_offset,
+        &jump_labels,
     )?;
     debug_assert_eq!(shell_dispatcher.len(), dispatcher_template.len());
     let bfs_save_routine = build_bfs_save_routine(
