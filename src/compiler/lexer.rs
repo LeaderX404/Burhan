@@ -44,9 +44,9 @@ pub fn attach_aether_signature(input: &str) -> String {
 fn fingerprint(suffix: &str) -> String {
     let digest = Sha256::digest(suffix.as_bytes());
     let mut hexadecimal = String::with_capacity(digest.len() * 2);
-    for byte in digest {
-        use std::fmt::Write as _;
-        write!(&mut hexadecimal, "{byte:02x}")
+    use std::fmt::Write as _;
+    for byte in digest.iter() {
+        write!(&mut hexadecimal, "{:02x}", *byte)
             .expect("كتابة بصمة SHA-256 إلى String لا تفشل");
     }
     hexadecimal
