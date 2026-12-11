@@ -39,7 +39,17 @@ fn derive_word_checked(root: &[char], pattern: &Pattern) -> Result<String, Strin
         ));
     }
 
-    let definition = load_pattern_definition(&pattern.name)?;
+    // إذا احتوى Pattern على تعريف مباشر، فهو وزن متعلم داخل الذاكرة.
+    // وإلا نبحث عن الاسم في سجل الأوزان الخارجي.
+    let definition = if !pattern.template.is_empty() {
+        PatternDefinition {
+            prefix: pattern.prefix.clone(),
+            template: pattern.template.clone(),
+            rules: pattern.rules.clone(),
+        }
+    } else {
+        load_pattern_definition(&pattern.name)?
+    };
     let mut stem = definition.template;
 
     // استبدال مواقع الجذر في قالب الوزن.
