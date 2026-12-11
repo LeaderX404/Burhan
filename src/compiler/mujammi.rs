@@ -2679,10 +2679,39 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let dispatcher_offset = consumer_offset
         .checked_add(consumer_template.len())
         .ok_or_else(|| "موضع منفّذ أوامر الصدفة تجاوز المجال.".to_owned())?;
-    let dispatcher_template =
-        build_shell_dispatcher(dispatcher_offset, line_renderer_offset, prompt_draw_offset)?;
-    let payload_code_size = dispatcher_offset
+    let dispatcher_template = build_shell_dispatcher(
+        dispatcher_offset,
+        line_renderer_offset,
+        prompt_draw_offset,
+        0,
+        0,
+    )?;
+    let save_routine_offset = dispatcher_offset
         .checked_add(dispatcher_template.len())
+        .ok_or_else(|| "موضع BFS save routine تجاوز المجال.".to_owned())?;
+    let save_template = build_bfs_save_routine(save_routine_offset, 0, 0, 0)?;
+    let open_routine_offset = save_routine_offset
+        .checked_add(save_template.len())
+        .ok_or_else(|| "موضع BFS open routine تجاوز المجال.".to_owned())?;
+    let open_template = build_bfs_open_routine(open_routine_offset, 0, 0)?;
+    let abjad_sum_offset = open_routine_offset
+        .checked_add(open_template.len())
+        .ok_or_else(|| "موضع دالة جمع الجُمّل تجاوز المجال.".to_owned())?;
+    let abjad_sum_template = build_abjad_sum_routine(abjad_sum_offset, 0)?;
+    let abjad_lookup_offset = abjad_sum_offset
+        .checked_add(abjad_sum_template.len())
+        .ok_or_else(|| "موضع جدول الجُمّل تجاوز المجال.".to_owned())?;
+    let abjad_lookup = build_abjad_lookup();
+    let ata_read_offset = abjad_lookup_offset
+        .checked_add(abjad_lookup.len())
+        .ok_or_else(|| "موضع ATA read routine تجاوز المجال.".to_owned())?;
+    let ata_read_template = build_ata_pio_routine(ata_read_offset, false)?;
+    let ata_write_offset = ata_read_offset
+        .checked_add(ata_read_template.len())
+        .ok_or_else(|| "موضع ATA write routine تجاوز المجال.".to_owned())?;
+    let ata_write_template = build_ata_pio_routine(ata_write_offset, true)?;
+    let payload_code_size = ata_write_offset
+        .checked_add(ata_write_template.len())
         .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
 
     // Put all code-addressed data after executable code so absolute references stay stable.
@@ -2773,9 +2802,33 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let keyboard_consumer =
         build_keyboard_consumer(consumer_offset, line_renderer_offset, dispatcher_offset)?;
     debug_assert_eq!(keyboard_consumer.len(), consumer_template.len());
-    let shell_dispatcher =
-        build_shell_dispatcher(dispatcher_offset, line_renderer_offset, prompt_draw_offset)?;
+    let shell_dispatcher = build_shell_dispatcher(
+        dispatcher_offset,
+        line_renderer_offset,
+        prompt_draw_offset,
+        save_routine_offset,
+        open_routine_offset,
+    )?;
     debug_assert_eq!(shell_dispatcher.len(), dispatcher_template.len());
+    let bfs_save_routine = build_bfs_save_routine(
+        save_routine_offset,
+        abjad_sum_offset,
+        ata_read_offset,
+        ata_write_offset,
+    )?;
+    debug_assert_eq!(bfs_save_routine.len(), save_template.len());
+    let bfs_open_routine = build_bfs_open_routine(
+        open_routine_offset,
+        abjad_sum_offset,
+        ata_read_offset,
+    )?;
+    debug_assert_eq!(bfs_open_routine.len(), open_template.len());
+    let abjad_sum_routine = build_abjad_sum_routine(abjad_sum_offset, abjad_lookup_offset)?;
+    debug_assert_eq!(abjad_sum_routine.len(), abjad_sum_template.len());
+    let ata_read_routine = build_ata_pio_routine(ata_read_offset, false)?;
+    debug_assert_eq!(ata_read_routine.len(), ata_read_template.len());
+    let ata_write_routine = build_ata_pio_routine(ata_write_offset, true)?;
+    debug_assert_eq!(ata_write_routine.len(), ata_write_template.len());
 
     let idt_offset = payload_code_size
         .checked_add(inline_data.len())
@@ -2933,6 +2986,18 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&keyboard_consumer);
     debug_assert_eq!(code.len(), dispatcher_offset);
     code.extend_from_slice(&shell_dispatcher);
+    debug_assert_eq!(code.len(), save_routine_offset);
+    code.extend_from_slice(&bfs_save_routine);
+    debug_assert_eq!(code.len(), open_routine_offset);
+    code.extend_from_slice(&bfs_open_routine);
+    debug_assert_eq!(code.len(), abjad_sum_offset);
+    code.extend_from_slice(&abjad_sum_routine);
+    debug_assert_eq!(code.len(), abjad_lookup_offset);
+    code.extend_from_slice(&abjad_lookup);
+    debug_assert_eq!(code.len(), ata_read_offset);
+    code.extend_from_slice(&ata_read_routine);
+    debug_assert_eq!(code.len(), ata_write_offset);
+    code.extend_from_slice(&ata_write_routine);
     debug_assert_eq!(code.len(), payload_code_size);
 
     code.extend_from_slice(&inline_data);
