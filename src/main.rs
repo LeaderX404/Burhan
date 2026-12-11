@@ -180,4 +180,5 @@ mod tests {
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
         assert!(!code.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0x0B, 0x00]));
         assert!(code.contains(&0xE8));
-    }}
+    }
+}
