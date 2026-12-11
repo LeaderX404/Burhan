@@ -13,3 +13,5 @@ pub mod keyboard;
 pub mod font;
 pub mod shell;
 pub mod bfs;
+
+pub mod emulator;
