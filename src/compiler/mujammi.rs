@@ -2388,17 +2388,14 @@ fn build_shell_dispatcher(
     code.extend_from_slice(&[0, 0, 0, 0]);
     output_jumps.push(open_output_jump);
 
-    let next_prompt = dispatcher_offset + code.len();
-    for displacement in open_to_prompt {
-        patch_rel32(&mut code, displacement, dispatcher_offset, next_prompt)?;
-    }
-    patch_rel32(&mut code, save_error, dispatcher_offset, next_prompt)?;
-
-    // اقفز <label>: match a runtime label and jump directly into its code.
+    // Open/save mismatches proceed to the runtime label dispatcher first.
     let try_jump = dispatcher_offset + code.len();
-    for displacement in open_to_jump {
+    for displacement in open_to_prompt.into_iter().chain(open_to_jump) {
         patch_rel32(&mut code, displacement, dispatcher_offset, try_jump)?;
     }
+    patch_rel32(&mut code, save_error, dispatcher_offset, try_jump)?;
+
+    // اقفز <label>: match a runtime label and jump directly into its code.
 
     let jump_prefix = "اقفز ";
     let jump_prefix_chars: Vec<char> = jump_prefix.chars().collect();
