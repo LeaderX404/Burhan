@@ -27,7 +27,9 @@ pub const FRAMEBUFFER_ADDRESS: u32 = 0x000A_0000;
 pub const SCREEN_WIDTH: usize = 320;
 pub const SCREEN_HEIGHT: usize = 200;
 pub const BYTES_PER_PIXEL: usize = 1;
-pub const MAX_PAYLOAD_SIZE: usize = DISK_IMAGE_SIZE - (2 * SECTOR_SIZE);
+/// Keep all sectors before the BFS partition exclusively for the boot stages and kernel.
+pub const BFS_RESERVED_BASE_LBA: usize = super::bfs::BFS_DATA_LBA_BASE as usize;
+pub const MAX_PAYLOAD_SIZE: usize = (BFS_RESERVED_BASE_LBA - PAYLOAD_LBA as usize) * SECTOR_SIZE;
 pub const MAX_LBA28_SECTORS: usize = 0x0FFF_FFFF;
 
 const STAGE2_BYTES: usize = 512;
@@ -36,7 +38,7 @@ const STAGE2_BYTES: usize = 512;
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     assert!(
         code_bytes.len() <= MAX_PAYLOAD_SIZE,
-        "Kernel payload exceeds the configured 10 MiB disk image."
+        "Kernel payload overlaps the reserved BFS data partition or exceeds the image capacity."
     );
 
     let payload_sectors = (code_bytes.len().max(1) + SECTOR_SIZE - 1) / SECTOR_SIZE;
@@ -343,9 +345,13 @@ mod tests {
     }
 
     #[test]
-    fn rejects_payloads_larger_than_disk_capacity() {
-        let too_large = vec![0x90; DISK_IMAGE_SIZE];
+    fn rejects_payloads_that_would_overlap_the_reserved_bfs_partition() {
+        let too_large = vec![0x90; super::MAX_PAYLOAD_SIZE + 1];
         assert!(std::panic::catch_unwind(|| build_bootable_image(too_large)).is_err());
+        assert_eq!(
+            super::MAX_PAYLOAD_SIZE,
+            (super::BFS_RESERVED_BASE_LBA - super::PAYLOAD_LBA as usize) * SECTOR_SIZE
+        );
     }
 
     #[test]
