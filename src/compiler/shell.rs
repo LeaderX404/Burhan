@@ -1,4 +1,4 @@
-//! Interactive Arabic shell model shared by host tests and the bare-metal kernel.
+//! Host-side Arabic REPL model and command parser used to test shell semantics.
 //!
 //! The kernel input path stores UTF-32 code points. This module provides the
 //! command grammar and redraw model: every edit reshapes the complete line so
@@ -110,8 +110,8 @@ fn valid_label(label: &str) -> bool {
         && chars.all(|ch| ch.is_alphanumeric() || ch == '_')
 }
 
-/// Default kernel program: draw only the shell prompt, then enter the IRQ1
-/// consumer loop (the compiler appends the kernel's idle/input consumer).
+/// Current bare-metal entry draws the prompt and enters the native keyboard consumer.
+/// Command parsing below is tested here; the generated kernel dispatcher is a later step.
 pub fn default_kernel_program() -> &'static str {
     "اطبع \"برهان> \""
 }
