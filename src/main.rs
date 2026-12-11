@@ -9,13 +9,13 @@ use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
-const BARE_METAL_PROGRAM: &str = r#"دالة_تحية:
-اطبع "HELLO FROM BURHAN FUNCTION"
+const BARE_METAL_PROGRAM: &str = r#"دالة_عنوان:
+ارسم "برهان" في 312، 32
 ارجع
 علامة_البداية:
-اطبع "BURHAN BARE-METAL SYSTEM"
-نادِ دالة_تحية
-اطبع "PROTECTED MODE - VGA TEXT OK""#;
+ارسم "مرحباً بك في برهان" في 312، 72
+ارسم "اكتب باللغة العربية" في 312، 112
+نادِ دالة_عنوان"#;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -48,7 +48,7 @@ fn main() {
 }
 
 fn run_baremetal_assembler(source: &str) {
-    println!("برهان — مُجمّع 32-bit Protected Mode إلى VGA");
+    println!("برهان — مُجمّع 32-bit Protected Mode إلى VGA Mode 13h");
     println!("\nالبرنامج العربي:\n{source}");
 
     let assembly = translate_to_asm(source);
@@ -170,14 +170,14 @@ mod tests {
     }
 
     #[test]
-    fn bare_metal_program_prints_to_vga_without_syscalls() {
+    fn bare_metal_program_renders_arabic_glyphs_to_mode13h_without_syscalls() {
         let code = compile_baremetal_program(BARE_METAL_PROGRAM).unwrap();
 
-        assert!(code.starts_with(&[0xBF, 0x00, 0x80, 0x0B, 0x00]));
-        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0x89, 0x07]));
-        assert!(code.windows(3).any(|bytes| bytes == [0x83, 0xC7, 0x02]));
+        assert!(code.starts_with(&[0xBF, 0x00, 0x00, 0x0A, 0x00]));
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
+        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
+        assert!(code.windows(2).any(|bytes| bytes == [0xE4, 0x60]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+        assert!(!code.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0x0B, 0x00]));
         assert!(code.contains(&0xE8));
-        assert!(code.contains(&0xC3));
-    }
-}
+    }}
