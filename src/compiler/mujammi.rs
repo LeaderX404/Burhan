@@ -1807,7 +1807,6 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
     code.extend_from_slice(&[0xE2, 0x00]); // LOOP data_poll (still BSY)
     let data_busy_loop = code.len() - 1;
     code.push(0xE9);
-    const _DUMMY: u8 = 0;
     let data_timeout_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
