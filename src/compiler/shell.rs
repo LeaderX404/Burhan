@@ -15,6 +15,8 @@ pub const KERNEL_LINE_LENGTH_ADDRESS: u32 = 0x0002_1180;
 pub enum ShellCommand {
     Clear,
     Print(String),
+    SaveFile { name: String, text: String },
+    OpenFile { name: String },
     Jump(String),
     Empty,
     Unknown(String),
@@ -29,7 +31,9 @@ pub enum ShellEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShellAction {
     ClearScreen,
-    DrawText(Vec<ShapedGlyph>),
+    DrawText { text: String, glyphs: Vec<ShapedGlyph> },
+    SaveFile { name: String, text: String },
+    OpenFile { name: String },
     Jump(String),
     Noop,
     Unknown(String),
@@ -42,7 +46,12 @@ pub enum ShellAction {
 pub fn execute_command(command: ShellCommand) -> ShellAction {
     match command {
         ShellCommand::Clear => ShellAction::ClearScreen,
-        ShellCommand::Print(text) => ShellAction::DrawText(shape_text(&text)),
+        ShellCommand::Print(text) => ShellAction::DrawText {
+            glyphs: shape_text(&text),
+            text,
+        },
+        ShellCommand::SaveFile { name, text } => ShellAction::SaveFile { name, text },
+        ShellCommand::OpenFile { name } => ShellAction::OpenFile { name },
         ShellCommand::Jump(label) => ShellAction::Jump(label),
         ShellCommand::Empty => ShellAction::Noop,
         ShellCommand::Unknown(command) => ShellAction::Unknown(command),
@@ -107,16 +116,41 @@ impl Default for Shell {
     }
 }
 
+/// Parse and dispatch one completed UTF-8 command line.
+pub fn execute(line: &str) -> ShellAction {
+    execute_command(parse_command(line))
+}
+
 pub fn parse_command(line: &str) -> ShellCommand {
     let command = line.trim();
     if command.is_empty() {
         return ShellCommand::Empty;
     }
-    if command == "امسح" {
+    if command == "امسح" || command == "امسح الشاشة" {
         return ShellCommand::Clear;
     }
     if let Some(text) = command.strip_prefix("اطبع ") {
         return ShellCommand::Print(text.to_owned());
+    }
+    if let Some(rest) = command.strip_prefix("احفظ ") {
+        if let Some((name, text)) = rest.split_once(' ') {
+            let name = name.trim();
+            let text = text.trim_start();
+            if !name.is_empty() && !text.is_empty() {
+                return ShellCommand::SaveFile {
+                    name: name.to_owned(),
+                    text: text.to_owned(),
+                };
+            }
+        }
+    }
+    if let Some(name) = command.strip_prefix("افتح ") {
+        let name = name.trim();
+        if !name.is_empty() && !name.chars().any(char::is_whitespace) {
+            return ShellCommand::OpenFile {
+                name: name.to_owned(),
+            };
+        }
     }
     if let Some(label) = command.strip_prefix("اقفز ") {
         let label = label.trim();
@@ -147,7 +181,13 @@ mod tests {
     #[test]
     fn parses_the_three_shell_commands() {
         assert_eq!(parse_command("امسح"), ShellCommand::Clear);
+        assert_eq!(parse_command("امسح الشاشة"), ShellCommand::Clear);
         assert_eq!(parse_command("اطبع أهلاً"), ShellCommand::Print("أهلاً".into()));
+        assert_eq!(
+            parse_command("احفظ كتاب نص عربي"),
+            ShellCommand::SaveFile { name: "كتاب".into(), text: "نص عربي".into() }
+        );
+        assert_eq!(parse_command("افتح كتاب"), ShellCommand::OpenFile { name: "كتاب".into() });
         assert_eq!(parse_command("اقفز علامة_البداية"), ShellCommand::Jump("علامة_البداية".into()));
     }
 
@@ -163,11 +203,33 @@ mod tests {
         assert_eq!(execute_command(ShellCommand::Clear), ShellAction::ClearScreen);
         assert!(matches!(
             execute_command(ShellCommand::Print("مر".into())),
-            ShellAction::DrawText(glyphs) if glyphs.len() == 2
+            ShellAction::DrawText { text, glyphs } if text == "مر" && glyphs.len() == 2
         ));
         assert_eq!(
             execute_command(ShellCommand::Jump("علامة".into())),
             ShellAction::Jump("علامة".into())
+        );
+    }
+
+    #[test]
+    fn execute_dispatches_print_text_to_the_framebuffer_action() {
+        let action = super::execute("اطبع مرحباً");
+        assert!(matches!(
+            action,
+            super::ShellAction::DrawText { text, glyphs }
+                if text == "مرحباً" && glyphs.len() == 5
+        ));
+    }
+
+    #[test]
+    fn execute_dispatches_bfs_save_and_open_commands() {
+        assert_eq!(
+            super::execute("احفظ رسالة أهلاً"),
+            super::ShellAction::SaveFile { name: "رسالة".into(), text: "أهلاً".into() }
+        );
+        assert_eq!(
+            super::execute("افتح رسالة"),
+            super::ShellAction::OpenFile { name: "رسالة".into() }
         );
     }
 
