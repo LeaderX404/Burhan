@@ -1056,6 +1056,9 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
             Statement::DrawText { .. } => {
                 return Err("الأمر «ارسم» يتطلب هدف bare-metal الرسومي.".to_owned());
             }
+            Statement::DrawText { .. } => {
+                return Err("الأمر «ارسم» مخصص لهدف VGA Mode 13h.".to_owned());
+            }
             Statement::PrintLiteral { symbol, bytes } => {
                 let data_file_offset = resolver
                     .resolve_label(symbol)
@@ -1527,12 +1530,11 @@ fn emit_draw_glyph(
     Ok(())
 }
 
-/// Compile directly to 32-bit protected-mode code plus inline strings and an IDT.
+/// Compile a 32-bit Mode 13h kernel with Arabic glyph rasterization and IRQ1 input.
 ///
-/// The payload writes ASCII to VGA text memory at 0xB8000. It installs a
-/// protected-mode IRQ1 gate at vector 0x21 and stores translated Arabic Unicode
-/// code points in the RAM key buffer at 0x20000. No Linux syscalls or ELF data
-/// structures are present in the generated image.
+/// Static Arabic text is context-shaped by the compiler. The IRQ1 handler queues
+/// Unicode code points; the kernel consumer selects isolated glyphs and draws
+/// them through the 0xA0000 framebuffer. No OS syscalls or ELF structures are emitted.
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     const PAYLOAD_BASE: u32 = 0x0001_0000;
     const IDT_SIZE: usize = 256 * 8;
@@ -1888,12 +1890,12 @@ mod tests {
     use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
 
     #[test]
-    fn يبني_كود_vga_مباشرا_دون_syscall() {
-        let code = super::compile_baremetal_program("اطبع \"BURHAN\"").unwrap();
-        assert_eq!(&code[..5], &[0xBF, 0x00, 0x80, 0x0B, 0x00]);
-        assert!(code.windows(2).any(|bytes| bytes == [0x8A, 0x06]));
-        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0x89, 0x07]));
-        assert!(code.windows(3).any(|bytes| bytes == [0x83, 0xC7, 0x02]));
+    fn يبني_عارض_خطوط_رسوميا_على_a0000_دون_syscall() {
+        let code = super::compile_baremetal_program("ارسم \"برهان\" في 312، 64").unwrap();
+        assert_eq!(&code[..5], &[0xBF, 0x00, 0x00, 0x0A, 0x00]);
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
+        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
+        assert!(!code.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0x0B, 0x00]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
     }
 
@@ -1938,8 +1940,26 @@ mod tests {
     }
 
     #[test]
-    fn يرفض_النصوص_العربية_حتى_يتوفر_محرك_خطوط_vga() {
-        assert!(super::compile_baremetal_program("اطبع \"برهان\"").is_err());
+    fn يقبل_النص_العربي_ويولد_صور_حروف_بعد_تشكيلها() {
+        let code = super::compile_baremetal_program("ارسم \"مرحباً بك في برهان\" في 312، 72").unwrap();
+        assert!(code.len() < super::super::boot_sector::MAX_PAYLOAD_SIZE);
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
+    }
+
+    #[test]
+    fn يستهلك_معالج_المفاتيح_مخزن_utf32_ويربط_الحروف_بمحرك_الرسم() {
+        let code = super::compile_baremetal_program("ارسم \"برهان\" في 312، 72").unwrap();
+        let read_pointer = super::super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
+        assert!(code.windows(4).any(|bytes| bytes == read_pointer.to_le_bytes()));
+        assert!(code.windows(2).any(|bytes| bytes == [0x8B, 0x35]));
+        assert!(code.windows(2).any(|bytes| bytes == [0x8B, 0x06]));
+        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
+    }
+
+    #[test]
+    fn يرفض_إحداثيات_النص_خارج_حدود_mode13h() {
+        assert!(super::compile_baremetal_program("ارسم \"برهان\" في 400، 72").is_err());
+        assert!(super::compile_baremetal_program("ارسم \"برهان\" في 312، 190").is_err());
     }
 
     #[test]
@@ -1983,12 +2003,12 @@ mod tests {
     }
 
     #[test]
-    fn يترجم_اطبع_إلى_كتابة_vga_مباشرة() {
-        let assembly = translate_to_asm("اطبع \"HELLO\"");
-        assert!(assembly.contains("MOV EDI, 0xB8000"));
-        assert!(assembly.contains("MOV AL, [ESI]"));
-        assert!(assembly.contains("MOV [EDI], AX"));
-        assert!(assembly.contains("ADD EDI, 2"));
+    fn يعرض_توجيه_الرسم_إلى_ذاكرة_الإطار() {
+        let assembly = translate_to_asm("ارسم \"برهان\" في 312، 72");
+        assert!(assembly.contains("MOV EDI, 0xA0000"));
+        assert!(assembly.contains("CALL burhan_draw_glyph"));
+        assert!(assembly.contains("0xA0000 framebuffer"));
+        assert!(!assembly.contains("B8000"));
         assert!(!assembly.contains("SYSCALL"));
     }
 
