@@ -192,7 +192,7 @@ fn valid_label(label: &str) -> bool {
 }
 
 /// Default kernel entry draws the prompt before entering the live line consumer.
-/// The generated dispatcher handles print/clear; execute_with_bfs is the sector-backed Rust path.
+/// The generated dispatcher handles print/clear/save/open; execute_with_bfs is the host-sector test path.
 pub fn default_kernel_program() -> &'static str {
     "اطبع \"برهان> \""
 }
