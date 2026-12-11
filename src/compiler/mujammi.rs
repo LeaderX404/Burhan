@@ -1123,32 +1123,15 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
 fn baremetal_print_size(bytes: &[u8]) -> Result<usize, String> {
     let text = std::str::from_utf8(bytes)
         .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
-    let mut size = 0usize;
-    let mut column = 0usize;
-
-    for character in text.chars() {
-        if !character.is_ascii() {
-            return Err(format!(
-                "لا يدعم VGA text mode محارف Unicode «{character}» دون محرك خطوط؛ استخدم ASCII في صورة الإقلاع الحالية."
-            ));
-        }
-        match character {
-            '\r' => {}
-            '\n' => {
-                size += 6; // ADD EDI, (80 - column) * 2
-                column = 0;
-            }
-            _ => {
-                size += 10; // MOV AX, cell; MOV [EDI], AX; ADD EDI, 2
-                column += 1;
-                if column == 80 {
-                    column = 0;
-                }
-            }
-        }
+    if let Some(character) = text.chars().find(|character| !character.is_ascii()) {
+        return Err(format!(
+            "لا يدعم VGA text mode محارف Unicode «{character}» دون محرك خطوط؛ استخدم ASCII في صورة الإقلاع الحالية."
+        ));
     }
-
-    Ok(size)
+    if text.as_bytes().contains(&0) {
+        return Err("نص VGA لا يمكن أن يحتوي على NUL داخلي.".to_owned());
+    }
+    Ok(22) // MOV ESI, text; byte-load/write loop; short branches.
 }
 
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
@@ -1172,57 +1155,47 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     }
 }
 
-fn emit_vga_print(
-    code: &mut Vec<u8>,
-    bytes: &[u8],
-    column: &mut usize,
-) -> Result<(), String> {
-    let text = std::str::from_utf8(bytes)
-        .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+/// Emit a loop that reads bytes from the inline string and writes VGA cells.
+fn emit_vga_print_pointer(code: &mut Vec<u8>, text_address: u32) -> Result<(), String> {
+    code.push(0xBE); // MOV ESI, imm32
+    code.extend_from_slice(&text_address.to_le_bytes());
 
-    for character in text.chars() {
-        if !character.is_ascii() {
-            return Err(format!(
-                "المحرف «{character}» يحتاج إلى خط عربي مخصص؛ VGA text mode لا يعرض Unicode مباشرة."
-            ));
-        }
+    let loop_start = code.len();
+    code.extend_from_slice(&[
+        0x8A, 0x06,             // MOV AL, [ESI]
+        0x84, 0xC0,             // TEST AL, AL
+        0x74, 0x00,             // JZ done (patched below)
+        0xB4, 0x0F,             // MOV AH, 0Fh (white on black)
+        0x66, 0x89, 0x07,       // MOV [EDI], AX
+        0x83, 0xC7, 0x02,       // ADD EDI, 2
+        0x46,                   // INC ESI
+        0xEB, 0x00,             // JMP loop (patched below)
+    ]);
 
-        match character {
-            '\r' => {}
-            '\n' => {
-                let advance = ((80 - *column) * 2) as u32;
-                code.extend_from_slice(&[0x81, 0xC7]); // ADD EDI, imm32
-                code.extend_from_slice(&advance.to_le_bytes());
-                *column = 0;
-            }
-            value => {
-                let cell = (value as u16) | 0x0F00; // White foreground, black background.
-                code.extend_from_slice(&[
-                    0x66, 0xB8, cell as u8, (cell >> 8) as u8, // MOV AX, cell
-                    0x66, 0x89, 0x07,                         // MOV [EDI], AX
-                    0x83, 0xC7, 0x02,                         // ADD EDI, 2
-                ]);
-                *column += 1;
-                if *column == 80 {
-                    *column = 0;
-                }
-            }
-        }
-    }
+    let jz_displacement_index = loop_start + 5;
+    let jmp_displacement_index = loop_start + 16;
+    let done = code.len();
+
+    let jz_displacement = i8::try_from(done as isize - (jz_displacement_index + 1) as isize)
+        .map_err(|_| "قفزة نهاية نص VGA تجاوزت rel8.".to_owned())?;
+    code[jz_displacement_index] = jz_displacement as u8;
+
+    let loop_displacement = i8::try_from(loop_start as isize - (jmp_displacement_index + 1) as isize)
+        .map_err(|_| "قفزة حلقة VGA تجاوزت rel8.".to_owned())?;
+    code[jmp_displacement_index] = loop_displacement as u8;
 
     Ok(())
 }
 
-/// Compile the Arabic source subset directly to 32-bit protected-mode code.
+/// Compile directly to 32-bit protected-mode code plus inline, NUL-terminated strings.
 ///
-/// The emitted program writes ASCII characters to VGA text memory at 0xB8000.
-/// No Linux syscalls, ELF metadata, or hosted runtime are present in this code.
+/// The payload writes ASCII to VGA text memory at 0xB8000. It has no Linux
+/// syscalls, ELF metadata, or hosted runtime dependencies.
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
-    let (statements, _, _) = parse_program(source)?;
-
-    // EDI is the VGA text cursor; flat protected-mode segments are installed
-    // by the first-stage bootloader before this payload is entered.
+    const PAYLOAD_BASE: u32 = 0x0001_0000;
     const VGA_PREAMBLE: [u8; 5] = [0xBF, 0x00, 0x80, 0x0B, 0x00]; // MOV EDI, 0xB8000
+
+    let (statements, _, _) = parse_program(source)?;
     let mut offsets = Vec::with_capacity(statements.len());
     let mut code_size = VGA_PREAMBLE.len();
 
@@ -1231,6 +1204,21 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         code_size = code_size
             .checked_add(baremetal_statement_size(statement)?)
             .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
+    }
+
+    // Strings are appended after executable code in the same flat payload.
+    let mut inline_data = Vec::new();
+    let mut print_addresses = HashMap::<String, u32>::new();
+    for statement in &statements {
+        if let Statement::PrintLiteral { symbol, bytes } = statement {
+            let address = PAYLOAD_BASE
+                .checked_add(u32::try_from(code_size + inline_data.len())
+                    .map_err(|_| "حجم بيانات VGA تجاوز 32-bit.".to_owned())?)
+                .ok_or_else(|| "عنوان نص VGA تجاوز المجال.".to_owned())?;
+            print_addresses.insert(symbol.clone(), address);
+            inline_data.extend_from_slice(bytes);
+            inline_data.push(0);
+        }
     }
 
     let mut code_labels = HashMap::<String, usize>::new();
@@ -1267,15 +1255,17 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    let mut code = Vec::with_capacity(code_size);
+    let mut code = Vec::with_capacity(code_size + inline_data.len());
     code.extend_from_slice(&VGA_PREAMBLE);
-    let mut column = 0usize;
 
     for statement in &statements {
         match statement {
             Statement::Label(_) | Statement::FunctionLabel(_) => {}
-            Statement::PrintLiteral { bytes, .. } => {
-                emit_vga_print(&mut code, bytes, &mut column)?;
+            Statement::PrintLiteral { symbol, .. } => {
+                let address = *print_addresses
+                    .get(symbol)
+                    .ok_or_else(|| format!("عنوان النص «{symbol}» غير موجود."))?;
+                emit_vga_print_pointer(&mut code, address)?;
             }
             Statement::Call(name) => {
                 let target = *function_labels.get(name)
@@ -1322,6 +1312,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     debug_assert_eq!(code.len(), code_size);
+    code.extend_from_slice(&inline_data);
     Ok(code)
 }
 
@@ -1420,6 +1411,7 @@ mod tests {
     fn يبني_كود_vga_مباشرا_دون_syscall() {
         let code = super::compile_baremetal_program("اطبع \"BURHAN\"").unwrap();
         assert_eq!(&code[..5], &[0xBF, 0x00, 0x80, 0x0B, 0x00]);
+        assert!(code.windows(2).any(|bytes| bytes == [0x8A, 0x06]));
         assert!(code.windows(3).any(|bytes| bytes == [0x66, 0x89, 0x07]));
         assert!(code.windows(3).any(|bytes| bytes == [0x83, 0xC7, 0x02]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
