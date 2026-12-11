@@ -160,8 +160,12 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
             ("[RAX]", "RBX") => return Ok(vec![0x48, 0x89, 0x18]),
             ("RBX", "[RAX]") => return Ok(vec![0x48, 0x8B, 0x18]),
             ("[0XB8000]", "RAX") => {
-                // 64-bit absolute store: MOV qword ptr [0xB8000], RAX.
+                // Legacy 64-bit text-cell store kept for the ELF compatibility path.
                 return Ok(vec![0x48, 0x89, 0x04, 0x25, 0x00, 0x80, 0x0B, 0x00]);
+            }
+            ("[0XA0000]", "AL") => {
+                // 32-bit protected-mode: MOV byte ptr [0xA0000], AL (moffs8).
+                return Ok(vec![0xA2, 0x00, 0x00, 0x0A, 0x00]);
             }
             _ => {}
         }
@@ -410,6 +414,14 @@ mod tests {
         assert_eq!(
             encode_to_bytes("MOV RDX, 27").unwrap(),
             vec![0x48, 0xC7, 0xC2, 0x1B, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_mode13h_framebuffer_byte_store() {
+        assert_eq!(
+            encode_to_bytes("MOV [0xA0000], AL").unwrap(),
+            vec![0xA2, 0x00, 0x00, 0x0A, 0x00]
         );
     }
 
