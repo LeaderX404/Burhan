@@ -83,6 +83,12 @@ pub fn build_boot_sector() -> Vec<u8> {
         0x8E, 0xD8,             // MOV DS, AX
     ]);
 
+    // Ask the BIOS to enter 80x25 color text mode before leaving real mode.
+    boot.extend_from_slice(&[
+        0xB8, 0x03, 0x00,       // MOV AX, 0003h
+        0xCD, 0x10,             // INT 10h, set video mode 3
+    ]);
+
     // Enable the A20 gate through the fast A20 port.
     boot.extend_from_slice(&[
         0xE4, 0x92,             // IN AL, 92h
