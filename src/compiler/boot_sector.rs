@@ -81,7 +81,8 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, 80h
         0x75, 0x00,             // JNZ wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, first_wait);
+    let first_wait_displacement = boot.len() - 1;
+    patch_rel8(&mut boot, first_wait_displacement, first_wait);
 
     // Select primary master, LBA 1, one sector, READ SECTORS.
     boot.extend_from_slice(&[
@@ -102,7 +103,8 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, BSY
         0x75, 0x00,             // JNZ data_wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, data_wait);
+    let data_wait_busy_displacement = boot.len() - 1;
+    patch_rel8(&mut boot, data_wait_busy_displacement, data_wait);
     boot.extend_from_slice(&[
         0xA8, 0x21,             // TEST AL, ERR | DF
         0x75, 0x00,             // JNZ disk_error
@@ -112,7 +114,8 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x08,             // TEST AL, DRQ
         0x74, 0x00,             // JZ data_wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, data_wait);
+    let data_wait_drq_displacement = boot.len() - 1;
+    patch_rel8(&mut boot, data_wait_drq_displacement, data_wait);
     boot.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
         0xBF, 0x00, 0x80,       // MOV DI, 8000h
@@ -219,7 +222,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x80,             // TEST AL, BSY
         0x75, 0x00,             // JNZ busy_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, busy_wait);
+    let busy_wait_displacement = code.len() - 1;
+    patch_rel8(&mut code, busy_wait_displacement, busy_wait);
 
     // Select LBA28 from the current ESI address.
     code.extend_from_slice(&[
@@ -251,7 +255,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x80,             // TEST BSY
         0x75, 0x00,             // JNZ drq_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, drq_wait);
+    let drq_wait_busy_displacement = code.len() - 1;
+    patch_rel8(&mut code, drq_wait_busy_displacement, drq_wait);
     code.extend_from_slice(&[
         0xA8, 0x21,             // TEST ERR | DF before waiting for DRQ
         0x75, 0x00,             // JNZ disk_error
@@ -261,7 +266,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x08,             // TEST DRQ
         0x74, 0x00,             // JZ drq_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, drq_wait);
+    let drq_wait_drq_displacement = code.len() - 1;
+    patch_rel8(&mut code, drq_wait_drq_displacement, drq_wait);
 
     code.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
@@ -272,7 +278,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0x4D,                   // DEC EBP (sectors left)
         0x75, 0x00,             // JNZ sector_loop
     ]);
-    patch_rel8(&mut code, code.len() - 1, sector_loop);
+    let sector_loop_displacement = code.len() - 1;
+    patch_rel8(&mut code, sector_loop_displacement, sector_loop);
 
     code.extend_from_slice(&[
         0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 00100000h
