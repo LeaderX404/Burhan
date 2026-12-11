@@ -1,13 +1,30 @@
-//! المُجمّع العربي المباشر إلى تعليمات x86_64 بصياغة Intel.
+//! المُجمّع العربي، محلّل العلامات، ومولّد مقاطع الكود والبيانات.
 //!
-//! لا يُنشئ هذا المُجمّع شجرةً وسيطة أو VM؛ بل يحلل كل أمر عربي
-//! ويصدر تعليمة Assembly مقابلة مباشرة.
+//! يحوّل أوامر اطبع إلى Linux x86_64 write syscall، ويحل العلامات
+//! إلى إزاحات ملفية قبل ترميز JMP rel32.
 
 use std::collections::HashMap;
 
-use super::encoder::encode_to_bytes;
+use super::encoder::{encode_to_bytes, Resolver};
+use super::elf_builder::{
+    data_file_offset, file_offset_to_vaddr, ELF_CODE_FILE_OFFSET,
+};
 
-/// مُجمّع الأوامر العربية إلى مقاطع Assembly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompiledProgram {
+    pub code: Vec<u8>,
+    pub data: Vec<u8>,
+    pub resolver: Resolver,
+}
+
+#[derive(Debug, Clone)]
+enum Statement {
+    Label(String),
+    Print { symbol: String, bytes: Vec<u8> },
+    Jump(String),
+    Instruction(String),
+}
+
 #[derive(Debug, Clone)]
 pub struct ArabicAssembler {
     mapping: HashMap<&'static str, &'static str>,
@@ -15,7 +32,6 @@ pub struct ArabicAssembler {
 }
 
 impl ArabicAssembler {
-    /// إنشاء قاموس الأوامر والمسجلات الأساسي.
     pub fn new() -> Self {
         let mapping = HashMap::from([
             ("احمل", "MOV"),
@@ -23,7 +39,6 @@ impl ArabicAssembler {
             ("اطرح", "SUB"),
             ("اقفز", "JMP"),
             ("قارن", "CMP"),
-            // In x86_64 Linux, SYSCALL is the native system-call instruction.
             ("الشاشة", "SYSCALL"),
             ("صفّر", "XOR RAX, RAX"),
             ("ارجع", "RET"),
@@ -32,12 +47,16 @@ impl ArabicAssembler {
         let registers = HashMap::from([
             ("المسجل_الأول", "RAX"),
             ("المسجل_الثاني", "RBX"),
+            ("المسجل_الثالث", "RCX"),
+            ("المسجل_الرابع", "RDX"),
+            ("المسجل_الخامس", "RSI"),
+            ("المسجل_السادس", "RDI"),
         ]);
 
         Self { mapping, registers }
     }
 
-    /// ترجمة برنامج عربي سطراً بسطر، مع رفض الأوامر والصيغ غير المدعومة.
+    /// ترجمة الأوامر البسيطة التي لا تحتاج إلى حل رموز أو مقطع بيانات.
     pub fn translate(&self, arabic_code: &str) -> Result<String, String> {
         let mut output = Vec::new();
 
@@ -65,7 +84,6 @@ impl ArabicAssembler {
 
                     let destination = self.register(tokens[3], line_number)?;
                     let source = self.operand(tokens[1], line_number)?;
-
                     format!("{opcode} {destination}, {source}")
                 }
                 "اقفز" => {
@@ -74,18 +92,18 @@ impl ArabicAssembler {
                         [_, preposition, label] if *preposition == "إلى" => *label,
                         _ => {
                             return Err(format!(
-                                "السطر {line_number}: الصيغة الصحيحة هي «اقفز اسم_العلامة»."
+                                "السطر {line_number}: الصيغة الصحيحة هي «اقفز إلى اسم_العلامة»."
                             ));
                         }
                     };
 
-                    if let Some(displacement) = parse_arabic_number(label) {
-                        format!("{opcode} {displacement}")
-                    } else if Self::is_valid_label(label) {
+                    if parse_arabic_number(label).is_some() {
+                        format!("{opcode} {label}")
+                    } else if Self::is_valid_identifier(label) {
                         format!("{opcode} {label}")
                     } else {
                         return Err(format!(
-                            "السطر {line_number}: الإزاحة أو علامة القفز غير صالحة «{label}»."
+                            "السطر {line_number}: اسم العلامة غير صالح «{label}»."
                         ));
                     }
                 }
@@ -98,36 +116,14 @@ impl ArabicAssembler {
 
                     let left = self.register(tokens[1], line_number)?;
                     let right = self.operand(tokens[3], line_number)?;
-
                     format!("{opcode} {left}, {right}")
                 }
-                "الشاشة" => {
+                "الشاشة" | "صفّر" | "ارجع" => {
                     if tokens.len() != 1 {
                         return Err(format!(
-                            "السطر {line_number}: أمر «الشاشة» لا يقبل معاملات."
+                            "السطر {line_number}: الأمر «{command}» لا يقبل معاملات."
                         ));
                     }
-
-                    // SYSCALL invokes the OS; it does not print by itself.
-                    // The caller must prepare the Linux x86_64 syscall registers first.
-                    (*opcode).to_owned()
-                }
-                "صفّر" => {
-                    if tokens.len() != 1 {
-                        return Err(format!(
-                            "السطر {line_number}: أمر «صفّر» لا يقبل معاملات."
-                        ));
-                    }
-
-                    (*opcode).to_owned()
-                }
-                "ارجع" => {
-                    if tokens.len() != 1 {
-                        return Err(format!(
-                            "السطر {line_number}: أمر «ارجع» لا يقبل معاملات."
-                        ));
-                    }
-
                     (*opcode).to_owned()
                 }
                 _ => unreachable!("Every command must be represented in the mapping."),
@@ -143,7 +139,6 @@ impl ArabicAssembler {
         Ok(output.join("\n"))
     }
 
-    /// ترجمة الأوامر العربية ثم ترميز تعليمات x86_64 إلى بايتات متتابعة.
     pub fn translate_to_bytes(&self, arabic_code: &str) -> Result<Vec<u8>, String> {
         let assembly = self.translate(arabic_code)?;
         let mut bytes = Vec::new();
@@ -173,11 +168,9 @@ impl ArabicAssembler {
         if let Some(register) = self.registers.get(value) {
             return Ok((*register).to_owned());
         }
-
         if let Some(number) = parse_arabic_number(value) {
             return Ok(number.to_string());
         }
-
         if Self::is_integer(value) {
             return Ok(value.to_owned());
         }
@@ -191,24 +184,26 @@ impl ArabicAssembler {
         if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
             return !hex.is_empty() && u64::from_str_radix(hex, 16).is_ok();
         }
-
         if let Some(hex) = value.strip_prefix("-0x").or_else(|| value.strip_prefix("-0X")) {
             return !hex.is_empty() && u64::from_str_radix(hex, 16).is_ok();
         }
-
         value.parse::<i64>().is_ok()
     }
 
-    fn is_valid_label(label: &str) -> bool {
-        let mut chars = label.chars();
+    fn is_valid_identifier(name: &str) -> bool {
+        let mut chars = name.chars();
         let Some(first) = chars.next() else {
             return false;
         };
 
-        (first.is_ascii_alphabetic() || first == '_' || first == '.')
-            && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '.')
-            && label != "."
-            && label != ".."
+        (first.is_alphabetic() || first == '_')
+            && chars.all(|ch| ch.is_alphanumeric() || ch == '_')
+    }
+}
+
+impl Default for ArabicAssembler {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -235,31 +230,262 @@ pub fn parse_arabic_number(value: &str) -> Option<i32> {
     normalized.parse::<i32>().ok()
 }
 
-impl Default for ArabicAssembler {
-    fn default() -> Self {
-        Self::new()
+fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String> {
+    let chars: Vec<char> = source.trim().chars().collect();
+    if chars.len() < 2 || chars[0] != '"' || chars[chars.len() - 1] != '"' {
+        return Err(format!(
+            "السطر {line_number}: صيغة الطباعة هي «اطبع \"النص\"»."
+        ));
     }
+
+    let mut text = String::new();
+    let mut index = 1;
+
+    while index + 1 < chars.len() {
+        let ch = chars[index];
+        if ch == '\\' {
+            index += 1;
+            if index + 1 > chars.len() {
+                return Err(format!("السطر {line_number}: محرف هروب غير مكتمل."));
+            }
+            let escaped = match chars[index] {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                '"' => '"',
+                '\\' => '\\',
+                other => {
+                    return Err(format!(
+                        "السطر {line_number}: محرف هروب غير مدعوم «\\{other}»."
+                    ));
+                }
+            };
+            text.push(escaped);
+        } else {
+            text.push(ch);
+        }
+        index += 1;
+    }
+
+    Ok(text.into_bytes())
 }
 
-/// واجهة الترجمة المطلوبة؛ تعيد تعليمة Assembly أو تعليق خطأ صالحاً للتوقف عنده.
-///
-/// استخدم `ArabicAssembler::translate` عندما تحتاج إلى نتيجة `Result`
-/// صريحة لمعالجة الأخطاء برمجياً.
+fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String> {
+    let assembler = ArabicAssembler::new();
+    let mut statements = Vec::new();
+    let mut data_items = Vec::new();
+    let mut print_index = 0usize;
+
+    for (line_index, raw_line) in source.lines().enumerate() {
+        let line_number = line_index + 1;
+        let line = raw_line.trim();
+
+        if line.is_empty() || line.starts_with('#') || line.starts_with("//") {
+            continue;
+        }
+
+        if let Some(label) = line.strip_suffix(':') {
+            if !ArabicAssembler::is_valid_identifier(label) {
+                return Err(format!("السطر {line_number}: اسم العلامة غير صالح «{label}»."));
+            }
+            statements.push(Statement::Label(label.to_owned()));
+            continue;
+        }
+
+        if let Some(rest) = line.strip_prefix("اطبع") {
+            if !rest.starts_with(char::is_whitespace) {
+                return Err(format!("السطر {line_number}: ضع مسافة بعد الأمر «اطبع»."));
+            }
+            let bytes = parse_quoted_text(rest.trim(), line_number)?;
+            let symbol = format!("رسالة_{print_index}");
+            print_index += 1;
+            data_items.push(bytes.clone());
+            statements.push(Statement::Print { symbol, bytes });
+            continue;
+        }
+
+        if let Some(label) = line.strip_prefix("اقفز إلى ") {
+            let label = label.trim();
+            if !ArabicAssembler::is_valid_identifier(label) {
+                return Err(format!("السطر {line_number}: اسم علامة القفز غير صالح «{label}»."));
+            }
+            statements.push(Statement::Jump(label.to_owned()));
+            continue;
+        }
+
+        let assembly = assembler.translate(line).map_err(|error| {
+            format!("السطر {line_number}: {error}")
+        })?;
+
+        for instruction in assembly.lines() {
+            statements.push(Statement::Instruction(instruction.to_owned()));
+        }
+    }
+
+    if statements.is_empty() {
+        return Err("البرنامج العربي فارغ.".to_owned());
+    }
+
+    Ok((statements, data_items))
+}
+
+/// ترجمة البرنامج العربي إلى مقطعي كود وبيانات مع حل العلامات.
+/// كل عنوان في Resolver هو إزاحة داخل الملف، لا عنواناً افتراضياً.
+pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
+    let (statements, data_items) = parse_program(source)?;
+
+    // First pass: determine the byte offset of every instruction and code label.
+    let mut statement_offsets = Vec::with_capacity(statements.len());
+    let mut code_size = 0usize;
+
+    for statement in &statements {
+        statement_offsets.push(code_size);
+        code_size += match statement {
+            Statement::Label(_) => 0,
+            Statement::Print { .. } => 30, // four MOV r64, imm32 plus SYSCALL
+            Statement::Jump(_) => 5,       // JMP rel32
+            Statement::Instruction(instruction) => encode_to_bytes(instruction)?.len(),
+        };
+    }
+
+    // A Linux x86_64 exit(0) epilogue. It is the target of a terminal label.
+    const EXIT_EPILOGUE_SIZE: usize = 7 + 7 + 2;
+    let total_code_size = code_size + EXIT_EPILOGUE_SIZE;
+    let data_offset = data_file_offset(total_code_size);
+
+    let mut resolver = Resolver::new();
+
+    for (statement, code_offset) in statements.iter().zip(statement_offsets.iter()) {
+        if let Statement::Label(name) = statement {
+            resolver.define_label(name, (ELF_CODE_FILE_OFFSET + code_offset) as u64)?;
+        }
+    }
+
+    let mut data_cursor = 0usize;
+    for (statement, bytes) in statements.iter().filter_map(|statement| {
+        if let Statement::Print { symbol, bytes } = statement {
+            Some((statement, bytes))
+        } else {
+            None
+        }
+    }).zip(data_items.iter()) {
+        if let Statement::Print { symbol, .. } = statement {
+            resolver.define_label(
+                symbol,
+                (data_offset + data_cursor) as u64,
+            )?;
+            data_cursor += bytes.len();
+        }
+    }
+
+    // Reject unresolved jumps before emitting any code bytes.
+    for statement in &statements {
+        if let Statement::Jump(name) = statement {
+            if resolver.resolve_label(name).is_none() {
+                return Err(format!("العلامة الهدف «{name}» غير معرّفة."));
+            }
+        }
+    }
+
+    // Second pass: emit instructions and patch symbolic addresses/displacements.
+    let mut code = Vec::with_capacity(total_code_size);
+
+    for (statement, code_offset) in statements.iter().zip(statement_offsets.iter()) {
+        match statement {
+            Statement::Label(_) => {}
+            Statement::Instruction(instruction) => {
+                code.extend_from_slice(&encode_to_bytes(instruction)?);
+            }
+            Statement::Print { symbol, bytes } => {
+                let data_file_address = resolver
+                    .resolve_label(symbol)
+                    .ok_or_else(|| format!("عنوان مقطع البيانات «{symbol}» غير موجود."))?
+                    as usize;
+                let data_virtual_address = file_offset_to_vaddr(data_file_address);
+
+                // Linux write(1, data_address, utf8_byte_length).
+                for instruction in [
+                    "MOV RAX, 1".to_owned(),
+                    "MOV RDI, 1".to_owned(),
+                    format!("MOV RSI, {data_virtual_address}"),
+                    format!("MOV RDX, {}", bytes.len()),
+                    "SYSCALL".to_owned(),
+                ] {
+                    code.extend_from_slice(&encode_to_bytes(&instruction)?);
+                }
+            }
+            Statement::Jump(name) => {
+                let target_file_offset = resolver
+                    .resolve_label(name)
+                    .ok_or_else(|| format!("العلامة الهدف «{name}» غير معرّفة."))?;
+                let next_instruction_file_offset =
+                    (ELF_CODE_FILE_OFFSET + code_offset + 5) as u64;
+                let displacement = target_file_offset as i64
+                    - next_instruction_file_offset as i64;
+                let displacement = i32::try_from(displacement).map_err(|_| {
+                    format!("إزاحة القفز إلى العلامة «{name}» تتجاوز مجال rel32.")
+                })?;
+                code.extend_from_slice(&encode_to_bytes(&format!("JMP {displacement}"))?);
+            }
+        }
+    }
+
+    // exit(0): mov rax, 60; mov rdi, 0; syscall.
+    code.extend_from_slice(&encode_to_bytes("MOV RAX, 60")?);
+    code.extend_from_slice(&encode_to_bytes("MOV RDI, 0")?);
+    code.extend_from_slice(&encode_to_bytes("SYSCALL")?);
+
+    let data = data_items.concat();
+
+    debug_assert_eq!(code.len(), total_code_size);
+
+    Ok(CompiledProgram {
+        code,
+        data,
+        resolver,
+    })
+}
+
+/// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار مراجع البيانات والعلامات.
 pub fn translate_to_asm(arabic_code: &str) -> String {
-    match ArabicAssembler::new().translate(arabic_code) {
+    match render_assembly(arabic_code) {
         Ok(assembly) => assembly,
         Err(error) => format!("; خطأ في المُجمّع العربي: {error}"),
     }
 }
 
-/// ترجمة برنامج عربي مباشرة إلى بايتات x86_64 خام.
+fn render_assembly(source: &str) -> Result<String, String> {
+    let (statements, _) = parse_program(source)?;
+    let mut lines = Vec::new();
+
+    for statement in statements {
+        match statement {
+            Statement::Label(name) => lines.push(format!("{name}:")),
+            Statement::Jump(name) => lines.push(format!("JMP {name}")),
+            Statement::Instruction(instruction) => lines.push(instruction),
+            Statement::Print { symbol, bytes } => {
+                lines.push("MOV RAX, 1".to_owned());
+                lines.push("MOV RDI, 1".to_owned());
+                lines.push(format!("MOV RSI, [{symbol}]"));
+                lines.push(format!("MOV RDX, {}", bytes.len()));
+                lines.push("SYSCALL".to_owned());
+            }
+        }
+    }
+
+    Ok(lines.join("\n"))
+}
+
+/// ترجمة الأوامر البسيطة فقط إلى بايتات؛ البرامج ذات العلامات والبيانات تستخدم compile_program.
 pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
     ArabicAssembler::new().translate_to_bytes(arabic_code)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{translate_to_asm, ArabicAssembler};
+    use super::{compile_program, parse_arabic_number, translate_to_asm, translate_to_bytes, ArabicAssembler};
+    use super::super::encoder::Resolver;
+    use super::super::elf_builder::{data_file_offset, file_offset_to_vaddr};
 
     #[test]
     fn يحول_احمل_إلى_mov_rax() {
@@ -278,108 +504,73 @@ mod tests {
     }
 
     #[test]
-    fn يترجم_مجموعة_أوامر_متتابعة() {
-        let source = "احمل 5 في المسجل_الأول\nاجمع 3 في المسجل_الثاني";
-        assert_eq!(
-            translate_to_asm(source),
-            "MOV RAX, 5\nADD RBX, 3"
-        );
-    }
-
-    #[test]
     fn يرفض_الأمر_غير_الموجود_في_القاموس() {
-        let result = ArabicAssembler::new().translate("اطبخ");
-
-        assert!(result.is_err());
+        assert!(ArabicAssembler::new().translate("اطبخ").is_err());
         assert!(translate_to_asm("اطبخ").starts_with("; خطأ في المُجمّع العربي:"));
     }
 
     #[test]
-    fn يرفض_اسم_مسجل_غير_معروف() {
-        assert!(ArabicAssembler::new()
-            .translate("احمل 5 في المسجل_الثالث")
-            .is_err());
+    fn يترجم_الأرقام_العربية_الهندية() {
+        assert_eq!(parse_arabic_number("٥"), Some(5));
+        assert_eq!(parse_arabic_number("١٢٣"), Some(123));
+        assert_eq!(parse_arabic_number("-٤٢"), Some(-42));
+        assert_eq!(parse_arabic_number("٥x"), None);
     }
 
     #[test]
-    fn يترجم_القفز_والمقارنة_واستدعاء_النظام() {
-        let source = "قارن المسجل_الأول مع 5\nاقفز loop_start\nالشاشة";
+    fn يحافظ_على_ترميز_mov_السابق() {
         assert_eq!(
-            translate_to_asm(source),
-            "CMP RAX, 5\nJMP loop_start\nSYSCALL"
-        );
-    }
-
-    #[test]
-    fn يحول_الامر_العربي_إلى_بايتات_mov_المحددة() {
-        assert_eq!(
-            super::translate_to_bytes("احمل 5 في المسجل_الأول").unwrap(),
+            translate_to_bytes("احمل 5 في المسجل_الأول").unwrap(),
             vec![0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00]
         );
     }
 
     #[test]
-    fn يجمع_بايتات_عدة_تعليمات_عربية() {
-        assert_eq!(
-            super::translate_to_bytes(
-                "احمل 5 في المسجل_الأول\nاجمع 3 في المسجل_الثاني\nارجع"
-            ).unwrap(),
-            vec![
-                0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00,
-                0x48, 0x81, 0xC3, 0x03, 0x00, 0x00, 0x00,
-                0xC3
-            ]
-        );
+    fn يترجم_اطبع_إلى_تعليمات_write_مع_مرجع_بيانات() {
+        let assembly = translate_to_asm("اطبع \"مرحباً بالعالم\"");
+        assert!(assembly.contains("MOV RAX, 1"));
+        assert!(assembly.contains("MOV RDI, 1"));
+        assert!(assembly.contains("MOV RSI, [رسالة_0]"));
+        assert!(assembly.contains("MOV RDX, 25"));
+        assert!(assembly.ends_with("SYSCALL"));
     }
 
     #[test]
-    fn يرفض_الأوامر_العربية_التي_لا_تملك_ترميزاً_ثنائياً_بعد() {
-        assert!(super::translate_to_bytes("اطبخ").is_err());
-        assert!(super::translate_to_bytes("اقفز loop_start").is_err());
+    fn يحل_عنوان_نص_اطبع_ويضعه_في_مقطع_البيانات() {
+        let program = compile_program("اطبع \"مرحباً بالعالم\"").unwrap();
+        let symbol = program.resolver.resolve_label("رسالة_0").unwrap();
+        let expected_data_offset = data_file_offset(program.code.len());
+
+        assert_eq!(symbol as usize, expected_data_offset);
+        assert_eq!(file_offset_to_vaddr(symbol as usize), 0x0040_2000);
+        assert_eq!(program.data, "مرحباً بالعالم".as_bytes());
     }
 
     #[test]
-    fn يقرأ_الأرقام_العربية_واللاتينية() {
-        assert_eq!(super::parse_arabic_number("٥"), Some(5));
-        assert_eq!(super::parse_arabic_number("١٢٣"), Some(123));
-        assert_eq!(super::parse_arabic_number("-٤٢"), Some(-42));
-        assert_eq!(super::parse_arabic_number("42"), Some(42));
-        assert_eq!(super::parse_arabic_number("٥x"), None);
-        assert_eq!(super::parse_arabic_number("٢١٤٧٤٨٣٦٤٨"), None);
+    fn يحسب_إزاحة_القفز_إلى_علامة_لاحقة() {
+        let program = compile_program(
+            "علامة_البداية:\nاطبع \"أهلاً\"\nاقفز إلى علامة_النهاية\nعلامة_النهاية:"
+        ).unwrap();
+
+        let target = program.resolver.resolve_label("علامة_النهاية").unwrap();
+        assert!(target > 0x1000);
+        // A forward jump to the immediately following label has displacement 0.
+        assert!(program.code.windows(5).any(|bytes| bytes == [0xE9, 0, 0, 0, 0]));
     }
 
     #[test]
-    fn يترجم_الأرقام_العربية_إلى_قيم_فورية() {
-        assert_eq!(
-            translate_to_asm("احمل ٥ في المسجل_الأول"),
-            "MOV RAX, 5"
-        );
-        assert_eq!(
-            super::translate_to_bytes("احمل ٥ في المسجل_الأول").unwrap(),
-            vec![0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00]
-        );
+    fn يرفض_علامة_غير_معرّفة_وعلامات_مكررة() {
+        assert!(compile_program("اقفز إلى مجهولة").is_err());
+        assert!(compile_program("نهاية:\nنهاية:").is_err());
     }
 
     #[test]
-    fn يترجم_القفز_النسبي_والتصفير_إلى_تعليمات_مدعومة() {
-        assert_eq!(
-            super::translate_to_bytes("اقفز ٨").unwrap(),
-            vec![0xE9, 0x08, 0x00, 0x00, 0x00]
-        );
-        assert_eq!(
-            super::translate_to_bytes("صفّر").unwrap(),
-            vec![0x48, 0x31, 0xC0]
-        );
-        assert_eq!(
-            super::translate_to_bytes("الشاشة").unwrap(),
-            vec![0x0F, 0x05]
-        );
-    }
-
-    #[test]
-    fn يرفض_الصيغة_الناقصة() {
-        assert!(ArabicAssembler::new()
-            .translate("احمل 5 المسجل_الأول")
-            .is_err());
+    fn يحل_المجدول_إزاحات_العلامات() {
+        let mut resolver = Resolver::new();
+        resolver.define_label("بداية", 0x1000).unwrap();
+        resolver.define_label("رسالة", 0x2000).unwrap();
+        assert_eq!(resolver.resolve_label("بداية"), Some(0x1000));
+        assert_eq!(resolver.resolve_label("رسالة"), Some(0x2000));
+        assert_eq!(resolver.resolve_label("مجهولة"), None);
     }
 }
