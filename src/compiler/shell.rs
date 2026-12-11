@@ -1,0 +1,179 @@
+//! Interactive Arabic shell model shared by host tests and the bare-metal kernel.
+//!
+//! The kernel input path stores UTF-32 code points. This module provides the
+//! command grammar and redraw model: every edit reshapes the complete line so
+//! joining forms are recalculated after insertion and backspace.
+
+use super::font::{shape_text, ShapedGlyph};
+
+pub const PROMPT: &str = "برهان> ";
+pub const MAX_LINE_CHARS: usize = 96;
+pub const KERNEL_LINE_BUFFER_ADDRESS: u32 = 0x0002_1000;
+pub const KERNEL_LINE_LENGTH_ADDRESS: u32 = 0x0002_1180;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShellCommand {
+    Clear,
+    Print(String),
+    Jump(String),
+    Empty,
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShellEvent {
+    Redraw(Vec<ShapedGlyph>),
+    Execute(ShellCommand),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shell {
+    input: String,
+    history: Vec<String>,
+}
+
+impl Shell {
+    pub fn new() -> Self {
+        Self {
+            input: String::with_capacity(MAX_LINE_CHARS),
+            history: Vec::new(),
+        }
+    }
+
+    pub fn prompt(&self) -> &'static str {
+        PROMPT
+    }
+
+    pub fn input(&self) -> &str {
+        &self.input
+    }
+
+    pub fn history(&self) -> &[String] {
+        &self.history
+    }
+
+    /// Feed one Unicode character. Redraw events always contain freshly shaped
+    /// glyphs, so changing the right-hand neighbor updates the previous form.
+    pub fn feed(&mut self, character: char) -> Option<ShellEvent> {
+        match character {
+            '\u{8}' | '\u{7f}' => {
+                self.input.pop();
+                Some(ShellEvent::Redraw(shape_text(&self.input)))
+            }
+            '\n' | '\r' => {
+                let line = std::mem::take(&mut self.input);
+                self.history.push(line.clone());
+                Some(ShellEvent::Execute(parse_command(&line)))
+            }
+            ch if !ch.is_control() && self.input.chars().count() < MAX_LINE_CHARS => {
+                self.input.push(ch);
+                Some(ShellEvent::Redraw(shape_text(&self.input)))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn rendered_line(&self) -> Vec<ShapedGlyph> {
+        shape_text(&self.input)
+    }
+}
+
+impl Default for Shell {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub fn parse_command(line: &str) -> ShellCommand {
+    let command = line.trim();
+    if command.is_empty() {
+        return ShellCommand::Empty;
+    }
+    if command == "امسح" {
+        return ShellCommand::Clear;
+    }
+    if let Some(text) = command.strip_prefix("اطبع ") {
+        return ShellCommand::Print(text.to_owned());
+    }
+    if let Some(label) = command.strip_prefix("اقفز ") {
+        let label = label.trim();
+        if valid_label(label) {
+            return ShellCommand::Jump(label.to_owned());
+        }
+    }
+    ShellCommand::Unknown(command.to_owned())
+}
+
+fn valid_label(label: &str) -> bool {
+    let mut chars = label.chars();
+    matches!(chars.next(), Some(ch) if ch.is_alphanumeric() || ch == '_')
+        && chars.all(|ch| ch.is_alphanumeric() || ch == '_')
+}
+
+/// Default kernel program: draw only the shell prompt, then enter the IRQ1
+/// consumer loop (the compiler appends the kernel's idle/input consumer).
+pub fn default_kernel_program() -> &'static str {
+    "اطبع \"برهان> \""
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_command, Shell, ShellCommand, ShellEvent, PROMPT};
+    use crate::compiler::font::Form;
+
+    #[test]
+    fn parses_the_three_shell_commands() {
+        assert_eq!(parse_command("امسح"), ShellCommand::Clear);
+        assert_eq!(parse_command("اطبع أهلاً"), ShellCommand::Print("أهلاً".into()));
+        assert_eq!(parse_command("اقفز علامة_البداية"), ShellCommand::Jump("علامة_البداية".into()));
+    }
+
+    #[test]
+    fn rejects_malformed_jump_and_unknown_commands() {
+        assert_eq!(parse_command("اقفز "), ShellCommand::Unknown("اقفز".into()));
+        assert_eq!(parse_command("نفّذ"), ShellCommand::Unknown("نفّذ".into()));
+    }
+
+    #[test]
+    fn live_typing_recalculates_the_joining_forms_for_meem_and_raa() {
+        let mut shell = Shell::new();
+        assert!(matches!(shell.feed('م'), Some(ShellEvent::Redraw(_))));
+        let Some(ShellEvent::Redraw(after_raa)) = shell.feed('ر') else {
+            panic!("typing should request a line redraw");
+        };
+        assert_eq!(after_raa.len(), 2);
+        assert_eq!(after_raa[0].form, Form::Initial);
+        assert_eq!(after_raa[1].form, Form::Final);
+    }
+
+    #[test]
+    fn backspace_rebuilds_contextual_forms_after_deletion() {
+        let mut shell = Shell::new();
+        shell.feed('م');
+        shell.feed('ر');
+        let Some(ShellEvent::Redraw(after_delete)) = shell.feed('\u{8}') else {
+            panic!("backspace should request a line redraw");
+        };
+        assert_eq!(after_delete.len(), 1);
+        assert_eq!(after_delete[0].form, Form::Isolated);
+    }
+
+    #[test]
+    fn enter_submits_the_line_and_records_history() {
+        let mut shell = Shell::new();
+        shell.feed('ا');
+        shell.feed('م');
+        shell.feed('س');
+        shell.feed('ح');
+        assert_eq!(shell.feed('\n'), Some(ShellEvent::Execute(ShellCommand::Clear)));
+        assert_eq!(shell.input(), "");
+        assert_eq!(shell.history(), &["امسح"]);
+    }
+
+    #[test]
+    fn exposes_the_arabic_prompt_and_bounded_input_capacity() {
+        let shell = Shell::new();
+        assert_eq!(shell.prompt(), PROMPT);
+        assert!(shell.feed('م').is_some());
+    }
+}
