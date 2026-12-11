@@ -169,6 +169,9 @@ pub fn istidlal(shajara: &JidhrGraph) -> ProofTrace {
         }
     }
 
+    // احتفظ بالحواف الأصلية حتى يكون تطبيق الاستثنائي خطوة بعد خطوة.
+    let conditional_direct = conditional.clone();
+
     // القياس الاقتراني: وصل مقدم الشرط بتاليه عبر حد أوسط مشترك.
     close_transitive_relations(
         shajara,
@@ -213,7 +216,7 @@ pub fn istidlal(shajara: &JidhrGraph) -> ProofTrace {
             }
 
             for target in 0..count {
-                if !conditional[source][target] || asserted[target] {
+                if !conditional_direct[source][target] || asserted[target] {
                     continue;
                 }
 
@@ -351,6 +354,27 @@ mod tests {
     }
 
     #[test]
+    fn يستنتج_الشرط_المتسلسل_خطوة_بخطوة_بالاستثناء() {
+        let mut graph = JidhrGraph::new();
+        let a = graph.add_node(node("أ").as_asserted());
+        let b = graph.add_node(node("ب"));
+        let c = graph.add_node(node("ج"));
+        graph.add_relation(a, b, RelationKind::Conditional).unwrap();
+        graph.add_relation(b, c, RelationKind::Conditional).unwrap();
+
+        let trace = istidlal(&graph);
+
+        assert!(trace.steps.iter().any(|step| {
+            step.rule == QiyasKind::QiyasIstithnai.label()
+                && step.conclusion == "ب متحقق"
+        }));
+        assert!(trace.steps.iter().any(|step| {
+            step.rule == QiyasKind::QiyasIstithnai.label()
+                && step.conclusion == "ج متحقق"
+        }));
+    }
+
+    #[test]
     fn يكشف_اجتماع_القضية_ونقيضها() {
         let mut graph = JidhrGraph::new();
         graph.add_node(node("أ"));
@@ -360,7 +384,7 @@ mod tests {
 
         assert_eq!(trace.status, ProofStatus::Tanaqud);
         assert_eq!(trace.steps.len(), 1);
-        assert_eq!(trace.steps[0].premises, vec!["أ", "ليس أ"]);
+        assert_eq!(trace.steps[0].premises, vec!["أ".to_owned(), "ليس أ".to_owned()]);
         assert!(trace.conclusion.as_ref().unwrap().contains("تناقض"));
     }
 
