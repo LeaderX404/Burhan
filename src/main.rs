@@ -3,11 +3,16 @@
 mod compiler;
 
 use compiler::athar::ProofStatus;
-use compiler::elf_builder::build_elf;
+use compiler::elf_builder::build_elf_with_bss;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
+
+const INTERACTIVE_PROGRAM: &str = r#"اطبع "ما هو اسمك؟"
+اقرأ في الاسم
+اطبع "مرحباً بك يا "
+اطبع الاسم"#;
 
 const COUNTDOWN_PROGRAM: &str = r#"احمل ٣ في المسجل_الثاني
 علامة_الحلقة:
@@ -23,7 +28,7 @@ fn main() {
         Some("asm") | Some("assembler") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                COUNTDOWN_PROGRAM.to_owned()
+                INTERACTIVE_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
@@ -72,7 +77,8 @@ fn build_executable(arabic_code: &str) {
 
     let code_size = program.code.len();
     let data_size = program.data.len();
-    let elf_bytes = build_elf(program.code, program.data);
+    let bss_size = program.bss_size;
+    let elf_bytes = build_elf_with_bss(program.code, program.data, bss_size);
 
     if let Err(error) = std::fs::write("program.elf", &elf_bytes) {
         eprintln!("تعذر كتابة program.elf: {error}");
@@ -94,8 +100,9 @@ fn build_executable(arabic_code: &str) {
 
     println!("حجم مقطع الكود: {} بايت", code_size);
     println!("حجم مقطع البيانات: {} بايت", data_size);
+    println!("حجم مقطع .bss: {} بايت", bss_size);
     println!("حجم ملف ELF64: {} بايت", elf_bytes.len());
-    println!("تم إنشاء ملف program.elf كملف تنفيذي عربي");
+    println!("تم إنشاء program.elf. شغّله بالأمر: ./program.elf");
 }
 
 fn run_logic_engine() {
@@ -156,6 +163,19 @@ fn run_logic_engine() {
 mod tests {
     use super::COUNTDOWN_PROGRAM;
     use crate::compiler::mujammi::compile_program;
+
+    #[test]
+    fn يبني_البرنامج_التفاعلي_ويحجز_ذاكرة_للاسم() {
+        let program = compile_program(INTERACTIVE_PROGRAM).unwrap();
+
+        assert_eq!(
+            program.data,
+            ["ما هو اسمك؟", "مرحباً بك يا "].concat().as_bytes()
+        );
+        assert!(program.bss_size >= 72);
+        assert!(program.variables.contains_key("الاسم"));
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
+    }
 
     #[test]
     fn يبني_برنامج_العد_التنازلي_بقفزة_خلفية() {
