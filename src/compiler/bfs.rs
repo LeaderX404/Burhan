@@ -9,6 +9,11 @@ use super::mujammi::calculate_abjad;
 pub const BFS_MAGIC: [u8; 4] = *b"BFS1";
 pub const BFS_VERSION: u32 = 1;
 pub const BFS_DATA_LBA_BASE: u32 = 4096;
+pub const BFS_SECTOR_BUFFER_ADDRESS: u32 = 0x0002_3000;
+pub const BFS_NAME_LENGTH_TEMP_ADDRESS: u32 = 0x0002_3400;
+pub const BFS_TEXT_LENGTH_TEMP_ADDRESS: u32 = 0x0002_3404;
+pub const BFS_ABJAD_TEMP_ADDRESS: u32 = 0x0002_3408;
+pub const BFS_DISK_SECTORS: u32 = 20_480;
 pub const BFS_HEADER_SIZE: usize = 20;
 pub const SECTOR_SIZE: usize = 512;
 pub const MAX_FILE_NAME_CHARS: usize = 32;
@@ -488,6 +493,14 @@ mod tests {
     fn empty_sectors_report_not_found() {
         let mut bfs = filesystem();
         assert_eq!(bfs.open("كتاب"), Err(BfsError::NotFound));
+    }
+
+    #[test]
+    fn publishes_non_overlapping_bare_metal_bfs_scratch_addresses() {
+        assert!(BFS_SECTOR_BUFFER_ADDRESS + SECTOR_SIZE as u32 <= BFS_NAME_LENGTH_TEMP_ADDRESS);
+        assert_eq!(BFS_TEXT_LENGTH_TEMP_ADDRESS, BFS_NAME_LENGTH_TEMP_ADDRESS + 4);
+        assert_eq!(BFS_ABJAD_TEMP_ADDRESS, BFS_TEXT_LENGTH_TEMP_ADDRESS + 4);
+        assert!(BFS_DATA_LBA_BASE + 53 < BFS_DISK_SECTORS);
     }
 
     #[test]
