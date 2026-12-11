@@ -307,7 +307,7 @@ fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) 
 mod tests {
     use super::{
         build_boot_sector, build_bootable_image, build_second_stage_loader,
-        ATA_DATA_PORT, ATA_DRIVE_HEAD_PORT, ATA_LBA_HIGH_PORT, ATA_LBA_LOW_PORT,
+        ATA_DATA_PORT, ATA_ERROR_FEATURES_PORT, ATA_DRIVE_HEAD_PORT, ATA_LBA_HIGH_PORT, ATA_LBA_LOW_PORT,
         ATA_LBA_MID_PORT, ATA_SECTOR_COUNT_PORT, ATA_STATUS_COMMAND_PORT,
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS,
         SECTOR_SIZE, STAGE2_LOAD_ADDRESS, MAX_PAYLOAD_SIZE,
