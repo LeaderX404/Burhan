@@ -1544,16 +1544,26 @@ fn build_live_line_renderer(
 
     let mut code = vec![0x60]; // PUSHAD: preserve the keyboard consumer's state.
 
-    // Clear only the input region; the prompt to its right remains visible.
+    // Clear the input area row-by-row without overwriting the prompt or later rows.
     code.extend_from_slice(&[0x8B, 0x05]); // MOV EAX, [cursor_y]
     code.extend_from_slice(&cursor_y.to_le_bytes());
     code.extend_from_slice(&[0x69, 0xC0, 0x40, 0x01, 0x00, 0x00]); // IMUL EAX, EAX, 320
     code.extend_from_slice(&[0x05, 0x00, 0x00, 0x0A, 0x00]); // ADD EAX, A0000h
     code.extend_from_slice(&[0x89, 0xC7]); // MOV EDI, EAX
-    code.extend_from_slice(&[0xA1]); // MOV EAX, [render_start_x]
-    code.extend_from_slice(&start_x.to_le_bytes());
-    code.extend_from_slice(&[0xC1, 0xE0, 0x04, 0x89, 0xC1]); // ECX = start_x * 16
-    code.extend_from_slice(&[0x31, 0xC0, 0xFC, 0xF3, 0xAA]); // Clear pixels with REP STOSB.
+    code.extend_from_slice(&[0xB9, 0x10, 0x00, 0x00, 0x00]); // MOV ECX, 16 scanlines
+    let clear_row_loop = renderer_offset + code.len();
+    code.extend_from_slice(&[0x51]); // PUSH ECX
+    code.extend_from_slice(&[0xB9]); // MOV ECX, input_start_x
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC0, 0xFC, 0xF3, 0xAA]); // Clear this scanline.
+    code.extend_from_slice(&[0x83, 0xC7]); // ADD EDI, 320 - input_start_x
+    code.push((320u32 - super::keyboard::BARE_METAL_SHELL_INPUT_START_X) as u8);
+    code.extend_from_slice(&[0x59, 0xE2, 0x00]); // POP ECX; LOOP clear_row_loop
+    let clear_loop_disp = code.len() - 1;
+    let clear_disp = i8::try_from(
+        clear_row_loop as isize - (renderer_offset + clear_loop_disp + 1) as isize,
+    ).expect("16-row framebuffer clear loop fits rel8");
+    code[clear_loop_disp] = clear_disp as u8;
 
     code.extend_from_slice(&[0x31, 0xC9]); // XOR ECX, ECX (glyph index)
     let loop_label = renderer_offset + code.len();
@@ -1748,9 +1758,9 @@ fn build_shell_dispatcher(
     code.push(0xA1); // MOV EAX, [line_length]
     code.extend_from_slice(&line_length.to_le_bytes());
     code.extend_from_slice(&[0x83, 0xE8, prefix_chars.len() as u8]); // SUB EAX, prefix length
-    code.extend_from_slice(&[0x89, 0xC1, 0xFC, 0xF3, 0xA5]); // ECX=payload length; REP MOVSD
-    code.extend_from_slice(&[0x89, 0x0D]); // MOV [line_length], ECX
+    code.push(0xA3); // MOV [line_length], EAX before REP MOVSD.
     code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x89, 0xC1, 0xFC, 0xF3, 0xA5]); // ECX=payload length; REP MOVSD
     code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], 16
     code.extend_from_slice(&cursor_y.to_le_bytes());
     code.push(0x10);
@@ -2278,8 +2288,18 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&timer_isr);
     debug_assert_eq!(code.len(), draw_routine_offset);
     code.extend_from_slice(&draw_routine);
+    debug_assert_eq!(code.len(), line_renderer_offset);
+    code.extend_from_slice(&line_renderer);
+    debug_assert_eq!(code.len(), flags_lookup_offset);
+    code.extend_from_slice(&flags_lookup);
+    debug_assert_eq!(code.len(), bitmap_lookup_offset);
+    code.extend_from_slice(&bitmap_lookup);
+    debug_assert_eq!(code.len(), prompt_draw_offset);
+    code.extend_from_slice(&prompt_draw);
     debug_assert_eq!(code.len(), consumer_offset);
     code.extend_from_slice(&keyboard_consumer);
+    debug_assert_eq!(code.len(), dispatcher_offset);
+    code.extend_from_slice(&shell_dispatcher);
     debug_assert_eq!(code.len(), payload_code_size);
 
     code.extend_from_slice(&inline_data);
