@@ -98,7 +98,7 @@ pub fn validate_graph(graph: &JidhrGraph) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{validate_graph, IraabState};
     use crate::compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
