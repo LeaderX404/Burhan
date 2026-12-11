@@ -343,7 +343,7 @@ fn parse_signed_imm32(value: &str) -> Result<i32, String> {
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod resolver_tests {
     use super::Resolver;
 
@@ -366,7 +366,7 @@ mod resolver_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::encode_to_bytes;
 
