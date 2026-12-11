@@ -1680,6 +1680,560 @@ fn build_prompt_draw_routine(
     Ok(code)
 }
 
+fn patch_rel8(
+    code: &mut [u8],
+    displacement_index: usize,
+    code_base: usize,
+    target_offset: usize,
+) -> Result<(), String> {
+    let next = code_base
+        .checked_add(displacement_index)
+        .and_then(|offset| offset.checked_add(1))
+        .ok_or_else(|| "عنوان القفزة القصيرة تجاوز المجال.".to_owned())?;
+    let displacement = i8::try_from(target_offset as i64 - next as i64)
+        .map_err(|_| "إزاحة rel8 خارج النطاق.".to_owned())?;
+    code[displacement_index] = displacement as u8;
+    Ok(())
+}
+
+/// EAX=Unicode code point -> EAX=Abjad value, or zero for unsupported characters.
+fn build_abjad_lookup() -> Vec<u8> {
+    let mut characters = vec![
+        'ا', 'أ', 'إ', 'آ', 'ٱ', 'ء', 'ب', 'ج', 'د', 'ه', 'ة', 'و', 'ؤ',
+        'ز', 'ح', 'ط', 'ي', 'ى', 'ئ', 'ك', 'ل', 'م', 'ن', 'س', 'ع', 'ف',
+        'ص', 'ق', 'ر', 'ش', 'ت', 'ث', 'خ', 'ذ', 'ض', 'ظ', 'غ',
+    ];
+    for character in super::font::ARABIC_LETTERS {
+        if !characters.contains(&character) {
+            characters.push(character);
+        }
+    }
+
+    let mut code = Vec::new();
+    for character in characters {
+        let value = calculate_abjad(&character.to_string()) as u32;
+        if value == 0 {
+            continue;
+        }
+        code.push(0x3D); // CMP EAX, Unicode code point
+        code.extend_from_slice(&(character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x75, 0x06]); // JNE next entry
+        code.push(0xB8); // MOV EAX, Abjad value
+        code.extend_from_slice(&value.to_le_bytes());
+        code.push(0xC3); // RET
+    }
+    code.extend_from_slice(&[0x31, 0xC0, 0xC3]); // Unknown -> zero
+    code
+}
+
+/// ESI=filename UTF-32 pointer, ECX=character count; returns EAX=Abjad sum
+/// or 0xFFFFFFFF when any character has no Abjad value.
+fn build_abjad_sum_routine(
+    routine_offset: usize,
+    lookup_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let mut code = vec![0x55, 0x31, 0xED]; // PUSH EBP; XOR EBP, EBP
+    let loop_label = routine_offset + code.len();
+    code.extend_from_slice(&[0x85, 0xC9]); // TEST ECX, ECX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE sum_done
+    let done_branch = code.len() - 4;
+    code.extend_from_slice(&[0x8B, 0x06]); // MOV EAX, [ESI]
+    emit_call_rel32(&mut code, routine_offset, lookup_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, EAX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE invalid
+    let invalid_branch = code.len() - 4;
+    code.extend_from_slice(&[0x01, 0xC5]); // ADD EBP, EAX
+    code.extend_from_slice(&[0x83, 0xC6, 0x04]); // ADD ESI, 4
+    code.push(0x49); // DEC ECX
+    code.push(0xE9); // JMP loop
+    let loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let done_label = routine_offset + code.len();
+    code.extend_from_slice(&[0x89, 0xE8, 0x5D, 0xC3]); // MOV EAX, EBP; POP EBP; RET
+    let invalid_label = routine_offset + code.len();
+    code.extend_from_slice(&[0x5D, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF, 0xC3]);
+
+    patch_rel32(&mut code, done_branch, routine_offset, done_label)?;
+    patch_rel32(&mut code, invalid_branch, routine_offset, invalid_label)?;
+    patch_rel32(&mut code, loop_jump, routine_offset, loop_label)?;
+    Ok(code)
+}
+
+/// Generate a bounded ATA PIO transfer function.
+/// ABI: EAX = LBA28 sector; ESI = source for write; EDI = destination for read.
+/// Returns EAX=0 on success or EAX=1 on timeout/device error.
+fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, String> {
+    const POLL_LIMIT: [u8; 4] = [0x00, 0x00, 0x10, 0x00]; // 1,048,576 polls
+    let mut code = vec![0x60, 0x89, 0xC5]; // PUSHAD; MOV EBP, EAX
+
+    // Select primary master in LBA28 mode and wait the required 400 ns.
+    code.extend_from_slice(&[0x89, 0xE8, 0xC1, 0xE8, 0x18, 0x24, 0x0F, 0x0C, 0xE0]);
+    code.extend_from_slice(&[0xBA, 0xF6, 0x01, 0xEE]); // OUT 1F6h, AL
+    code.extend_from_slice(&[0xBA, 0xF6, 0x03, 0xEC, 0xEC, 0xEC, 0xEC]); // Alternate status delay
+
+    // Wait for BSY to clear before programming the task-file registers.
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&POLL_LIMIT);
+    let pre_poll = routine_offset + code.len();
+    code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JZ pre_ready
+    let pre_ready_branch = code.len() - 4;
+    code.extend_from_slice(&[0xE2, 0x00]); // LOOP pre_poll
+    let pre_loop_branch = code.len() - 1;
+    code.push(0xE9); // Timeout -> failure
+    let pre_timeout_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let pre_ready = routine_offset + code.len();
+    code.extend_from_slice(&[0xA8, 0x21]); // TEST AL, ERR | DF
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    let pre_error_branch = code.len() - 4;
+
+    // Sector count = 1 and the three low LBA bytes.
+    code.extend_from_slice(&[0xBA, 0xF2, 0x01, 0xB0, 0x01, 0xEE]);
+    code.extend_from_slice(&[0x89, 0xE8, 0xBA, 0xF3, 0x01, 0xEE]);
+    code.extend_from_slice(&[0xC1, 0xE8, 0x08, 0x42, 0xEE]);
+    code.extend_from_slice(&[0xC1, 0xE8, 0x08, 0x42, 0xEE]);
+
+    // Issue READ SECTORS or WRITE SECTORS.
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB0, if write { 0x30 } else { 0x20 }, 0xEE]);
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&POLL_LIMIT);
+    let data_poll = routine_offset + code.len();
+    code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JZ status_ready
+    let data_status_branch = code.len() - 4;
+    code.extend_from_slice(&[0xE2, 0x00]); // LOOP data_poll (still BSY)
+    let data_busy_loop = code.len() - 1;
+    code.push(0xE9);
+    const _DUMMY: u8 = 0;
+    let data_timeout_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let status_ready = routine_offset + code.len();
+    code.extend_from_slice(&[0xA8, 0x21]); // TEST AL, ERR | DF
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    let data_error_branch = code.len() - 4;
+    code.extend_from_slice(&[0xA8, 0x08]); // TEST AL, DRQ
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNZ data_ready
+    let drq_branch = code.len() - 4;
+    code.extend_from_slice(&[0xE2, 0x00]); // LOOP data_poll (DRQ not yet asserted)
+    let no_drq_loop = code.len() - 1;
+    code.push(0xE9);
+    let no_drq_timeout_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let data_ready_label = routine_offset + code.len();
+    code.extend_from_slice(&[0xBA, 0xF0, 0x01, 0xB9, 0x00, 0x01, 0x00, 0x00]);
+    code.push(0xFC); // CLD
+    code.extend_from_slice(if write { &[0xF3, 0x6F] } else { &[0xF3, 0x6D] }); // REP OUTSW / INSW
+
+    // Wait until the transfer command has completed.
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&POLL_LIMIT);
+    let finish_poll = routine_offset + code.len();
+    code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JZ finish_ready
+    let finish_status_branch = code.len() - 4;
+    code.extend_from_slice(&[0xE2, 0x00]); // LOOP finish_poll
+    let finish_loop = code.len() - 1;
+    code.push(0xE9);
+    let finish_timeout_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let finish_ready = routine_offset + code.len();
+    code.extend_from_slice(&[0xA8, 0x21]); // TEST AL, ERR | DF
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    let finish_error_branch = code.len() - 4;
+
+    if write {
+        // Flush the drive's write cache so a successful save survives power-off.
+        code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB0, 0xE7, 0xEE]);
+        code.extend_from_slice(&[0xB9]);
+        code.extend_from_slice(&POLL_LIMIT);
+        let flush_poll = routine_offset + code.len();
+        code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
+        code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JZ flush_ready
+        let flush_status_branch = code.len() - 4;
+        code.extend_from_slice(&[0xE2, 0x00]); // LOOP flush_poll
+        let flush_loop = code.len() - 1;
+        code.push(0xE9);
+        let flush_timeout_jump = code.len();
+        code.extend_from_slice(&[0, 0, 0, 0]);
+        let flush_ready = routine_offset + code.len();
+        code.extend_from_slice(&[0xA8, 0x21]); // TEST AL, ERR | DF
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+        let flush_error_branch = code.len() - 4;
+
+        let success = routine_offset + code.len();
+        code.extend_from_slice(&[0x61, 0x31, 0xC0, 0xC3]); // POPAD; XOR EAX,EAX; RET
+        let failure = routine_offset + code.len();
+        code.extend_from_slice(&[0x61, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3]); // POPAD; MOV EAX,1; RET
+
+        patch_rel32(&mut code, pre_ready_branch, routine_offset, pre_ready)?;
+        patch_rel8(&mut code, pre_loop_branch, routine_offset, pre_poll)?;
+        patch_rel32(&mut code, pre_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, pre_error_branch, routine_offset, failure)?;
+        patch_rel32(&mut code, data_status_branch, routine_offset, status_ready)?;
+        patch_rel8(&mut code, data_busy_loop, routine_offset, data_poll)?;
+        patch_rel32(&mut code, data_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, data_error_branch, routine_offset, failure)?;
+        patch_rel32(&mut code, drq_branch, routine_offset, data_ready_label)?;
+        patch_rel8(&mut code, no_drq_loop, routine_offset, data_poll)?;
+        patch_rel32(&mut code, no_drq_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, finish_status_branch, routine_offset, finish_ready)?;
+        patch_rel8(&mut code, finish_loop, routine_offset, finish_poll)?;
+        patch_rel32(&mut code, finish_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, finish_error_branch, routine_offset, failure)?;
+        patch_rel32(&mut code, flush_status_branch, routine_offset, flush_ready)?;
+        patch_rel8(&mut code, flush_loop, routine_offset, flush_poll)?;
+        patch_rel32(&mut code, flush_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, flush_error_branch, routine_offset, failure)?;
+        debug_assert!(success < failure);
+    } else {
+        let success = routine_offset + code.len();
+        code.extend_from_slice(&[0x61, 0x31, 0xC0, 0xC3]);
+        let failure = routine_offset + code.len();
+        code.extend_from_slice(&[0x61, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3]);
+
+        patch_rel32(&mut code, pre_ready_branch, routine_offset, pre_ready)?;
+        patch_rel8(&mut code, pre_loop_branch, routine_offset, pre_poll)?;
+        patch_rel32(&mut code, pre_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, pre_error_branch, routine_offset, failure)?;
+        patch_rel32(&mut code, data_status_branch, routine_offset, status_ready)?;
+        patch_rel8(&mut code, data_busy_loop, routine_offset, data_poll)?;
+        patch_rel32(&mut code, data_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, data_error_branch, routine_offset, failure)?;
+        patch_rel32(&mut code, drq_branch, routine_offset, data_ready_label)?;
+        patch_rel8(&mut code, no_drq_loop, routine_offset, data_poll)?;
+        patch_rel32(&mut code, no_drq_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, finish_status_branch, routine_offset, finish_ready)?;
+        patch_rel8(&mut code, finish_loop, routine_offset, finish_poll)?;
+        patch_rel32(&mut code, finish_timeout_jump, routine_offset, failure)?;
+        patch_rel32(&mut code, finish_error_branch, routine_offset, failure)?;
+        debug_assert!(success < failure);
+    }
+
+    Ok(code)
+}
+
+fn build_bfs_save_routine(
+    routine_offset: usize,
+    abjad_sum_offset: usize,
+    ata_read_offset: usize,
+    ata_write_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
+    let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
+    let sector_buffer = super::bfs::BFS_SECTOR_BUFFER_ADDRESS;
+    let name_length = super::bfs::BFS_NAME_LENGTH_TEMP_ADDRESS;
+    let text_length = super::bfs::BFS_TEXT_LENGTH_TEMP_ADDRESS;
+    let abjad_temp = super::bfs::BFS_ABJAD_TEMP_ADDRESS;
+
+    let mut code = vec![0x60]; // PUSHAD
+    let mut failure_branches = Vec::new();
+
+    code.extend_from_slice(&[0x83, 0x3D]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(8); // Prefix + one name + delimiter + one text character.
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB failure
+    failure_branches.push(code.len() - 4);
+
+    code.push(0xBE); // MOV ESI, line_buffer + five UTF-32 command characters.
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC9]); // XOR ECX, ECX
+    let name_scan = routine_offset + code.len();
+    code.extend_from_slice(&[0x3B, 0x0D]); // CMP ECX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE failure
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x8B, 0x06, 0x3D, 0x20, 0x00, 0x00, 0x00]); // MOV EAX,[ESI]; CMP space
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE name_found
+    let name_found_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0xC6, 0x04, 0x41]); // ADD ESI,4; INC ECX
+    code.push(0xE9); // JMP name_scan
+    let name_scan_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let name_found = routine_offset + code.len();
+    code.extend_from_slice(&[0x85, 0xC9]); // TEST ECX, ECX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE failure
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x83, 0xF9, 0x20]); // CMP ECX, 32
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]); // JA failure
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x89, 0x0D]); // MOV [name_length], ECX
+    code.extend_from_slice(&name_length.to_le_bytes());
+
+    code.push(0xA1); // MOV EAX, [line_length]
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xE8, 0x06, 0x29, 0xC8, 0x85, 0xC0]); // len - prefix - name - delimiter
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE failure (empty text)
+    failure_branches.push(code.len() - 4);
+    code.push(0xA3); // MOV [text_length], EAX
+    code.extend_from_slice(&text_length.to_le_bytes());
+
+    code.push(0xBE);
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x0D]); // MOV ECX, [name_length]
+    code.extend_from_slice(&name_length.to_le_bytes());
+    emit_call_rel32(&mut code, routine_offset, abjad_sum_offset)?;
+    code.extend_from_slice(&[0x83, 0xF8, 0xFF]); // CMP EAX, -1
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, EAX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x3D, 0xFF, 0x3F, 0x00, 0x00]); // LBA28 data window: Abjad <= 16383
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA3); // MOV [abjad_temp], EAX
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+
+    // Read the destination first so another filename with the same Abjad value
+    // is never silently overwritten.
+    code.push(0xA1);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0x05, 0x00, 0x10, 0x00, 0x00]); // ADD EAX, 4096
+    code.push(0xBF);
+    code.extend_from_slice(&sector_buffer.to_le_bytes()); // MOV EDI, sector_buffer
+    emit_call_rel32(&mut code, routine_offset, ata_read_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, ATA read status
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+
+    code.push(0xBE);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    code.extend_from_slice(&[0xB9, 0x80, 0x00, 0x00, 0x00]); // 128 dwords
+    code.extend_from_slice(&[0x31, 0xC0]); // XOR EAX, EAX
+    let sector_scan = routine_offset + code.len();
+    code.extend_from_slice(&[0x8B, 0x06, 0x85, 0xC0]); // MOV EAX,[ESI]; TEST EAX,EAX
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNZ occupied
+    let occupied_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0xC6, 0x04, 0xE2, 0x00]); // ADD ESI,4; LOOP scan
+    let sector_loop_branch = code.len() - 1;
+    code.push(0xE9); // JMP sector_empty
+    let empty_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let occupied = routine_offset + code.len();
+    code.extend_from_slice(&[0x81, 0x3D]);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    code.extend_from_slice(&u32::from_le_bytes(super::bfs::BFS_MAGIC).to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE failure (non-BFS data)
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x81, 0x3D]);
+    code.extend_from_slice(&(sector_buffer + 4).to_le_bytes());
+    code.extend_from_slice(&super::bfs::BFS_VERSION.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA1); // MOV EAX, [stored Abjad]
+    code.extend_from_slice(&(sector_buffer + 8).to_le_bytes());
+    code.extend_from_slice(&[0x3B, 0x05]); // CMP EAX, [abjad_temp]
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA1);
+    code.extend_from_slice(&(sector_buffer + 12).to_le_bytes());
+    code.extend_from_slice(&[0x3B, 0x05]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xBE);
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.push(0xBF);
+    code.extend_from_slice(&(sector_buffer + super::bfs::BFS_HEADER_SIZE as u32).to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x0D]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA7]); // REPE CMPSD
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE failure
+    failure_branches.push(code.len() - 4);
+
+    let sector_empty = routine_offset + code.len();
+    // Construct a zero-filled BFS1 sector.
+    code.push(0xBF);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x80, 0x00, 0x00, 0x00, 0xFC, 0xF3, 0xAB]);
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    code.extend_from_slice(&u32::from_le_bytes(super::bfs::BFS_MAGIC).to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&(sector_buffer + 4).to_le_bytes());
+    code.extend_from_slice(&super::bfs::BFS_VERSION.to_le_bytes());
+    code.push(0xA1);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0xA3]);
+    code.extend_from_slice(&(sector_buffer + 8).to_le_bytes());
+    code.push(0xA1);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.push(0xA3);
+    code.extend_from_slice(&(sector_buffer + 12).to_le_bytes());
+    code.push(0xA1);
+    code.extend_from_slice(&text_length.to_le_bytes());
+    code.push(0xA3);
+    code.extend_from_slice(&(sector_buffer + 16).to_le_bytes());
+
+    // Copy the filename and payload from the live UTF-32 input buffer.
+    code.push(0xBE);
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.push(0xBF);
+    code.extend_from_slice(&(sector_buffer + super::bfs::BFS_HEADER_SIZE as u32).to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x0D]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA5]); // REP MOVSD (filename)
+    code.extend_from_slice(&[0x83, 0xC6, 0x04]); // Skip separator after filename
+    code.extend_from_slice(&[0x8B, 0x0D]);
+    code.extend_from_slice(&text_length.to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA5]); // REP MOVSD (file text)
+
+    code.push(0xA1);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0x05, 0x00, 0x10, 0x00, 0x00]); // Physical LBA = 4096 + Abjad
+    code.push(0xBE);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    emit_call_rel32(&mut code, routine_offset, ata_write_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+
+    let success = routine_offset + code.len();
+    code.extend_from_slice(&[0x61, 0x31, 0xC0, 0xC3]); // POPAD; return success
+    let failure = routine_offset + code.len();
+    code.extend_from_slice(&[0x61, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3]);
+
+    patch_rel32(&mut code, name_found_branch, routine_offset, name_found)?;
+    patch_rel32(&mut code, name_scan_jump, routine_offset, name_scan)?;
+    patch_rel32(&mut code, occupied_branch, routine_offset, occupied)?;
+    patch_rel32(&mut code, empty_jump, routine_offset, sector_empty)?;
+    patch_rel8(&mut code, sector_loop_branch, routine_offset, sector_scan)?;
+    for displacement in failure_branches {
+        patch_rel32(&mut code, displacement, routine_offset, failure)?;
+    }
+    debug_assert!(success < failure);
+    Ok(code)
+}
+
+fn build_bfs_open_routine(
+    routine_offset: usize,
+    abjad_sum_offset: usize,
+    ata_read_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
+    let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
+    let sector_buffer = super::bfs::BFS_SECTOR_BUFFER_ADDRESS;
+    let name_length = super::bfs::BFS_NAME_LENGTH_TEMP_ADDRESS;
+    let text_length = super::bfs::BFS_TEXT_LENGTH_TEMP_ADDRESS;
+    let abjad_temp = super::bfs::BFS_ABJAD_TEMP_ADDRESS;
+    let mut code = vec![0x60]; // PUSHAD
+    let mut failure_branches = Vec::new();
+
+    code.extend_from_slice(&[0x83, 0x3D]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(6); // Five-character prefix and at least one name character.
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB failure
+    failure_branches.push(code.len() - 4);
+    code.push(0xA1);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xE8, 0x05, 0x85, 0xC0]); // name_length = len - 5
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE failure
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x83, 0xF8, 0x20]); // CMP name_length, 32
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]); // JA failure
+    failure_branches.push(code.len() - 4);
+    code.push(0xA3);
+    code.extend_from_slice(&name_length.to_le_bytes());
+
+    code.push(0xBE);
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x0D]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    emit_call_rel32(&mut code, routine_offset, abjad_sum_offset)?;
+    code.extend_from_slice(&[0x83, 0xF8, 0xFF]); // CMP EAX, -1
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, EAX
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x3D, 0xFF, 0x3F, 0x00, 0x00]); // Abjad <= 16383
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA3);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+
+    code.push(0xA1);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0x05, 0x00, 0x10, 0x00, 0x00]);
+    code.push(0xBF);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    emit_call_rel32(&mut code, routine_offset, ata_read_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+
+    code.extend_from_slice(&[0x81, 0x3D]);
+    code.extend_from_slice(&sector_buffer.to_le_bytes());
+    code.extend_from_slice(&u32::from_le_bytes(super::bfs::BFS_MAGIC).to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x81, 0x3D]);
+    code.extend_from_slice(&(sector_buffer + 4).to_le_bytes());
+    code.extend_from_slice(&super::bfs::BFS_VERSION.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+
+    code.push(0xA1);
+    code.extend_from_slice(&(sector_buffer + 8).to_le_bytes());
+    code.extend_from_slice(&[0x3B, 0x05]);
+    code.extend_from_slice(&abjad_temp.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA1);
+    code.extend_from_slice(&(sector_buffer + 12).to_le_bytes());
+    code.extend_from_slice(&[0x3B, 0x05]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xBE);
+    code.extend_from_slice(&(sector_buffer + super::bfs::BFS_HEADER_SIZE as u32).to_le_bytes());
+    code.push(0xBF);
+    code.extend_from_slice(&(line_buffer + 20).to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x0D]);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA7]); // REPE CMPSD
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+
+    code.push(0xA1);
+    code.extend_from_slice(&(sector_buffer + 16).to_le_bytes()); // text length
+    code.extend_from_slice(&[0x83, 0xF8, 0x27]); // at most 39 glyph cells on one line
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]);
+    failure_branches.push(code.len() - 4);
+    code.push(0xA3);
+    code.extend_from_slice(&text_length.to_le_bytes());
+
+    code.push(0xBE);
+    code.extend_from_slice(&(sector_buffer + super::bfs::BFS_HEADER_SIZE as u32).to_le_bytes());
+    code.push(0xA1);
+    code.extend_from_slice(&name_length.to_le_bytes());
+    code.extend_from_slice(&[0xC1, 0xE0, 0x02, 0x01, 0xC6]); // ESI += name_length * 4
+    code.push(0xBF);
+    code.extend_from_slice(&line_buffer.to_le_bytes());
+    code.push(0xA1);
+    code.extend_from_slice(&text_length.to_le_bytes());
+    code.push(0xA3);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&[0x89, 0xC1, 0xFC, 0xF3, 0xA5]); // Copy text to the shell line buffer.
+
+    code.extend_from_slice(&[0x61, 0x31, 0xC0, 0xC3]); // POPAD; success
+    let failure = routine_offset + code.len();
+    code.extend_from_slice(&[0x61, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3]);
+    for displacement in failure_branches {
+        patch_rel32(&mut code, displacement, routine_offset, failure)?;
+    }
+    Ok(code)
+}
+
 fn build_shell_dispatcher(
     dispatcher_offset: usize,
     renderer_offset: usize,
