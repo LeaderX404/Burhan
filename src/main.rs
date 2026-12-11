@@ -24,6 +24,7 @@ fn main() {
             };
             run_baremetal_assembler(&source);
         }
+        Some("emulate") => run_direct_payload_emulator(),
         Some("logic") => run_logic_engine(),
         Some("build") | None => {
             let supplied_code: Vec<String> = args.collect();
@@ -35,10 +36,28 @@ fn main() {
             build_boot_image(&source);
         }
         Some(other) => {
-            eprintln!("أمر غير معروف «{other}». استخدم build أو asm أو logic.");
+            eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
             std::process::exit(2);
         }
     }
+}
+
+
+fn run_direct_payload_emulator() {
+    println!("برهان — المحاكي المباشر للحمولة (x86 subset)");
+    let code = match compile_baremetal_program(BARE_METAL_PROGRAM) {
+        Ok(code) => code,
+        Err(error) => { eprintln!("فشل توليد الحمولة: {error}"); std::process::exit(2); }
+    };
+    let image = build_bootable_image(code.clone());
+    if let Err(error) = std::fs::write("burhan.img", &image) {
+        eprintln!("تعذرت كتابة burhan.img: {error}"); std::process::exit(1);
+    }
+    println!("صورة burhan.img بُنيت ({} bytes). تشغيل payload مباشرة عند 0x100000.", image.len());
+    let emu = compiler::emulator::BurhanEmulator::run_kernel(&code);
+    println!("توقف المحاكي: {:?} | خطوات: {}", emu.stop_reason, emu.steps);
+    println!("VGA framebuffer (ASCII coarse view):");
+    print!("{}", emu.render_ascii());
 }
 
 fn run_baremetal_assembler(source: &str) {
