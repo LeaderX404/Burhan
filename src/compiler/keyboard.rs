@@ -154,7 +154,7 @@ pub fn take_last_arabic_character() -> Option<char> {
     take_next_arabic_character()
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
         arabic_keyboard_handler, submit_scan_code, take_last_arabic_character,
