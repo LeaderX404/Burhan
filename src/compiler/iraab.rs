@@ -61,8 +61,7 @@ pub fn validate_graph(graph: &JidhrGraph) -> Result<(), String> {
                         || target.iraab != IraabState::Marfoo
                     {
                         return Err(
-                            "خطأ إعراب: طرفا القضية الكلية يجب أن يكونا مرفوعين."
-                                .to_owned()
+                            "خطأ إعراب: طرفا القضية الكلية يجب أن يكونا مرفوعين.".to_owned()
                         );
                     }
                 }
@@ -73,6 +72,15 @@ pub fn validate_graph(graph: &JidhrGraph) -> Result<(), String> {
                         return Err(
                             "خطأ إعراب: طرفا علاقة الإسناد والانتماء يجب أن يكونا مرفوعين."
                                 .to_owned()
+                        );
+                    }
+                }
+                RelationKind::Conditional => {
+                    if node.iraab != IraabState::Marfoo
+                        || target.iraab != IraabState::Marfoo
+                    {
+                        return Err(
+                            "خطأ إعراب: طرفا القضية الشرطية يجب أن يكونا مرفوعين.".to_owned()
                         );
                     }
                 }
