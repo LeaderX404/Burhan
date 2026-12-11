@@ -6,3 +6,5 @@ pub mod semantic;
 pub mod ir;
 pub mod codegen;
 pub mod morphology;
+pub mod value;
+pub mod vm;
