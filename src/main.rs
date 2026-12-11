@@ -30,7 +30,7 @@ fn main() {
                 Ok(codes) => codes,
                 Err(error) => {
                     eprintln!("{error}");
-                    eprintln!("الاستخدام: cargo run -- emulate [--keys 0x21,0x1c]");
+                    eprintln!("الاستخدام: cargo run -- emulate [--keys 0x21,0x1c] أو --type \"احفظ احمد مرحبا\\nافتح احمد\\n\"");
                     std::process::exit(2);
                 }
             };
@@ -112,23 +112,38 @@ fn parse_scan_codes(args: &[String]) -> Result<Vec<u8>, String> {
     if args.is_empty() {
         return Ok(Vec::new());
     }
-    if args.first().map(String::as_str) != Some("--keys") || args.len() != 2 {
-        return Err("وسائط emulate غير صحيحة؛ استخدم --keys متبوعاً برموز Set-1.".to_owned());
+    if args.len() != 2 {
+        return Err("وسائط emulate غير صحيحة؛ استخدم --keys أو --type متبوعاً بقيمة واحدة.".to_owned());
     }
 
-    args[1]
-        .split(',')
-        .map(|item| {
-            let value = item.trim();
-            if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
-                u8::from_str_radix(hex, 16)
-                    .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
-            } else {
-                value.parse::<u8>()
-                    .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
-            }
-        })
-        .collect()
+    match args[0].as_str() {
+        "--keys" => args[1]
+            .split(',')
+            .map(|item| {
+                let value = item.trim();
+                if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
+                    u8::from_str_radix(hex, 16)
+                        .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
+                } else {
+                    value.parse::<u8>()
+                        .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
+                }
+            })
+            .collect(),
+        "--type" => {
+            let text = args[1].replace("\\n", "\n").replace("\\r", "\r");
+            text.chars()
+                .map(|character| {
+                    compiler::keyboard::KEY_MAP
+                        .iter()
+                        .find(|entry| entry.arabic == character)
+                        .map(|entry| entry.scan_code)
+                        .ok_or_else(|| format!("لا يوجد مفتاح Set-1 للحرف «{character}»."))
+                })
+                .collect()
+        }
+        _ => Err("وسيط غير معروف؛ استخدم --keys أو --type.".to_owned()),
+    }
 }
 
 fn run_baremetal_assembler(source: &str) {
@@ -245,6 +260,14 @@ mod tests {
         SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
     };
     use crate::compiler::mujammi::compile_baremetal_program;
+
+    #[test]
+    fn parses_arabic_text_into_set1_scan_codes_for_emulation() {
+        let args = vec!["--type".to_owned(), "احفظ احمد مرحبا\\n".to_owned()];
+        let codes = super::parse_scan_codes(&args).unwrap();
+        assert_eq!(codes.last(), Some(&0x1C));
+        assert_eq!(codes.len(), "احفظ احمد مرحبا\n".chars().count());
+    }
 
     #[test]
     fn builds_a_ten_megabyte_ata_disk_with_the_55aa_signature() {
