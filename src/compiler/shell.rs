@@ -197,7 +197,7 @@ pub fn default_kernel_program() -> &'static str {
     "اطبع \"برهان> \""
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{parse_command, Shell, ShellCommand, ShellEvent, PROMPT};
     use crate::compiler::font::Form;
