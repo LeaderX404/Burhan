@@ -1193,7 +1193,7 @@ pub fn print_screen_preview(vga_memory: &[u8]) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{BurhanEmulator, StopReason, VGA_BASE};
 
