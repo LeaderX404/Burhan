@@ -2,4 +2,12 @@
 # Format: name|prefix|template|rules
 # Slots {1}, {2}, {3} receive the three root radicals.
 # Supported fixed engine rule: collapse_weak_gemination
+
+# Fusha: definite, standard written form.
 AlTaf3ila|ال|ت{1}{2}{3}ة|collapse_weak_gemination
+
+# Amiya: simplified colloquial register; the definite article is omitted.
+AlAmiya||ت{1}{2}{3}ة|collapse_weak_gemination
+
+# Rasmi: formal typographic register with an extended definite article.
+AlRasmi|الـ|ت{1}{2}{3}ة|collapse_weak_gemination
