@@ -75,11 +75,12 @@ fn validate_number(node: &ASTNode) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{analyze, MAX_INTEGER_VALUE};
-    use crate::compiler::lexer::tokenize;
+    use crate::compiler::lexer::{attach_aether_signature, tokenize};
     use crate::compiler::parser::{ASTNode, Parser};
 
     fn parse_source(source: &str) -> ASTNode {
-        let tokens = tokenize(source);
+        let signed = attach_aether_signature(source);
+        let tokens = tokenize(&signed).expect("بصمة الأثير صحيحة");
         Parser::new(tokens)
             .parse()
             .expect("يجب أن ينجح التحليل النحوي في هذا الاختبار")
