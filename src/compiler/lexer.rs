@@ -167,22 +167,22 @@ pub fn extract_root(word: &str) -> Option<String> {
 
     match letters.len() {
         0..=2 => None,
-        3 => Some(letters.iter().collect()),
+        3 => Some(letters.iter().copied().collect()),
         4 => {
             // حذف حرف علة وسطي في أنماط تقريبية مثل "كتاب" و"كتوب".
             if is_weak_letter(letters[2]) {
-                Some([letters[0], letters[1], letters[3]].iter().collect())
+                Some([letters[0], letters[1], letters[3]].iter().copied().collect())
             } else if is_weak_letter(letters[1]) {
-                Some([letters[0], letters[2], letters[3]].iter().collect())
+                Some([letters[0], letters[2], letters[3]].iter().copied().collect())
             } else {
-                Some([letters[0], letters[1], letters[3]].iter().collect())
+                Some([letters[0], letters[1], letters[3]].iter().copied().collect())
             }
         }
         _ => {
             // تخمين احتياطي: الأول، الأوسط، والأخير.
             // قد يخطئ هذا التخمين في الأوزان الصرفية غير المدرجة.
             let middle = letters.len() / 2;
-            Some([letters[0], letters[middle], *letters.last()?].iter().collect())
+            Some([letters[0], letters[middle], *letters.last()?].iter().copied().collect())
         }
     }
 }
