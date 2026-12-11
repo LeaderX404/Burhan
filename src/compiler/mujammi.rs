@@ -1121,15 +1121,23 @@ pub fn translate_to_asm(arabic_code: &str) -> String {
 }
 
 fn render_assembly(source: &str) -> Result<String, String> {
-    let (statements, _, _) = parse_program(source)?;
+    let (statements, _, variables) = parse_program(source)?;
     let mut lines = Vec::new();
 
     for statement in statements {
         match statement {
             Statement::Label(name) => lines.push(format!("{name}:")),
+            Statement::FunctionLabel(name) => lines.push(format!("{name}: ; function")),
             Statement::Jump(name) => lines.push(format!("JMP {name}")),
+            Statement::Call(name) => lines.push(format!("CALL {name}")),
             Statement::ConditionalJump { mnemonic, label } => {
                 lines.push(format!("{mnemonic} {label}"));
+            }
+            Statement::Return => lines.push("RET".to_owned()),
+            Statement::Exit => {
+                lines.push("MOV RAX, 60".to_owned());
+                lines.push("MOV RDI, 0".to_owned());
+                lines.push("SYSCALL".to_owned());
             }
             Statement::Instruction(instruction) => lines.push(instruction),
             Statement::PrintLiteral { symbol, bytes } => {
@@ -1140,18 +1148,20 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push("SYSCALL".to_owned());
             }
             Statement::AssignVariable { name, bytes } => {
-                lines.push(format!("; اجعل {name}: {} بايت في .bss", bytes.len()));
+                let capacity = variables.get(&name).map(|layout| layout.capacity).unwrap_or(bytes.len());
+                lines.push(format!("; اجعل {name}: {} بايت، سعة محجوزة {capacity} في .bss", bytes.len()));
                 lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
                 lines.push("MOV RBX, <قيمة 64-bit>".to_owned());
                 lines.push("MOV [RAX], RBX".to_owned());
             }
             Statement::ReadVariable { name } => {
-                lines.push(format!("; اقرأ حتى {VARIABLE_VALUE_CAPACITY} بايتاً في {name}"));
+                let capacity = variables.get(&name).map(|layout| layout.capacity).unwrap_or(VARIABLE_READ_CAPACITY);
+                lines.push(format!("; اقرأ حتى {capacity} بايتاً في {name}"));
                 lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
                 lines.push("MOV RSI, RAX".to_owned());
                 lines.push("MOV RAX, 0".to_owned());
                 lines.push("MOV RDI, 0".to_owned());
-                lines.push(format!("MOV RDX, {VARIABLE_VALUE_CAPACITY}"));
+                lines.push(format!("MOV RDX, {capacity}"));
                 lines.push("SYSCALL".to_owned());
                 lines.push("MOV RBX, RAX".to_owned());
                 lines.push("MOV [عنوان_الطول], RBX".to_owned());
@@ -1166,13 +1176,17 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push("MOV RDI, 1".to_owned());
                 lines.push("SYSCALL".to_owned());
             }
+            Statement::PointerLoad { name, register } => {
+                lines.push(format!("; تحميل عنوان المتغير {name} في {register}"));
+                lines.push(format!("LEA {register}, [RIP + <عنوان المتغير>]"));
+            }
         }
     }
 
     Ok(lines.join("\n"))
 }
 
-/// ترجمة الأوامر البسيطة فقط إلى بايتات؛ البرامج ذات المتغيرات تستخدم compile_program.
+/// ترجمة الأوامر البسيطة فقط إلى بايتات؛ البرامج ذات الرموز والذاكرة تستخدم compile_program.
 pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
     ArabicAssembler::new().translate_to_bytes(arabic_code)
 }
@@ -1181,7 +1195,7 @@ pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
 mod tests {
     use super::{
         calculate_abjad, compile_program, parse_arabic_number, translate_to_asm,
-        translate_to_bytes, ArabicAssembler, VARIABLE_SLOT_SIZE, VARIABLE_VALUE_CAPACITY,
+        translate_to_bytes, ArabicAssembler, VARIABLE_READ_CAPACITY, VARIABLE_VALUE_CAPACITY,
     };
     use super::super::encoder::Resolver;
     use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
@@ -1254,12 +1268,14 @@ mod tests {
     }
 
     #[test]
-    fn يخزن_القيم_في_bss_ويستخدم_حساب_الجمل_كفهرس() {
+    fn يخزن_المتغيرات_تتابعيا_ويحتفظ_ببصمة_حساب_الجمل() {
         let program = compile_program("اجعل أحمد = 53\nاطبع أحمد").unwrap();
         let layout = program.variables.get("أحمد").unwrap();
         assert_eq!(layout.abjad_value, 53);
-        assert_eq!(layout.bss_offset, 53 * VARIABLE_SLOT_SIZE);
-        assert!(program.bss_size >= layout.bss_offset + VARIABLE_SLOT_SIZE);
+        assert_eq!(layout.bss_offset, 0);
+        assert_eq!(layout.capacity, 2);
+        assert_eq!(layout.length_offset, 8);
+        assert_eq!(program.bss_size, 16);
 
         let base_file_offset = program.resolver.resolve_label("أحمد").unwrap() as usize;
         let expected_bss = bss_file_offset(program.code.len(), program.data.len());
@@ -1270,15 +1286,30 @@ mod tests {
     }
 
     #[test]
+    fn يخصص_ذاكرة_بحسب_حجم_القيمة_ويكبرها_للقراءة() {
+        let small = compile_program("اجعل اسم = \"علي\"").unwrap();
+        assert_eq!(small.variables["اسم"].capacity, "علي".as_bytes().len());
+        assert_eq!(small.bss_size, 16);
+
+        let long_value = "س".repeat(80);
+        let large = compile_program(&format!("اجعل نص = \"{long_value}\"")).unwrap();
+        assert_eq!(large.variables["نص"].capacity, 160);
+        assert_eq!(large.bss_size, 168);
+
+        let read = compile_program("اقرأ في الاسم\nاطبع الاسم").unwrap();
+        assert_eq!(read.variables["الاسم"].capacity, VARIABLE_READ_CAPACITY);
+        assert_eq!(read.bss_size, 72);
+        assert_eq!(VARIABLE_VALUE_CAPACITY, 64);
+    }
+
+    #[test]
     fn يولد_قراءة_وطباعة_للمتغير_من_الذاكرة() {
         let program = compile_program("اقرأ في الاسم\nاطبع الاسم").unwrap();
         let layout = program.variables.get("الاسم").unwrap();
 
         assert_eq!(layout.abjad_value, calculate_abjad("الاسم"));
-        assert!(program.bss_size >= layout.bss_offset + VARIABLE_SLOT_SIZE);
-        assert_eq!(VARIABLE_VALUE_CAPACITY, 64);
+        assert!(program.bss_size >= layout.length_offset + 8);
 
-        // LEA RIP-relative, read syscall number 0, and write syscall number 1.
         assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
         assert!(program.code.windows(4).any(|bytes| bytes == [0x48, 0xC7, 0xC0, 0x00]));
         assert!(program.code.windows(4).any(|bytes| bytes == [0x48, 0xC7, 0xC0, 0x01]));
@@ -1289,13 +1320,6 @@ mod tests {
     #[test]
     fn يرفض_تصادم_قيم_حساب_الجمل_بين_المتغيرات() {
         assert!(compile_program("اجعل أب = 1\nاجعل ج = 2").is_err());
-    }
-
-    #[test]
-    fn يرفض_قيمة_متغير_تتجاوز_السعة() {
-        let long_value = "س".repeat(VARIABLE_VALUE_CAPACITY + 1);
-        let source = format!("اجعل الاسم = \"{long_value}\"");
-        assert!(compile_program(&source).is_err());
     }
 
     #[test]
@@ -1354,6 +1378,50 @@ mod tests {
         assert!(program.code.windows(6).any(|bytes| {
             bytes == [0x0F, 0x85, 0, 0, 0, 0]
         }));
+    }
+
+    #[test]
+    fn يجمع_موقع_الدالة_ويولد_CALL_نسبي_مع_عودة_صحيحة() {
+        let source = "دالة_تحية:\nاطبع \"مرحباً من داخل الدالة!\"\nارجع\nعلامة_البداية:\nاطبع \"بداية البرنامج.\"\nنادِ دالة_تحية\nاطبع \"انتهى البرنامج.\"";
+        let program = compile_program(source).unwrap();
+
+        let function_file_offset = program.resolver.resolve_label("دالة_تحية").unwrap();
+        let call_pos = program.code.iter().position(|byte| *byte == 0xE8).unwrap();
+        let displacement = i32::from_le_bytes(
+            program.code[call_pos + 1..call_pos + 5].try_into().unwrap()
+        );
+        let call_next = 0x1000i64 + call_pos as i64 + 5;
+        assert_eq!(call_next + displacement as i64, function_file_offset as i64);
+
+        assert_eq!(program.code[call_pos], 0xE8);
+        assert!(program.code.contains(&0xC3));
+        // The exit syscall is placed before function bodies, preventing fall-through.
+        let exit_pos = program.code.windows(7).position(|window| {
+            window == [0x48, 0xC7, 0xC0, 0x3C, 0, 0, 0]
+        }).unwrap();
+        assert!(exit_pos < function_file_offset as usize - 0x1000);
+        assert!(program.code[..call_pos].starts_with(&[0x48, 0xC7, 0xC0, 0x01]));
+    }
+
+    #[test]
+    fn يحمل_عنوان_المتغير_في_المسجل_المطلوب() {
+        let program = compile_program("اجعل نص = \"بيانات\"\nاحمل نص في المسجل_الثاني").unwrap();
+        let variable_file_offset = program.resolver.resolve_label("نص").unwrap() as usize;
+        let lea_pos = program.code.windows(3).position(|window| {
+            window == [0x48, 0x8D, 0x1D]
+        }).unwrap();
+        let displacement = i32::from_le_bytes(
+            program.code[lea_pos + 3..lea_pos + 7].try_into().unwrap()
+        );
+        let next_address = 0x401000i64 + lea_pos as i64 + 7;
+        assert_eq!(next_address + displacement as i64, 0x400000i64 + variable_file_offset as i64);
+    }
+
+    #[test]
+    fn يرفض_استدعاء_دالة_غير_معرفة_ودالة_بلا_ارجع() {
+        assert!(compile_program("نادِ غير_موجودة").is_err());
+        assert!(compile_program("دالة_ناقصة:\nاطبع \"x\"").is_err());
+        assert!(compile_program("ارجع").is_err());
     }
 
     #[test]
