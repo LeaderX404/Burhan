@@ -11,6 +11,12 @@ use std::sync::atomic::{AtomicU8, AtomicU32, AtomicUsize, Ordering};
 pub const BIOS_KEYBOARD_INTERRUPT_VECTOR: u8 = 0x09;
 /// Conventional protected-mode PIC IRQ1 vector after remapping the master PIC.
 pub const PROTECTED_MODE_KEYBOARD_IRQ_VECTOR: u8 = 0x21;
+/// Bare-metal UTF-32 key buffer start and capacity.
+pub const BARE_METAL_KEY_BUFFER_ADDRESS: u32 = 0x0002_0000;
+pub const BARE_METAL_KEY_BUFFER_CAPACITY: usize = 128;
+/// Pointer cell is placed immediately after the 128 x 4-byte character buffer.
+pub const BARE_METAL_KEY_BUFFER_POINTER: u32 =
+    BARE_METAL_KEY_BUFFER_ADDRESS + (BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyMapEntry {
