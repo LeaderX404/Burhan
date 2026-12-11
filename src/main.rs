@@ -176,9 +176,9 @@ mod tests {
         assert_eq!(
             program.data,
             [
-                "مرحباً من داخل الدالة!",
                 "بداية البرنامج.",
-                "انتهى البرنامج."
+                "انتهى البرنامج.",
+                "مرحباً من داخل الدالة!"
             ].concat().as_bytes()
         );
         assert!(program.variables.contains_key("مرجع"));
