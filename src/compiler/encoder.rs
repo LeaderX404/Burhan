@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 /// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resolver {
     symbols: HashMap<String, u64>,
 }
