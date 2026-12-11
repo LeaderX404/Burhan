@@ -1983,7 +1983,7 @@ mod tests {
         let idtr_offset = code.len() - 6;
         let limit = u16::from_le_bytes(code[idtr_offset..idtr_offset + 2].try_into().unwrap());
         let idt_address = u32::from_le_bytes(code[idtr_offset + 2..idtr_offset + 6].try_into().unwrap());
-        let idt_offset = (idt_address - 0x10000) as usize;
+        let idt_offset = (idt_address - super::super::boot_sector::PAYLOAD_LOAD_ADDRESS) as usize;
 
         assert_eq!(limit, 2047);
         assert_eq!(idt_offset + 2048, idtr_offset);
@@ -1996,13 +1996,15 @@ mod tests {
         let handler = u32::from_le_bytes([
             gate[0], gate[1], gate[6], gate[7],
         ]);
-        assert!(handler >= 0x10000);
+        assert!(handler >= super::super::boot_sector::PAYLOAD_LOAD_ADDRESS);
         assert!(handler < idt_address);
 
         // The generated ISR reads PS/2 port 0x60, sends PIC EOI, and returns with IRETD.
         assert!(code.windows(2).any(|bytes| bytes == [0xE4, 0x60]));
         assert!(code.windows(2).any(|bytes| bytes == [0xE6, 0x20]));
         assert!(code.contains(&0xCF));
+        assert!(code.windows(5).any(|bytes| bytes == [0x3D, 0x08, 0x00, 0x00, 0x00]));
+        assert!(code.windows(5).any(|bytes| bytes == [0x3D, 0x0A, 0x00, 0x00, 0x00]));
     }
 
     #[test]
