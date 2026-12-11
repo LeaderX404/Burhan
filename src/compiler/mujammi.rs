@@ -1230,6 +1230,12 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     code.extend_from_slice(
         &super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes(),
     );
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [blink_counter], 0
+    code.extend_from_slice(&super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [blink_visible], 0
+    code.extend_from_slice(&super::keyboard::BARE_METAL_BLINK_VISIBLE_ADDRESS.to_le_bytes());
+    code.push(0);
     code.extend_from_slice(&[0x0F, 0x01, 0x1D]); // LIDT [idtr_address]
     code.extend_from_slice(&idtr_address.to_le_bytes());
 
@@ -1242,7 +1248,7 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
         0xB0, 0x04, 0xE6, 0x21,
         0xB0, 0x02, 0xE6, 0xA1,
         0xB0, 0x01, 0xE6, 0x21, 0xE6, 0xA1,
-        0xB0, 0xFD, 0xE6, 0x21,
+        0xB0, 0xFC, 0xE6, 0x21,
         0xB0, 0xFF, 0xE6, 0xA1,
     ]);
 
@@ -1353,6 +1359,75 @@ fn patch_rel32(
     Ok(())
 }
 
+/// PIT IRQ0 handler: toggle the framebuffer cursor underline every ~0.5 seconds.
+fn build_cursor_timer_isr() -> Vec<u8> {
+    let counter = super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS;
+    let visible = super::keyboard::BARE_METAL_BLINK_VISIBLE_ADDRESS;
+    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+    let mut code = vec![0x60]; // PUSHAD
+
+    code.extend_from_slice(&[0xFF, 0x05]); // INC dword [counter]
+    code.extend_from_slice(&counter.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [counter], 9 PIT ticks
+    code.extend_from_slice(&counter.to_le_bytes());
+    code.push(9);
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB timer_done
+    let done_branch = code.len() - 4;
+
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [counter], 0
+    code.extend_from_slice(&counter.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0x80, 0x35]); // XOR byte [visible], 1
+    code.extend_from_slice(&visible.to_le_bytes());
+    code.push(1);
+
+    code.extend_from_slice(&[0x8B, 0x05]); // MOV EAX, [cursor_y]
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&[0x69, 0xC0, 0x40, 0x01, 0x00, 0x00]); // IMUL EAX, EAX, 320
+    code.extend_from_slice(&[0x03, 0x05]); // ADD EAX, [cursor_x]
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&[0x05, 0xC0, 0x12, 0x0A, 0x00]); // ADD EAX, A12C0h (framebuffer + 15 rows)
+    code.extend_from_slice(&[0x89, 0xC7]); // MOV EDI, EAX
+    code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [visible], 0
+    code.extend_from_slice(&visible.to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x74, 0x02, 0xB0, 0x0F, 0xEB, 0x02, 0xB0, 0x00]);
+    code.extend_from_slice(&[0xB9, 0x08, 0x00, 0x00, 0x00, 0xF3, 0xAA]); // Paint 8 underline pixels.
+
+    let done_label = code.len();
+    code.extend_from_slice(&[0xB0, 0x20, 0xE6, 0x20, 0x61, 0xCF]); // PIC EOI; POPAD; IRETD
+    let displacement = i32::try_from(done_label as i64 - (done_branch + 4) as i64)
+        .expect("PIT timer branch fits rel32");
+    code[done_branch..done_branch + 4].copy_from_slice(&displacement.to_le_bytes());
+    code
+}
+
+/// Hide and erase the old underline while preserving EAX (the dequeued character).
+fn build_cursor_erase_code() -> Vec<u8> {
+    let counter = super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS;
+    let visible = super::keyboard::BARE_METAL_BLINK_VISIBLE_ADDRESS;
+    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+    let mut code = vec![0x50]; // PUSH EAX
+    code.extend_from_slice(&[0xC7, 0x05]); // Reset blink counter
+    code.extend_from_slice(&counter.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    code.extend_from_slice(&[0xC6, 0x05]); // Hide cursor
+    code.extend_from_slice(&visible.to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x8B, 0x05]); // MOV EAX, [cursor_y]
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&[0x69, 0xC0, 0x40, 0x01, 0x00, 0x00]); // IMUL EAX, EAX, 320
+    code.extend_from_slice(&[0x03, 0x05]); // ADD EAX, [cursor_x]
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&[0x05, 0xC0, 0x12, 0x0A, 0x00]); // Cursor underline address.
+    code.extend_from_slice(&[0x89, 0xC7, 0x31, 0xC0]); // EDI = address; AL = black.
+    code.extend_from_slice(&[0xB9, 0x08, 0x00, 0x00, 0x00, 0xF3, 0xAA]); // Erase 8 pixels.
+    code.push(0x58); // POP EAX
+    code
+}
+
 /// Renderer ABI: ESI = 16 bitmap rows, EBX = x, EDX = y.
 /// Each set bit writes palette index 0x0F to A0000 + y*320 + x.
 fn build_glyph_draw_routine() -> Vec<u8> {
@@ -1437,6 +1512,7 @@ fn build_keyboard_consumer(
     code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV [read_pointer], ESI
     code.push(0xFB); // STI: slot is released before any rendering work.
     patch_rel32(&mut code, no_wrap_branch, consumer_offset, read_pointer_ready)?;
+    code.extend_from_slice(&build_cursor_erase_code());
 
     // Control characters have dedicated edit/submit paths, not glyph lookups.
     code.extend_from_slice(&[0x3D, 0x08, 0x00, 0x00, 0x00]); // CMP EAX, Backspace
@@ -1608,6 +1684,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
     let (statements, _, _) = parse_program(source)?;
     let keyboard_isr = build_keyboard_isr();
+    let timer_isr = build_cursor_timer_isr();
     let draw_routine = build_glyph_draw_routine();
 
     // Capture every static text operation and shape it before code generation.
@@ -1654,8 +1731,11 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     let keyboard_isr_offset = statement_code_size;
-    let draw_routine_offset = keyboard_isr_offset
+    let timer_isr_offset = keyboard_isr_offset
         .checked_add(keyboard_isr.len())
+        .ok_or_else(|| "موضع معالج المؤقّت تجاوز المجال.".to_owned())?;
+    let draw_routine_offset = timer_isr_offset
+        .checked_add(timer_isr.len())
         .ok_or_else(|| "موضع روتين الرسم تجاوز المجال.".to_owned())?;
     let consumer_offset = draw_routine_offset
         .checked_add(draw_routine.len())
@@ -1863,7 +1943,13 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(u32::try_from(keyboard_isr_offset)
             .map_err(|_| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?;
+    let timer_isr_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(timer_isr_offset)
+            .map_err(|_| "عنوان معالج المؤقّت تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان معالج المؤقّت تجاوز المجال.".to_owned())?;
     code.extend_from_slice(&keyboard_isr);
+    debug_assert_eq!(code.len(), timer_isr_offset);
+    code.extend_from_slice(&timer_isr);
     debug_assert_eq!(code.len(), draw_routine_offset);
     code.extend_from_slice(&draw_routine);
     debug_assert_eq!(code.len(), consumer_offset);
@@ -1872,16 +1958,18 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
     code.extend_from_slice(&inline_data);
 
-    // One present 32-bit interrupt gate: vector 0x21 -> protected-mode IRQ1 stub.
+    // Present 32-bit gates: PIT IRQ0 -> vector 0x20; keyboard IRQ1 -> 0x21.
     let mut idt = vec![0u8; IDT_SIZE];
-    let gate_offset = 0x21usize * 8;
-    idt[gate_offset..gate_offset + 2]
-        .copy_from_slice(&(keyboard_isr_address as u16).to_le_bytes());
-    idt[gate_offset + 2..gate_offset + 4].copy_from_slice(&0x0008u16.to_le_bytes());
-    idt[gate_offset + 4] = 0;
-    idt[gate_offset + 5] = 0x8E;
-    idt[gate_offset + 6..gate_offset + 8]
-        .copy_from_slice(&((keyboard_isr_address >> 16) as u16).to_le_bytes());
+    for (vector, handler) in [(0x20usize, timer_isr_address), (0x21usize, keyboard_isr_address)] {
+        let gate_offset = vector * 8;
+        idt[gate_offset..gate_offset + 2]
+            .copy_from_slice(&(handler as u16).to_le_bytes());
+        idt[gate_offset + 2..gate_offset + 4].copy_from_slice(&0x0008u16.to_le_bytes());
+        idt[gate_offset + 4] = 0;
+        idt[gate_offset + 5] = 0x8E;
+        idt[gate_offset + 6..gate_offset + 8]
+            .copy_from_slice(&((handler >> 16) as u16).to_le_bytes());
+    }
     code.extend_from_slice(&idt);
 
     code.extend_from_slice(&IDT_LIMIT.to_le_bytes());
@@ -1992,6 +2080,11 @@ mod tests {
         let gate = &code[gate_offset..gate_offset + 8];
         assert_eq!(&gate[2..4], &0x0008u16.to_le_bytes());
         assert_eq!(gate[5], 0x8E);
+
+        let timer_gate = &code[idt_offset + 0x20 * 8..idt_offset + 0x20 * 8 + 8];
+        assert_eq!(&timer_gate[2..4], &0x0008u16.to_le_bytes());
+        assert_eq!(timer_gate[5], 0x8E);
+        assert_ne!(&timer_gate[..2], &[0, 0]);
 
         let handler = u32::from_le_bytes([
             gate[0], gate[1], gate[6], gate[7],
