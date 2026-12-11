@@ -23,6 +23,8 @@ pub enum ASTNode {
     /// المفعول به.
     MafoolNode {
         root: String,
+        /// النص الأصلي للمفعول كما كتبه المستخدم.
+        value: String,
     },
 
     /// قيمة عددية صحيحة.
@@ -64,6 +66,7 @@ impl Parser {
             "خطأ نحوي: فعل الأمر يجب أن يتبعه مفعول به معرّف بـ(ال).",
         )?;
 
+        let object_value = object_token.value.clone();
         let object_root = object_token.root.ok_or_else(|| {
             "خطأ نحوي: تعذر استخراج جذر المفعول به.".to_owned()
         })?;
@@ -80,7 +83,10 @@ impl Parser {
             "خطأ نحوي: توجد رموز زائدة بعد اكتمال الجملة.",
         )?;
 
-        let object_node = ASTNode::MafoolNode { root: object_root };
+        let object_node = ASTNode::MafoolNode {
+            root: object_root,
+            value: object_value,
+        };
         let command_node = ASTNode::AmrNode {
             root: command_root,
             target: Box::new(object_node),
@@ -149,6 +155,7 @@ mod tests {
                 root: "طبع".to_owned(),
                 target: Box::new(ASTNode::MafoolNode {
                     root: "حيي".to_owned(),
+                    value: "التحية".to_owned(),
                 }),
             }),
             number: Box::new(ASTNode::RaqmNode { value: 10 }),
