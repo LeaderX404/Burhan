@@ -512,7 +512,6 @@ impl BurhanEmulator {
                         self.write_reg8(reg_index, value);
                     }
                 }
-                0x69 => unreachable!(),
                 0xC1 | 0xD1 => {
                     let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
                     let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
@@ -529,13 +528,6 @@ impl BurhanEmulator {
                     };
                     self.set_logic_flags(result);
                     if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
-                }
-                0x47 | 0x46 => {
-                    let index = if opcode == 0x47 { 7 } else { 6 };
-                    let result = self.reg(index).wrapping_add(1);
-                    self.set_reg(index, result);
-                    self.zero_flag = result == 0;
-                    self.sign_flag = result & 0x8000_0000 != 0;
                 }
                 0xE2 => {
                     let Some(displacement) = self.fetch8() else { self.fail(self.eip() as usize); return; };
@@ -581,10 +573,9 @@ impl BurhanEmulator {
                 0xE4 | 0xEC => {
                     let port = if opcode == 0xE4 {
                         match self.fetch8() { Some(p) => p as u16, None => { self.fail(self.eip() as usize); return; } }
-                    } else { self.reg(3) as u16 };
+                    } else { self.reg(2) as u16 };
                     self.write_reg8(0, if port == 0x60 { 0 } else { 0 });
                 }
-                0xF3 if false => unreachable!(),
                 0xAB | 0xAA => {
                     let count = if repeat { self.reg(1) as usize } else { 1 };
                     let width = if opcode == 0xAB { 4u32 } else { 1u32 };
