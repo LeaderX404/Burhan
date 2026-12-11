@@ -25,11 +25,16 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Install QEMU for ATA image verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils
+
       - name: Verify compiler
         run: cargo check --all-targets
 
       - name: Run unit tests
         run: cargo test --all-targets
 
-      - name: Run Burhan logic engine
-        run: cargo run --quiet
+      - name: Build and verify the ATA disk image
+        run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
