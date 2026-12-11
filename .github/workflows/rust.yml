@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    name: Build, test, and run Burhan
+    name: Build, test, and run Burhan Logic Engine
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -31,5 +31,5 @@ jobs:
       - name: Run unit tests
         run: cargo test --all-targets
 
-      - name: Run Burhan virtual machine
+      - name: Run Burhan logic engine
         run: cargo run --quiet
