@@ -38,7 +38,7 @@ fn main() {
         Some("build") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                COUNTDOWN_PROGRAM.to_owned()
+                INTERACTIVE_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
@@ -62,7 +62,7 @@ fn run_arabic_assembler(arabic_code: &str) {
     }
 }
 
-/// بناء ELF64 يحوي .text و.بيانات، دون استدعاء مجمّع أو رابط خارجي.
+/// بناء ELF64 يحوي .text و.بيانات و.bss، دون رابط خارجي.
 fn build_executable(arabic_code: &str) {
     println!("برهان — بناء برنامج ELF64 عربي");
     println!("\nالكود العربي:\n{arabic_code}");
@@ -161,7 +161,7 @@ fn run_logic_engine() {
 
 #[cfg(test)]
 mod tests {
-    use super::COUNTDOWN_PROGRAM;
+    use super::{COUNTDOWN_PROGRAM, INTERACTIVE_PROGRAM};
     use crate::compiler::mujammi::compile_program;
 
     #[test]
