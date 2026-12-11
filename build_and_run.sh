@@ -117,11 +117,12 @@ if [ "${BURHAN_BUILD_ONLY:-0}" = "1" ]; then
 fi
 
 if [ "${BURHAN_QEMU_HEADLESS:-0}" = "1" ]; then
+    VNC_BIND="${BURHAN_QEMU_VNC_HOST:-127.0.0.1}"
     log "Starting QEMU without a local window; connect a VNC client to localhost:5901."
     exec qemu-system-i386 \
         -drive format=raw,file=burhan.img,if=ide,index=0 \
         -boot c -m 64M -no-reboot -no-shutdown \
-        -display none -vnc 0.0.0.0:1
+        -display none -vnc "${VNC_BIND}:1"
 fi
 
 log "Starting the Burhan IDE image in QEMU..."
