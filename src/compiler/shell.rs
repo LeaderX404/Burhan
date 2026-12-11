@@ -312,7 +312,7 @@ mod tests {
 
     #[test]
     fn exposes_the_arabic_prompt_and_bounded_input_capacity() {
-        let shell = Shell::new();
+        let mut shell = Shell::new();
         assert_eq!(shell.prompt(), PROMPT);
         assert!(shell.feed('م').is_some());
     }
