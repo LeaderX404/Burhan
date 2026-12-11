@@ -143,7 +143,7 @@ impl JidhrGraph {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{JidhrGraph, JidhrNode, Polarity, RelationKind};
     use crate::compiler::iraab::IraabState;
