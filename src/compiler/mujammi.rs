@@ -812,7 +812,7 @@ fn statement_size(
         Statement::PrintLiteral { .. } => Ok(30),
         Statement::AssignVariable { bytes, .. } => assignment_code_size(bytes),
         Statement::ReadVariable { name } => {
-            let layout = variables.get(name)
+            variables.get(name)
                 .ok_or_else(|| format!("المتغير «{name}» غير مسجل."))?;
             Ok(46)
         }
@@ -1417,6 +1417,19 @@ mod tests {
         );
         let next_address = 0x401000i64 + lea_pos as i64 + 7;
         assert_eq!(next_address + displacement as i64, 0x400000i64 + variable_file_offset as i64);
+    }
+
+    #[test]
+    fn يقبل_صيغة_تعريف_الدالة_المسماة_صراحة() {
+        let program = compile_program("دالة تحية:\nارجع\nنادِ تحية").unwrap();
+        assert!(program.resolver.resolve_label("تحية").is_some());
+        assert!(program.code.iter().any(|byte| *byte == 0xE8));
+    }
+
+    #[test]
+    fn يقبل_تحميل_عنوان_المتغير_إلى_RAX_بالصيغة_المختصرة() {
+        let program = compile_program("اجعل قيمة = \"س\"\nاحمل [قيمة]").unwrap();
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
     }
 
     #[test]
