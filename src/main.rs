@@ -1,11 +1,11 @@
-//! نقطة تشغيل محرك برهان المنطقي والمُجمّع العربي.
+//! نقطة تشغيل محرك برهان والمُجمّع العربي وبناء البايتات الخام.
 
 mod compiler;
 
 use compiler::athar::ProofStatus;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
-use compiler::mujammi::translate_to_asm;
+use compiler::mujammi::{translate_to_asm, translate_to_bytes};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
 fn main() {
@@ -22,6 +22,16 @@ fn main() {
 
             run_arabic_assembler(&arabic_code);
         }
+        Some("build") => {
+            let supplied_code: Vec<String> = args.collect();
+            let arabic_code = if supplied_code.is_empty() {
+                "احمل 5 في المسجل_الأول".to_owned()
+            } else {
+                supplied_code.join(" ")
+            };
+
+            build_binary(&arabic_code);
+        }
         _ => run_logic_engine(),
     }
 }
@@ -37,6 +47,35 @@ fn run_arabic_assembler(arabic_code: &str) {
     if assembly.starts_with("; خطأ في المُجمّع العربي:") {
         std::process::exit(2);
     }
+}
+
+/// يبني ملفاً يحتوي على تعليمات x86_64 خام؛ لا ينفذ الملف الناتج.
+fn build_binary(arabic_code: &str) {
+    println!("برهان — بناء البايتات الخام من الأوامر العربية");
+    println!("الكود العربي: {arabic_code}");
+
+    let bytes = match translate_to_bytes(arabic_code) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            eprintln!("فشل البناء: {error}");
+            std::process::exit(2);
+        }
+    };
+
+    if let Err(error) = std::fs::write("program.bin", &bytes) {
+        eprintln!("تعذر كتابة program.bin: {error}");
+        std::process::exit(1);
+    }
+
+    let hex_bytes = bytes
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    println!("البايتات: {hex_bytes}");
+    println!("الحجم: {} بايت", bytes.len());
+    println!("تم إنشاء ملف program.bin يحتوي على البايتات الخام للكود العربي");
 }
 
 fn run_logic_engine() {
