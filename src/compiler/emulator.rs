@@ -8,6 +8,10 @@ pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
 pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
+pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
+pub const ATA_SECTOR_SIZE: usize = 512;
+
+use super::bfs::{BfsError, SectorDevice};
 
 // x86 register encoding order is EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI.
 // Public register storage keeps the requested order and translates at the boundary.
@@ -28,6 +32,68 @@ enum Operand {
     Memory(u32),
 }
 
+/// A raw 10 MiB, 20,480-sector disk shared by the ATA PIO model and BFS tests.
+#[derive(Debug, Clone)]
+pub struct VirtualDisk {
+    bytes: Vec<u8>,
+}
+
+impl VirtualDisk {
+    pub fn new() -> Self {
+        Self { bytes: vec![0; VIRTUAL_DISK_SIZE] }
+    }
+
+    pub fn len(&self) -> usize { self.bytes.len() }
+
+    pub fn is_empty(&self) -> bool { self.bytes.is_empty() }
+
+    pub fn as_bytes(&self) -> &[u8] { &self.bytes }
+
+    pub fn read_sector(&self, lba: u32) -> Option<[u8; ATA_SECTOR_SIZE]> {
+        let start = (lba as usize).checked_mul(ATA_SECTOR_SIZE)?;
+        let bytes = self.bytes.get(start..start.checked_add(ATA_SECTOR_SIZE)?)?;
+        let mut sector = [0u8; ATA_SECTOR_SIZE];
+        sector.copy_from_slice(bytes);
+        Some(sector)
+    }
+
+    pub fn write_sector(&mut self, lba: u32, sector: &[u8; ATA_SECTOR_SIZE]) -> bool {
+        let Some(start) = (lba as usize).checked_mul(ATA_SECTOR_SIZE) else { return false; };
+        let Some(target) = self.bytes.get_mut(start..start.saturating_add(ATA_SECTOR_SIZE)) else {
+            return false;
+        };
+        target.copy_from_slice(sector);
+        true
+    }
+}
+
+impl Default for VirtualDisk {
+    fn default() -> Self { Self::new() }
+}
+
+impl SectorDevice for VirtualDisk {
+    fn sector_count(&self) -> u32 {
+        (self.bytes.len() / ATA_SECTOR_SIZE).min(u32::MAX as usize) as u32
+    }
+
+    fn read_sector(&mut self, lba: u32) -> Result<[u8; ATA_SECTOR_SIZE], BfsError> {
+        VirtualDisk::read_sector(self, lba)
+            .ok_or_else(|| BfsError::Device(format!("LBA {lba} خارج قرص RAM.")))
+    }
+
+    fn write_sector(&mut self, lba: u32, sector: &[u8; ATA_SECTOR_SIZE]) -> Result<(), BfsError> {
+        if VirtualDisk::write_sector(self, lba, sector) { Ok(()) }
+        else { Err(BfsError::Device(format!("LBA {lba} خارج قرص RAM."))) }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AtaTransfer {
+    Idle,
+    Read,
+    Write,
+}
+
 #[derive(Debug, Clone)]
 pub struct BurhanEmulator {
     pub ram: Vec<u8>,
@@ -38,6 +104,7 @@ pub struct BurhanEmulator {
     pub sign_flag: bool,
     pub overflow_flag: bool,
     pub vga: Vec<u8>,
+    pub virtual_disk: VirtualDisk,
     pub steps: usize,
     pub stop_reason: Option<StopReason>,
     direction_down: bool,
@@ -46,6 +113,16 @@ pub struct BurhanEmulator {
     idtr_base: u32,
     idtr_limit: u16,
     interrupt_enabled: bool,
+    ata_status: u8,
+    ata_error: u8,
+    ata_sector_count: u8,
+    ata_lba_low: u8,
+    ata_lba_mid: u8,
+    ata_lba_high: u8,
+    ata_drive_head: u8,
+    ata_buffer: [u8; ATA_SECTOR_SIZE],
+    ata_cursor: usize,
+    ata_transfer: AtaTransfer,
 }
 
 impl Default for BurhanEmulator {
@@ -58,6 +135,7 @@ impl Default for BurhanEmulator {
             sign_flag: false,
             overflow_flag: false,
             vga: vec![0; VGA_SIZE],
+            virtual_disk: VirtualDisk::new(),
             steps: 0,
             stop_reason: None,
             direction_down: false,
@@ -66,6 +144,16 @@ impl Default for BurhanEmulator {
             idtr_base: 0,
             idtr_limit: 0,
             interrupt_enabled: false,
+            ata_status: 0x40, // DRDY
+            ata_error: 0,
+            ata_sector_count: 1,
+            ata_lba_low: 0,
+            ata_lba_mid: 0,
+            ata_lba_high: 0,
+            ata_drive_head: 0xE0,
+            ata_buffer: [0; ATA_SECTOR_SIZE],
+            ata_cursor: 0,
+            ata_transfer: AtaTransfer::Idle,
         }
     }
 }
@@ -89,7 +177,25 @@ impl BurhanEmulator {
         scan_codes: &[u8],
         step_limit: usize,
     ) -> Self {
+        Self::run_kernel_with_disk_and_limit(payload, scan_codes, VirtualDisk::new(), step_limit)
+    }
+
+    pub fn run_kernel_with_scan_codes_and_disk(
+        payload: &[u8],
+        scan_codes: &[u8],
+        disk: VirtualDisk,
+    ) -> Self {
+        Self::run_kernel_with_disk_and_limit(payload, scan_codes, disk, DEFAULT_STEP_LIMIT)
+    }
+
+    pub fn run_kernel_with_disk_and_limit(
+        payload: &[u8],
+        scan_codes: &[u8],
+        disk: VirtualDisk,
+        step_limit: usize,
+    ) -> Self {
         let mut emu = Self::default();
+        emu.virtual_disk = disk;
         emu.pending_scan_codes = scan_codes.to_vec();
         let Some(end) = PAYLOAD_BASE.checked_add(payload.len()) else {
             emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
@@ -159,6 +265,17 @@ impl BurhanEmulator {
         let start = address as usize;
         let bytes = self.ram.get(start..start.checked_add(4)?)?;
         Some(u32::from_le_bytes(bytes.try_into().ok()?))
+    }
+
+    fn read_u16(&self, address: u32) -> Option<u16> {
+        let start = address as usize;
+        let bytes = self.ram.get(start..start.checked_add(2)?)?;
+        Some(u16::from_le_bytes(bytes.try_into().ok()?))
+    }
+
+    fn write_u16(&mut self, address: u32, value: u16) -> bool {
+        let bytes = value.to_le_bytes();
+        self.write_u8(address, bytes[0]) && self.write_u8(address.wrapping_add(1), bytes[1])
     }
 
     fn write_u8(&mut self, address: u32, value: u8) -> bool {
@@ -330,6 +447,115 @@ impl BurhanEmulator {
 
     fn fail(&mut self, address: usize) {
         self.stop_reason = Some(StopReason::MemoryFault(address));
+    }
+
+    fn ata_lba(&self) -> u32 {
+        ((self.ata_drive_head as u32 & 0x0F) << 24)
+            | ((self.ata_lba_high as u32) << 16)
+            | ((self.ata_lba_mid as u32) << 8)
+            | self.ata_lba_low as u32
+    }
+
+    fn ata_read_port(&self, port: u16) -> u8 {
+        match port {
+            0x1F1 => self.ata_error,
+            0x1F2 => self.ata_sector_count,
+            0x1F3 => self.ata_lba_low,
+            0x1F4 => self.ata_lba_mid,
+            0x1F5 => self.ata_lba_high,
+            0x1F6 => self.ata_drive_head,
+            0x1F7 | 0x3F6 => self.ata_status,
+            _ => 0,
+        }
+    }
+
+    fn ata_write_port(&mut self, port: u16, value: u8) {
+        match port {
+            0x1F2 => self.ata_sector_count = value,
+            0x1F3 => self.ata_lba_low = value,
+            0x1F4 => self.ata_lba_mid = value,
+            0x1F5 => self.ata_lba_high = value,
+            0x1F6 => self.ata_drive_head = value,
+            0x1F7 => self.ata_command(value),
+            _ => {}
+        }
+    }
+
+    fn ata_command(&mut self, command: u8) {
+        self.ata_error = 0;
+        self.ata_cursor = 0;
+        let lba = self.ata_lba();
+        match command {
+            0x20 if self.ata_sector_count == 1 => {
+                if let Some(sector) = self.virtual_disk.read_sector(lba) {
+                    self.ata_buffer = sector;
+                    self.ata_transfer = AtaTransfer::Read;
+                    self.ata_status = 0x48; // DRDY | DRQ
+                } else {
+                    self.ata_transfer = AtaTransfer::Idle;
+                    self.ata_error = 0x04;
+                    self.ata_status = 0x41; // DRDY | ERR
+                }
+            }
+            0x30 if self.ata_sector_count == 1 => {
+                if lba < self.virtual_disk.sector_count() {
+                    self.ata_buffer.fill(0);
+                    self.ata_transfer = AtaTransfer::Write;
+                    self.ata_status = 0x48;
+                } else {
+                    self.ata_transfer = AtaTransfer::Idle;
+                    self.ata_error = 0x04;
+                    self.ata_status = 0x41;
+                }
+            }
+            0xE7 => {
+                self.ata_transfer = AtaTransfer::Idle;
+                self.ata_status = 0x40; // FLUSH CACHE completes synchronously.
+            }
+            _ => {
+                self.ata_transfer = AtaTransfer::Idle;
+                self.ata_error = 0x04;
+                self.ata_status = 0x41;
+            }
+        }
+    }
+
+    fn ata_read_word(&mut self) -> u16 {
+        if self.ata_transfer != AtaTransfer::Read || self.ata_cursor + 2 > ATA_SECTOR_SIZE {
+            return 0xFFFF;
+        }
+        let value = u16::from_le_bytes([
+            self.ata_buffer[self.ata_cursor],
+            self.ata_buffer[self.ata_cursor + 1],
+        ]);
+        self.ata_cursor += 2;
+        if self.ata_cursor == ATA_SECTOR_SIZE {
+            self.ata_transfer = AtaTransfer::Idle;
+            self.ata_status = 0x40;
+        }
+        value
+    }
+
+    fn ata_write_word(&mut self, value: u16) {
+        if self.ata_transfer != AtaTransfer::Write || self.ata_cursor + 2 > ATA_SECTOR_SIZE {
+            self.ata_error = 0x04;
+            self.ata_status = 0x41;
+            return;
+        }
+        self.ata_buffer[self.ata_cursor..self.ata_cursor + 2]
+            .copy_from_slice(&value.to_le_bytes());
+        self.ata_cursor += 2;
+        if self.ata_cursor == ATA_SECTOR_SIZE {
+            let lba = self.ata_lba();
+            if self.virtual_disk.write_sector(lba, &self.ata_buffer) {
+                self.ata_transfer = AtaTransfer::Idle;
+                self.ata_status = 0x40;
+            } else {
+                self.ata_transfer = AtaTransfer::Idle;
+                self.ata_error = 0x04;
+                self.ata_status = 0x41;
+            }
+        }
     }
 
     fn eflags_word(&self) -> u32 {
@@ -664,9 +890,41 @@ impl BurhanEmulator {
                         self.next_scan_code += 1;
                         value
                     } else {
-                        0
+                        self.ata_read_port(port)
                     };
                     self.write_reg8(0, value);
+                }
+                0xEE => {
+                    let port = self.reg(2) as u16;
+                    self.ata_write_port(port, self.read_reg8(0));
+                }
+                0xEF => {
+                    let port = self.reg(2) as u16;
+                    if port == 0x1F0 {
+                        self.ata_write_word(self.reg(0) as u16);
+                    }
+                }
+                0x6D | 0x6F => {
+                    let port = self.reg(2) as u16;
+                    if port != 0x1F0 {
+                        self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode));
+                        return;
+                    }
+                    let count = if repeat { self.reg(1) as usize } else { 1 };
+                    let mut address = if opcode == 0x6D { self.reg(7) } else { self.reg(6) };
+                    for _ in 0..count {
+                        if opcode == 0x6D {
+                            let word = self.ata_read_word();
+                            if !self.write_u16(address, word) { self.fail(address as usize); return; }
+                        } else {
+                            let Some(word) = self.read_u16(address) else { self.fail(address as usize); return; };
+                            self.ata_write_word(word);
+                        }
+                        address = if self.direction_down { address.wrapping_sub(2) } else { address.wrapping_add(2) };
+                    }
+                    if opcode == 0x6D { self.set_reg(7, address); }
+                    else { self.set_reg(6, address); }
+                    if repeat { self.set_reg(1, 0); }
                 }
                 0xAB | 0xAA => {
                     let count = if repeat { self.reg(1) as usize } else { 1 };
@@ -754,6 +1012,24 @@ impl BurhanEmulator {
                     let result = self.reg(0) | value;
                     self.set_reg(0, result);
                     self.set_logic_flags(result);
+                }
+                0xA7 => {
+                    let mut source = self.reg(6);
+                    let mut destination = self.reg(7);
+                    let mut count = if repeat { self.reg(1) as usize } else { 1 };
+                    while count > 0 {
+                        let Some(left) = self.read_u32(source) else { self.fail(source as usize); return; };
+                        let Some(right) = self.read_u32(destination) else { self.fail(destination as usize); return; };
+                        let _ = self.sub32(left, right);
+                        let delta = if self.direction_down { u32::MAX - 3 } else { 4 };
+                        source = source.wrapping_add(delta);
+                        destination = destination.wrapping_add(delta);
+                        count -= 1;
+                        if repeat && !self.zero_flag { break; }
+                    }
+                    self.set_reg(6, source);
+                    self.set_reg(7, destination);
+                    if repeat { self.set_reg(1, count as u32); }
                 }
                 0xA5 | 0xA4 => {
                     let count = if repeat { self.reg(1) as usize } else { 1 };
