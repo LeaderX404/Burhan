@@ -1,23 +1,12 @@
 #!/usr/bin/env sh
 #
-# Local usage (Linux/macOS/WSL, with Rust installed):
-#   sh run_tests.sh
-# Or:
-#   chmod +x run_tests.sh && ./run_tests.sh
+# Build and verify the BIOS floppy image.
 #
-# Android usage (Termux):
-#   pkg update
-#   pkg install rust
-#   cd /path/to/Burhan
+# Local usage:
 #   sh run_tests.sh
 #
-# Docker fallback when Cargo is unavailable:
-#   sh run_tests.sh
-# The Docker path mounts the project folder so program.elf remains in this folder.
-#
-# On Linux x86_64, the generated function-call ELF is executed and verified.
-# On other host architectures, only the build/tests are run.
-# This script does not use GitHub Actions.
+# On Linux x86_64 with QEMU installed, launch the generated image manually:
+#   qemu-system-i386 -drive format=raw,file=burhan.img,if=floppy
 
 set -eu
 
@@ -26,40 +15,47 @@ cd "$SCRIPT_DIR"
 
 run_cargo_checks() {
     cargo test --all-targets
-    cargo run
-    cargo run -- asm
-    cargo run -- build
+    cargo run --quiet
+    cargo run --quiet -- asm
+    cargo run --quiet -- build
 }
 
 if command -v cargo >/dev/null 2>&1; then
-    echo "Rust toolchain found. Running local tests and demos..."
+    echo "Rust toolchain found. Running tests and building the BIOS image..."
     run_cargo_checks
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
     docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo test --all-targets
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run -- asm
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run -- build
+    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run --quiet -- build
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
     echo "Install Rust, then run: sh run_tests.sh" >&2
-    echo "On Android Termux: pkg install rust" >&2
     exit 127
 fi
 
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
-    echo "Executing generated ELF on Linux x86_64..."
-    actual_output="$(./program.elf)"
-    expected_output="بداية البرنامج.مرحباً من داخل الدالة!انتهى البرنامج."
+if [ ! -f burhan.img ]; then
+    echo "burhan.img was not created." >&2
+    exit 1
+fi
 
-    if [ "$actual_output" != "$expected_output" ]; then
-        echo "Unexpected function-call output." >&2
-        printf 'Expected: %s\nActual:   %s\n' "$expected_output" "$actual_output" >&2
-        exit 1
-    fi
+image_size="$(wc -c < burhan.img | tr -d ' ')"
+if [ "$image_size" != "1474560" ]; then
+    echo "Unexpected floppy image size: $image_size" >&2
+    exit 1
+fi
 
-    echo "Function execution passed: CALL reached the body and RET resumed the caller."
+signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \n')"
+if [ "$signature" != "55aa" ]; then
+    echo "Invalid BIOS boot signature: $signature" >&2
+    exit 1
+fi
+
+echo "BIOS image checks passed: 1.44 MiB and boot signature 55 AA."
+
+if command -v qemu-system-i386 >/dev/null 2>&1; then
+    echo "QEMU is installed. Launch with:"
+    echo "qemu-system-i386 -drive format=raw,file=burhan.img,if=floppy"
 else
-    echo "Skipping native ELF execution: this host is not Linux x86_64."
+    echo "QEMU is not installed; emulator execution was not attempted."
 fi
