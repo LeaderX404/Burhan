@@ -34,7 +34,7 @@ pub fn generate_ir(ast: ASTNode) -> Vec<IRInstruction> {
         IRInstruction::LoadRoot(command_root),
 
         // تأجيل بناء المفعول إلى لحظة التنفيذ باستخدام الجذر والوزن.
-        IRInstruction::DeriveWord(object_root, Pattern::AlTaf3ila),
+        IRInstruction::DeriveWord(object_root, Pattern::new("AlTaf3ila")),
 
         IRInstruction::Print,
         IRInstruction::LoadInt(number_value),
@@ -95,7 +95,7 @@ mod tests {
                 IRInstruction::LoadRoot(vec!['ط', 'ب', 'ع']),
                 IRInstruction::DeriveWord(
                     vec!['ح', 'ي', 'ي'],
-                    Pattern::AlTaf3ila
+                    Pattern::new("AlTaf3ila")
                 ),
                 IRInstruction::Print,
                 IRInstruction::LoadInt(10),
