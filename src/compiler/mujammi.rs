@@ -1506,7 +1506,7 @@ fn render_assembly(source: &str) -> Result<String, String> {
             }
             Statement::Return => lines.push("RET".to_owned()),
             Statement::Exit => {
-                lines.push("CLI".to_owned());
+                lines.push("STI".to_owned());
                 lines.push("HLT".to_owned());
                 lines.push("JMP $".to_owned());
             }
