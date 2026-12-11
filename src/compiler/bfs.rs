@@ -329,15 +329,15 @@ impl<D: SectorDevice> BurhanFileSystem<D> {
         let lba = self.physical_lba(name)?;
         let previous = self.device.read_sector(lba)?;
         if previous.iter().any(|byte| *byte != 0) {
-            if let Some((existing_name, _)) = decode_record(&previous)? {
-                if existing_name != name {
-                    return Err(BfsError::NameCollision {
-                        lba,
-                        existing_name,
-                    });
-                }
-            } else {
-                return Err(BfsError::SectorOccupied { lba });
+            let (existing_name, _) = match decode_record(&previous) {
+                Ok(Some(record)) => record,
+                Ok(None) | Err(_) => return Err(BfsError::SectorOccupied { lba }),
+            };
+            if existing_name != name {
+                return Err(BfsError::NameCollision {
+                    lba,
+                    existing_name,
+                });
             }
         }
 
