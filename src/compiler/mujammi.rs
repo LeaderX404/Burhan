@@ -1559,6 +1559,29 @@ mod tests {
     }
 
     #[test]
+    fn installs_a_protected_mode_keyboard_gate_at_vector_21() {
+        let code = super::compile_baremetal_program("اطبع \"A\"").unwrap();
+        let idtr_offset = code.len() - 6;
+        let limit = u16::from_le_bytes(code[idtr_offset..idtr_offset + 2].try_into().unwrap());
+        let idt_address = u32::from_le_bytes(code[idtr_offset + 2..idtr_offset + 6].try_into().unwrap());
+        let idt_offset = (idt_address - 0x10000) as usize;
+
+        assert_eq!(limit, 2047);
+        assert_eq!(idt_offset + 2048, idtr_offset);
+
+        let gate_offset = idt_offset + 0x21 * 8;
+        let gate = &code[gate_offset..gate_offset + 8];
+        assert_eq!(&gate[2..4], &0x0008u16.to_le_bytes());
+        assert_eq!(gate[5], 0x8E);
+
+        let handler = u32::from_le_bytes([
+            gate[0], gate[1], gate[6], gate[7],
+        ]);
+        assert!(handler >= 0x10000);
+        assert!(handler < idt_address);
+    }
+
+    #[test]
     fn يجمع_استدعاء_الدالة_والعودة_في_هدف_32_بت() {
         let source = "دالة_تحية:\nاطبع \"FUNCTION\"\nارجع\nاطبع \"START\"\nنادِ دالة_تحية\nاطبع \"END\"";
         let code = super::compile_baremetal_program(source).unwrap();
