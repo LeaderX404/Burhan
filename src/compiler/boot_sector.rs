@@ -109,7 +109,7 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xA8, 0x08,             // TEST AL, DRQ
         0x74, 0x00,             // JZ data_wait
     ]);
-    patch_rel8(&mut boot, boot.len() - 1, data_wait)?;
+    patch_rel8(&mut boot, boot.len() - 1, data_wait);
     boot.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
         0xBF, 0x00, 0x80,       // MOV DI, 8000h
@@ -251,7 +251,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xA8, 0x08,             // TEST DRQ
         0x74, 0x00,             // JZ drq_wait
     ]);
-    patch_rel8(&mut code, code.len() - 1, drq_wait)?;
+    patch_rel8(&mut code, code.len() - 1, drq_wait);
     code.extend_from_slice(&[
         0xA8, 0x21,             // TEST ERR | DF
         0x75, 0x00,             // JNZ disk_error
@@ -267,7 +267,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0x4D,                   // DEC EBP (sectors left)
         0x75, 0x00,             // JNZ sector_loop
     ]);
-    patch_rel8(&mut code, code.len() - 1, sector_loop)?;
+    patch_rel8(&mut code, code.len() - 1, sector_loop);
 
     code.extend_from_slice(&[
         0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 00100000h
