@@ -1,8 +1,9 @@
-//! نقطة تشغيل محرك برهان والمُجمّع العربي وبناء البايتات الخام.
+//! نقطة تشغيل محرك برهان والمُجمّع العربي وبناء ملفات ELF64.
 
 mod compiler;
 
 use compiler::athar::ProofStatus;
+use compiler::elf_builder::build_elf;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
 use compiler::mujammi::{translate_to_asm, translate_to_bytes};
@@ -49,12 +50,13 @@ fn run_arabic_assembler(arabic_code: &str) {
     }
 }
 
-/// يبني ملفاً يحتوي على تعليمات x86_64 خام؛ لا ينفذ الملف الناتج.
+/// يبني ELF64 ويضيف مسار خروج Linux لضمان انتهاء المثال البسيط بصورة سليمة.
+/// الملف الناتج لا يُشغّل تلقائياً.
 fn build_binary(arabic_code: &str) {
-    println!("برهان — بناء البايتات الخام من الأوامر العربية");
+    println!("برهان — بناء ملف ELF64 من الأوامر العربية");
     println!("الكود العربي: {arabic_code}");
 
-    let bytes = match translate_to_bytes(arabic_code) {
+    let mut code_bytes = match translate_to_bytes(arabic_code) {
         Ok(bytes) => bytes,
         Err(error) => {
             eprintln!("فشل البناء: {error}");
@@ -62,20 +64,36 @@ fn build_binary(arabic_code: &str) {
         }
     };
 
-    if let Err(error) = std::fs::write("program.bin", &bytes) {
-        eprintln!("تعذر كتابة program.bin: {error}");
+    // Linux x86_64 exit(0): mov eax, 60; xor edi, edi; syscall.
+    // This is a tiny runtime epilogue so the sample does not fall through
+    // beyond the last user instruction when it reaches the end of the code.
+    code_bytes.extend_from_slice(&[
+        0xB8, 0x3C, 0x00, 0x00, 0x00,
+        0x31, 0xFF,
+        0x0F, 0x05,
+    ]);
+
+    let elf_bytes = build_elf(code_bytes);
+
+    if let Err(error) = std::fs::write("program.elf", &elf_bytes) {
+        eprintln!("تعذر كتابة program.elf: {error}");
         std::process::exit(1);
     }
 
-    let hex_bytes = bytes
-        .iter()
-        .map(|byte| format!("{byte:02X}"))
-        .collect::<Vec<_>>()
-        .join(" ");
+    // Mark the ELF executable on Unix-like systems.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
 
-    println!("البايتات: {hex_bytes}");
-    println!("الحجم: {} بايت", bytes.len());
-    println!("تم إنشاء ملف program.bin يحتوي على البايتات الخام للكود العربي");
+        let permissions = std::fs::Permissions::from_mode(0o755);
+        if let Err(error) = std::fs::set_permissions("program.elf", permissions) {
+            eprintln!("تعذر ضبط صلاحيات program.elf: {error}");
+            std::process::exit(1);
+        }
+    }
+
+    println!("حجم الملف: {} بايت", elf_bytes.len());
+    println!("تم إنشاء ملف program.elf كملف تنفيذي عربي");
 }
 
 fn run_logic_engine() {
