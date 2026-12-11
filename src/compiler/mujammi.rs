@@ -1404,6 +1404,7 @@ fn build_keyboard_consumer(
     glyph_addresses: &[(char, u32)],
     consumer_offset: usize,
     draw_routine_offset: usize,
+    blank_bitmap_address: u32,
 ) -> Result<Vec<u8>, String> {
     let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
     let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
@@ -1412,7 +1413,7 @@ fn build_keyboard_consumer(
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
     let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
     let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
-    let mut code = vec![0xFA]; // CLI: make the empty-check and dequeue atomic against IRQ1.
+    let mut code = vec![0xFA]; // CLI: dequeue atomically against IRQ1.
     let loop_label = consumer_offset + code.len();
 
     code.extend_from_slice(&[0x8B, 0x35]);
@@ -1434,27 +1435,34 @@ fn build_keyboard_consumer(
     let read_pointer_ready = consumer_offset + code.len();
     code.extend_from_slice(&[0x89, 0x35]);
     code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV [read_pointer], ESI
-    code.push(0xFB); // STI: the ring slot is now released; IRQ1 may enqueue again.
+    code.push(0xFB); // STI: slot is released before any rendering work.
     patch_rel32(&mut code, no_wrap_branch, consumer_offset, read_pointer_ready)?;
 
-    let mut next_mapping_branches = Vec::new();
+    // Control characters have dedicated edit/submit paths, not glyph lookups.
+    code.extend_from_slice(&[0x3D, 0x08, 0x00, 0x00, 0x00]); // CMP EAX, Backspace
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    let backspace_branch = code.len() - 4;
+    code.extend_from_slice(&[0x3D, 0x0A, 0x00, 0x00, 0x00]); // CMP EAX, Enter
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]);
+    let enter_branch = code.len() - 4;
+
     let mut found_mapping_jumps = Vec::new();
     for (character, bitmap_address) in glyph_addresses {
-        code.push(0x3D); // CMP EAX, imm32
+        code.push(0x3D); // CMP EAX, code point
         code.extend_from_slice(&(*character as u32).to_le_bytes());
         code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
-        next_mapping_branches.push(code.len() - 4);
+        let next_branch = code.len() - 4;
         code.push(0xBE); // MOV ESI, bitmap
         code.extend_from_slice(&bitmap_address.to_le_bytes());
         code.push(0xE9); // JMP glyph_found
-        found_mapping_jumps.push(code.len());
+        let found_jump = code.len();
         code.extend_from_slice(&[0, 0, 0, 0]);
+        found_mapping_jumps.push(found_jump);
         let next_mapping = consumer_offset + code.len();
-        let branch_index = *next_mapping_branches.last().unwrap();
-        patch_rel32(&mut code, branch_index, consumer_offset, next_mapping)?;
+        patch_rel32(&mut code, next_branch, consumer_offset, next_mapping)?;
     }
 
-    code.push(0xE9); // Unknown character: return to poll loop.
+    code.push(0xE9); // Unknown character: ignore it and poll again.
     let unknown_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
@@ -1467,7 +1475,7 @@ fn build_keyboard_consumer(
     code.extend_from_slice(&cursor_x.to_le_bytes()); // MOV EBX, [cursor_x]
     code.extend_from_slice(&[0x8B, 0x15]);
     code.extend_from_slice(&cursor_y.to_le_bytes()); // MOV EDX, [cursor_y]
-    code.push(0xE8); // CALL draw routine
+    code.push(0xE8); // CALL draw_glyph
     let draw_call_disp = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
     patch_rel32(&mut code, draw_call_disp, consumer_offset, draw_routine_offset)?;
@@ -1492,7 +1500,7 @@ fn build_keyboard_consumer(
     code.extend_from_slice(&184u32.to_le_bytes());
     code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE poll loop
     let cursor_y_branch = code.len() - 4;
-    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], 160
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], first input row
     code.extend_from_slice(&cursor_y.to_le_bytes());
     code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
 
@@ -1500,17 +1508,68 @@ fn build_keyboard_consumer(
     let render_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
+    // Backspace restores the insertion point and paints the removed cell black.
+    let backspace_label = consumer_offset + code.len();
+    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_x], initial_x
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE poll_loop (empty line)
+    let empty_backspace_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_x], 8
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.push(0x08);
+    code.push(0xBE); // MOV ESI, blank bitmap
+    code.extend_from_slice(&blank_bitmap_address.to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x1D]);
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&[0x8B, 0x15]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0xE8); // CALL draw_glyph
+    let erase_call_disp = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    patch_rel32(&mut code, erase_call_disp, consumer_offset, draw_routine_offset)?;
+    code.push(0xE9);
+    let backspace_loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    // Enter commits the line visually and advances to the next input row.
+    let enter_label = consumer_offset + code.len();
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0x81, 0x3D]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&184u32.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]);
+    let enter_in_range_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
+    code.push(0xE9);
+    let enter_loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    // Interruptible idle remains low-power; IRQ1 wakes it when a key arrives.
     let idle_label = consumer_offset + code.len();
-    code.extend_from_slice(&[0xFB, 0xF4]); // STI; HLT is an atomic interruptible idle sequence.
-    code.push(0xE9); // JMP poll loop after IRET resumes after HLT.
+    code.extend_from_slice(&[0xFB, 0xF4]); // STI; HLT
+    code.push(0xE9);
     let idle_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
 
     patch_rel32(&mut code, empty_branch, consumer_offset, idle_label)?;
+    patch_rel32(&mut code, backspace_branch, consumer_offset, backspace_label)?;
+    patch_rel32(&mut code, enter_branch, consumer_offset, enter_label)?;
+    patch_rel32(&mut code, empty_backspace_branch, consumer_offset, loop_label)?;
     patch_rel32(&mut code, unknown_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, cursor_in_range_branch, consumer_offset, loop_label)?;
     patch_rel32(&mut code, cursor_y_branch, consumer_offset, loop_label)?;
     patch_rel32(&mut code, render_loop_jump, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, backspace_loop_jump, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, enter_in_range_branch, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, enter_loop_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, idle_loop_jump, consumer_offset, loop_label)?;
     Ok(code)
 }
@@ -1543,7 +1602,7 @@ fn emit_draw_glyph(
 /// Unicode code points; the kernel consumer selects isolated glyphs and draws
 /// them through the 0xA0000 framebuffer. No OS syscalls or ELF structures are emitted.
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
-    const PAYLOAD_BASE: u32 = 0x0001_0000;
+    const PAYLOAD_BASE: u32 = super::boot_sector::PAYLOAD_LOAD_ADDRESS;
     const IDT_SIZE: usize = 256 * 8;
     const IDT_LIMIT: u16 = (IDT_SIZE - 1) as u16;
 
@@ -1612,10 +1671,11 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let dummy_addresses = key_characters
         .iter()
         .copied()
+        .filter(|character| !character.is_control())
         .map(|character| (character, 0u32))
         .collect::<Vec<_>>();
     let consumer_template =
-        build_keyboard_consumer(&dummy_addresses, consumer_offset, draw_routine_offset)?;
+        build_keyboard_consumer(&dummy_addresses, consumer_offset, draw_routine_offset, 0)?;
     let payload_code_size = consumer_offset
         .checked_add(consumer_template.len())
         .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
@@ -1652,8 +1712,20 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         );
     }
 
-    let keyboard_consumer =
-        build_keyboard_consumer(&key_addresses, consumer_offset, draw_routine_offset)?;
+    let blank_bitmap_offset = payload_code_size
+        .checked_add(inline_data.len())
+        .ok_or_else(|| "إزاحة صورة المسح تجاوزت المجال.".to_owned())?;
+    let blank_bitmap_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(blank_bitmap_offset).map_err(|_| "عنوان صورة المسح تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان صورة المسح تجاوز المجال.".to_owned())?;
+    inline_data.extend_from_slice(&[0u8; 16]);
+
+    let keyboard_consumer = build_keyboard_consumer(
+        &key_addresses,
+        consumer_offset,
+        draw_routine_offset,
+        blank_bitmap_address,
+    )?;
     debug_assert_eq!(keyboard_consumer.len(), consumer_template.len());
 
     let idt_offset = payload_code_size
