@@ -447,6 +447,8 @@ mod tests {
     use super::{
         BurhanFileSystem, BfsError, MemoryDisk, SectorDevice, BFS_DATA_LBA_BASE,
         BFS_HEADER_SIZE, MAX_FILE_TEXT_CHARS, MAX_FILE_NAME_CHARS, SECTOR_SIZE,
+        BFS_SECTOR_BUFFER_ADDRESS, BFS_NAME_LENGTH_TEMP_ADDRESS,
+        BFS_TEXT_LENGTH_TEMP_ADDRESS, BFS_ABJAD_TEMP_ADDRESS, BFS_DISK_SECTORS,
     };
 
     fn filesystem() -> BurhanFileSystem<MemoryDisk> {
