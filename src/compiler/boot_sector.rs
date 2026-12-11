@@ -303,7 +303,7 @@ mod tests {
         ATA_DATA_PORT, ATA_DRIVE_HEAD_PORT, ATA_LBA_HIGH_PORT, ATA_LBA_LOW_PORT,
         ATA_LBA_MID_PORT, ATA_SECTOR_COUNT_PORT, ATA_STATUS_COMMAND_PORT,
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS,
-        SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
+        SECTOR_SIZE, STAGE2_LOAD_ADDRESS, MAX_PAYLOAD_SIZE,
     };
 
     #[test]
@@ -322,8 +322,9 @@ mod tests {
 
     #[test]
     fn stage_two_uses_ata_lba28_and_reads_multiple_sectors_into_one_megabyte() {
-        let stage2 = build_second_stage_loader(20478);
-        assert_eq!(&stage2[17..21], &20478u32.to_le_bytes());
+        let maximum_sectors = (MAX_PAYLOAD_SIZE / SECTOR_SIZE) as u32;
+        let stage2 = build_second_stage_loader(maximum_sectors);
+        assert_eq!(&stage2[17..21], &maximum_sectors.to_le_bytes());
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF0, 0x01]));
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF7, 0x01]));
         assert!(stage2.windows(2).any(|w| w == [0xF3, 0x6D]));
