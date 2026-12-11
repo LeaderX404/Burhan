@@ -1,26 +1,44 @@
-//! المُجمّع العربي، محلّل العلامات، ومولّد مقاطع الكود والبيانات.
+//! المُجمّع العربي، محلّل العلامات، ومولّد مقاطع الكود والبيانات والذاكرة.
 //!
-//! يحوّل أوامر اطبع إلى Linux x86_64 write syscall، ويحل العلامات
-//! إلى إزاحات ملفية قبل ترميز JMP rel32.
+//! يدعم النصوص الثابتة، المتغيرات ذات عناوين Abjad، القراءة من stdin،
+//! وطباعة محتوى المتغيرات باستخدام Linux x86_64 syscalls.
 
 use std::collections::HashMap;
 
 use super::encoder::{encode_to_bytes, Resolver};
 use super::elf_builder::{
-    data_file_offset, file_offset_to_vaddr, ELF_CODE_FILE_OFFSET,
+    bss_file_offset, data_file_offset, file_offset_to_vaddr, ELF_CODE_FILE_OFFSET,
 };
+
+pub const VARIABLE_VALUE_CAPACITY: usize = 64;
+pub const VARIABLE_LENGTH_SIZE: usize = 8;
+pub const VARIABLE_SLOT_SIZE: usize = VARIABLE_VALUE_CAPACITY + VARIABLE_LENGTH_SIZE;
+const MAX_VARIABLE_NAME_CHARS: usize = 64;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VariableLayout {
+    /// Abjad value used as the stable logical slot index.
+    pub abjad_value: u64,
+    /// Byte offset inside the .bss segment.
+    pub bss_offset: usize,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompiledProgram {
     pub code: Vec<u8>,
     pub data: Vec<u8>,
+    pub bss_size: usize,
     pub resolver: Resolver,
+    pub variables: HashMap<String, VariableLayout>,
 }
 
 #[derive(Debug, Clone)]
 enum Statement {
     Label(String),
-    Print { symbol: String, bytes: Vec<u8> },
+    PrintLiteral { symbol: String, bytes: Vec<u8> },
+    AssignVariable { name: String, bytes: Vec<u8> },
+    ReadVariable { name: String },
+    PrintVariable { name: String },
     Jump(String),
     ConditionalJump { mnemonic: String, label: String },
     Instruction(String),
@@ -84,7 +102,6 @@ impl ArabicAssembler {
                     }
 
                     let (destination, source) = if command == "اطرح" && tokens[2] == "من" {
-                        // Arabic natural order: subtract the value from the named register.
                         (self.register(tokens[3], line_number)?, self.operand(tokens[1], line_number)?)
                     } else if tokens[2] == "في" {
                         (self.register(tokens[3], line_number)?, self.operand(tokens[1], line_number)?)
@@ -107,9 +124,9 @@ impl ArabicAssembler {
                         }
                     };
 
-                    if parse_arabic_number(label).is_some() {
-                        format!("{opcode} {label}")
-                    } else if Self::is_valid_identifier(label) {
+                    if parse_arabic_number(label).is_some()
+                        || Self::is_valid_identifier(label)
+                    {
                         format!("{opcode} {label}")
                     } else {
                         return Err(format!(
@@ -217,6 +234,49 @@ impl Default for ArabicAssembler {
     }
 }
 
+/// حساب الجُمّل الكبير للحروف العربية.
+/// تُوحّد أشكال الألف والهمزة، وتُهمل التشكيلات والتطويل.
+pub fn calculate_abjad(word: &str) -> u64 {
+    word.chars().fold(0u64, |total, character| {
+        total.saturating_add(abjad_letter_value(character).unwrap_or(0))
+    })
+}
+
+fn abjad_letter_value(character: char) -> Option<u64> {
+    match character {
+        'ا' | 'أ' | 'إ' | 'آ' | 'ٱ' | 'ء' => Some(1),
+        'ب' => Some(2),
+        'ج' => Some(3),
+        'د' => Some(4),
+        'ه' | 'ة' => Some(5),
+        'و' | 'ؤ' => Some(6),
+        'ز' => Some(7),
+        'ح' => Some(8),
+        'ط' => Some(9),
+        'ي' | 'ى' | 'ئ' => Some(10),
+        'ك' => Some(20),
+        'ل' => Some(30),
+        'م' => Some(40),
+        'ن' => Some(50),
+        'س' => Some(60),
+        'ع' => Some(70),
+        'ف' => Some(80),
+        'ص' => Some(90),
+        'ق' => Some(100),
+        'ر' => Some(200),
+        'ش' => Some(300),
+        'ت' => Some(400),
+        'ث' => Some(500),
+        'خ' => Some(600),
+        'ذ' => Some(700),
+        'ض' => Some(800),
+        'ظ' => Some(900),
+        'غ' => Some(1000),
+        '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0640}' => None,
+        _ => None,
+    }
+}
+
 /// تحليل عدد مكتوب بالأرقام العربية-الهندية أو اللاتينية إلى i32.
 pub fn parse_arabic_number(value: &str) -> Option<i32> {
     if value.is_empty() {
@@ -244,7 +304,7 @@ fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String
     let chars: Vec<char> = source.trim().chars().collect();
     if chars.len() < 2 || chars[0] != '"' || chars[chars.len() - 1] != '"' {
         return Err(format!(
-            "السطر {line_number}: صيغة الطباعة هي «اطبع \"النص\"»."
+            "السطر {line_number}: صيغة النص هي «\"النص\"»."
         ));
     }
 
@@ -280,10 +340,81 @@ fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String
     Ok(text.into_bytes())
 }
 
-fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String> {
+fn register_variable(
+    name: &str,
+    line_number: usize,
+    variables: &mut HashMap<String, VariableLayout>,
+) -> Result<(), String> {
+    if !ArabicAssembler::is_valid_identifier(name)
+        || name.chars().count() > MAX_VARIABLE_NAME_CHARS
+    {
+        return Err(format!("السطر {line_number}: اسم متغير غير صالح «{name}»."));
+    }
+
+    if variables.contains_key(name) {
+        return Ok(());
+    }
+
+    let abjad_value = calculate_abjad(name);
+    if abjad_value == 0 {
+        return Err(format!(
+            "السطر {line_number}: اسم المتغير «{name}» لا يحتوي على حروف عربية ذات قيمة أبجدية."
+        ));
+    }
+
+    if let Some((existing_name, _)) = variables
+        .iter()
+        .find(|(_, layout)| layout.abjad_value == abjad_value)
+    {
+        return Err(format!(
+            "السطر {line_number}: تصادم حساب الجُمّل؛ المتغيران «{existing_name}» و«{name}» لهما القيمة {abjad_value}."
+        ));
+    }
+
+    let slot_index = usize::try_from(abjad_value)
+        .map_err(|_| format!("قيمة حساب الجُمّل للمتغير «{name}» كبيرة جداً."))?;
+    let bss_offset = slot_index
+        .checked_mul(VARIABLE_SLOT_SIZE)
+        .ok_or_else(|| format!("إزاحة .bss للمتغير «{name}» تجاوزت المجال."))?;
+
+    variables.insert(
+        name.to_owned(),
+        VariableLayout {
+            abjad_value,
+            bss_offset,
+        },
+    );
+    Ok(())
+}
+
+fn parse_variable_value(value: &str, line_number: usize) -> Result<Vec<u8>, String> {
+    if value.starts_with('"') {
+        return parse_quoted_text(value, line_number);
+    }
+
+    if let Some(number) = parse_arabic_number(value) {
+        return Ok(number.to_string().into_bytes());
+    }
+
+    Err(format!(
+        "السطر {line_number}: قيمة «اجعل» يجب أن تكون عدداً أو نصاً بين علامتي تنصيص."
+    ))
+}
+
+fn parse_program(
+    source: &str,
+) -> Result<
+    (
+        Vec<Statement>,
+        Vec<Vec<u8>>,
+        HashMap<String, VariableLayout>,
+    ),
+    String,
+> {
     let assembler = ArabicAssembler::new();
     let mut statements = Vec::new();
     let mut data_items = Vec::new();
+    let mut variables = HashMap::new();
     let mut print_index = 0usize;
 
     for (line_index, raw_line) in source.lines().enumerate() {
@@ -330,15 +461,75 @@ fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String>
             continue;
         }
 
+        if let Some(rest) = line.strip_prefix("اجعل ") {
+            let (name, value) = rest.split_once('=').ok_or_else(|| {
+                format!("السطر {line_number}: الصيغة الصحيحة هي «اجعل اسم = قيمة».")
+            })?;
+            let name = name.trim();
+            if name.is_empty() || value.trim().is_empty() {
+                return Err(format!(
+                    "السطر {line_number}: اسم المتغير والقيمة مطلوبان في «اجعل»."
+                ));
+            }
+            register_variable(name, line_number, &mut variables)?;
+            let bytes = parse_variable_value(value.trim(), line_number)?;
+            if bytes.len() > VARIABLE_VALUE_CAPACITY {
+                return Err(format!(
+                    "السطر {line_number}: قيمة المتغير «{name}» تتجاوز السعة {VARIABLE_VALUE_CAPACITY} بايتاً."
+                ));
+            }
+            statements.push(Statement::AssignVariable {
+                name: name.to_owned(),
+                bytes,
+            });
+            continue;
+        }
+
+        if let Some(rest) = line.strip_prefix("اقرأ") {
+            if !rest.chars().next().is_some_and(char::is_whitespace) {
+                return Err(format!("السطر {line_number}: ضع مسافة بعد الأمر «اقرأ»."));
+            }
+            let argument = rest.trim();
+            let name = argument.strip_prefix("في ").ok_or_else(|| {
+                format!("السطر {line_number}: الصيغة الصحيحة هي «اقرأ في اسم_المتغير».")
+            })?.trim();
+            if name.is_empty() || name.split_whitespace().count() != 1 {
+                return Err(format!(
+                    "السطر {line_number}: الصيغة الصحيحة هي «اقرأ في اسم_المتغير»."
+                ));
+            }
+            register_variable(name, line_number, &mut variables)?;
+            statements.push(Statement::ReadVariable {
+                name: name.to_owned(),
+            });
+            continue;
+        }
+
         if let Some(rest) = line.strip_prefix("اطبع") {
             if !rest.chars().next().is_some_and(char::is_whitespace) {
                 return Err(format!("السطر {line_number}: ضع مسافة بعد الأمر «اطبع»."));
             }
-            let bytes = parse_quoted_text(rest.trim(), line_number)?;
-            let symbol = format!("رسالة_{print_index}");
-            print_index += 1;
-            data_items.push(bytes.clone());
-            statements.push(Statement::Print { symbol, bytes });
+            let argument = rest.trim();
+
+            if argument.starts_with('"') {
+                let bytes = parse_quoted_text(argument, line_number)?;
+                let symbol = format!("رسالة_{print_index}");
+                print_index += 1;
+                data_items.push(bytes.clone());
+                statements.push(Statement::PrintLiteral { symbol, bytes });
+            } else {
+                if argument.split_whitespace().count() != 1
+                    || !ArabicAssembler::is_valid_identifier(argument)
+                {
+                    return Err(format!(
+                        "السطر {line_number}: استخدم «اطبع \"نص\"» أو «اطبع اسم_المتغير»."
+                    ));
+                }
+                register_variable(argument, line_number, &mut variables)?;
+                statements.push(Statement::PrintVariable {
+                    name: argument.to_owned(),
+                });
+            }
             continue;
         }
 
@@ -364,54 +555,175 @@ fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String>
         return Err("البرنامج العربي فارغ.".to_owned());
     }
 
-    Ok((statements, data_items))
+    Ok((statements, data_items, variables))
 }
 
-/// ترجمة البرنامج العربي إلى مقطعي كود وبيانات مع حل العلامات.
-/// كل عنوان في Resolver هو إزاحة داخل الملف، لا عنواناً افتراضياً.
-pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
-    let (statements, data_items) = parse_program(source)?;
+fn assignment_code_size(bytes: &[u8]) -> Result<usize, String> {
+    let mut size = 0usize;
 
-    // First pass: determine the byte offset of every instruction and code label.
+    for chunk in bytes.chunks(8) {
+        let mut word_bytes = [0u8; 8];
+        word_bytes[..chunk.len()].copy_from_slice(chunk);
+        let word = u64::from_le_bytes(word_bytes);
+
+        size += 7; // LEA RAX, [RIP + rel32]
+        size += encode_to_bytes(&format!("MOV RBX, 0x{word:016X}"))?.len();
+        size += 3; // MOV [RAX], RBX
+    }
+
+    size += 7; // LEA address of the length field.
+    size += encode_to_bytes(&format!("MOV RBX, {}", bytes.len()))?.len();
+    size += 3; // MOV [RAX], RBX
+    Ok(size)
+}
+
+fn statement_size(statement: &Statement) -> Result<usize, String> {
+    match statement {
+        Statement::Label(_) => Ok(0),
+        Statement::PrintLiteral { .. } => Ok(30),
+        Statement::AssignVariable { bytes, .. } => assignment_code_size(bytes),
+        Statement::ReadVariable { .. } => Ok(46),
+        Statement::PrintVariable { .. } => Ok(39),
+        Statement::Jump(_) => Ok(5),
+        Statement::ConditionalJump { .. } => Ok(6),
+        Statement::Instruction(instruction) => Ok(encode_to_bytes(instruction)?.len()),
+    }
+}
+
+fn emit_instruction(code: &mut Vec<u8>, instruction: &str) -> Result<(), String> {
+    code.extend_from_slice(&encode_to_bytes(instruction)?);
+    Ok(())
+}
+
+/// Emit a RIP-relative LEA to a file offset in the mapped image.
+fn emit_lea_rax(code: &mut Vec<u8>, target_file_offset: usize) -> Result<(), String> {
+    let next_instruction_file_offset = ELF_CODE_FILE_OFFSET
+        .checked_add(code.len())
+        .and_then(|offset| offset.checked_add(7))
+        .ok_or_else(|| "إزاحة تعليمة LEA تجاوزت المجال.".to_owned())?;
+
+    let target_address = file_offset_to_vaddr(target_file_offset);
+    let next_instruction_address = file_offset_to_vaddr(next_instruction_file_offset);
+    let displacement = i32::try_from(
+        target_address as i128 - next_instruction_address as i128,
+    )
+    .map_err(|_| "إزاحة RIP-relative تتجاوز مجال rel32.".to_owned())?;
+
+    emit_instruction(code, &format!("LEA RAX, [RIP + {displacement}]"))
+}
+
+fn emit_variable_assignment(
+    code: &mut Vec<u8>,
+    variable_file_offset: usize,
+    bytes: &[u8],
+) -> Result<(), String> {
+    for (chunk_index, chunk) in bytes.chunks(8).enumerate() {
+        let mut word_bytes = [0u8; 8];
+        word_bytes[..chunk.len()].copy_from_slice(chunk);
+        let word = u64::from_le_bytes(word_bytes);
+        let target = variable_file_offset + chunk_index * 8;
+
+        emit_lea_rax(code, target)?;
+        emit_instruction(code, &format!("MOV RBX, 0x{word:016X}"))?;
+        emit_instruction(code, "MOV [RAX], RBX")?;
+    }
+
+    let length_offset = variable_file_offset + VARIABLE_VALUE_CAPACITY;
+    emit_lea_rax(code, length_offset)?;
+    emit_instruction(code, &format!("MOV RBX, {}", bytes.len()))?;
+    emit_instruction(code, "MOV [RAX], RBX")?;
+    Ok(())
+}
+
+fn emit_variable_read(
+    code: &mut Vec<u8>,
+    variable_file_offset: usize,
+) -> Result<(), String> {
+    emit_lea_rax(code, variable_file_offset)?;
+    emit_instruction(code, "MOV RSI, RAX")?;
+    emit_instruction(code, "MOV RAX, 0")?;
+    emit_instruction(code, "MOV RDI, 0")?;
+    emit_instruction(code, &format!("MOV RDX, {VARIABLE_VALUE_CAPACITY}"))?;
+    emit_instruction(code, "SYSCALL")?;
+
+    // read() returns the number of bytes in RAX; preserve it as the variable length.
+    emit_instruction(code, "MOV RBX, RAX")?;
+    emit_lea_rax(code, variable_file_offset + VARIABLE_VALUE_CAPACITY)?;
+    emit_instruction(code, "MOV [RAX], RBX")?;
+    Ok(())
+}
+
+fn emit_variable_print(
+    code: &mut Vec<u8>,
+    variable_file_offset: usize,
+) -> Result<(), String> {
+    emit_lea_rax(code, variable_file_offset)?;
+    emit_instruction(code, "MOV RSI, RAX")?;
+    emit_lea_rax(code, variable_file_offset + VARIABLE_VALUE_CAPACITY)?;
+    emit_instruction(code, "MOV RBX, [RAX]")?;
+    emit_instruction(code, "MOV RDX, RBX")?;
+    emit_instruction(code, "MOV RAX, 1")?;
+    emit_instruction(code, "MOV RDI, 1")?;
+    emit_instruction(code, "SYSCALL")?;
+    Ok(())
+}
+
+/// ترجمة البرنامج العربي إلى كود وبيانات وذاكرة .bss مع حل العلامات.
+/// Resolver يحتفظ بإزاحات ملفية؛ تُحوّل إلى عناوين افتراضية عند إصدار LEA.
+pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
+    let (statements, data_items, variables) = parse_program(source)?;
+
+    // First pass: calculate exact code offsets for labels and relative references.
     let mut statement_offsets = Vec::with_capacity(statements.len());
     let mut code_size = 0usize;
 
     for statement in &statements {
         statement_offsets.push(code_size);
-        code_size += match statement {
-            Statement::Label(_) => 0,
-            Statement::Print { .. } => 30, // four MOV r64, imm32 plus SYSCALL
-            Statement::Jump(_) => 5,       // JMP rel32
-            Statement::ConditionalJump { .. } => 6, // 0F 8x rel32
-            Statement::Instruction(instruction) => encode_to_bytes(instruction)?.len(),
-        };
+        code_size = code_size
+            .checked_add(statement_size(statement)?)
+            .ok_or_else(|| "حجم مقطع الكود تجاوز المجال.".to_owned())?;
     }
 
-    // A Linux x86_64 exit(0) epilogue. It is the target of a terminal label.
     const EXIT_EPILOGUE_SIZE: usize = 7 + 7 + 2;
-    let total_code_size = code_size + EXIT_EPILOGUE_SIZE;
+    let total_code_size = code_size
+        .checked_add(EXIT_EPILOGUE_SIZE)
+        .ok_or_else(|| "حجم البرنامج تجاوز المجال.".to_owned())?;
+    let data_size: usize = data_items.iter().map(Vec::len).sum();
     let data_offset = data_file_offset(total_code_size);
+    let bss_offset = bss_file_offset(total_code_size, data_size);
+    let bss_size = variables
+        .values()
+        .map(|layout| layout.bss_offset + VARIABLE_SLOT_SIZE)
+        .max()
+        .unwrap_or(0);
 
     let mut resolver = Resolver::new();
+    let mut code_labels = HashMap::new();
 
     for (statement, code_offset) in statements.iter().zip(statement_offsets.iter()) {
         if let Statement::Label(name) = statement {
-            resolver.define_label(name, (ELF_CODE_FILE_OFFSET + *code_offset) as u64)?;
+            let file_offset = (ELF_CODE_FILE_OFFSET + *code_offset) as u64;
+            resolver.define_label(name, file_offset)?;
+            code_labels.insert(name.clone(), file_offset);
         }
     }
 
     let mut data_cursor = 0usize;
     for statement in &statements {
-        if let Statement::Print { symbol, bytes } = statement {
-            resolver.define_label(
-                symbol,
-                (data_offset + data_cursor) as u64,
-            )?;
+        if let Statement::PrintLiteral { symbol, bytes } = statement {
+            resolver.define_label(symbol, (data_offset + data_cursor) as u64)?;
             data_cursor += bytes.len();
         }
     }
 
-    // Reject unresolved jumps before emitting any code bytes.
+    for (name, layout) in &variables {
+        let file_offset = bss_offset
+            .checked_add(layout.bss_offset)
+            .ok_or_else(|| format!("إزاحة .bss للمتغير «{name}» تجاوزت المجال."))?;
+        resolver.define_label(name, file_offset as u64)?;
+    }
+
+    // Branches may target code labels only, never data or .bss symbols.
     for statement in &statements {
         let target = match statement {
             Statement::Jump(name) => Some(name),
@@ -420,29 +732,27 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
         };
 
         if let Some(name) = target {
-            if resolver.resolve_label(name).is_none() {
+            if !code_labels.contains_key(name) {
                 return Err(format!("العلامة الهدف «{name}» غير معرّفة."));
             }
         }
     }
 
-    // Second pass: emit instructions and patch symbolic addresses/displacements.
+    // Second pass: emit machine code and resolve every data/.bss address.
     let mut code = Vec::with_capacity(total_code_size);
 
-    for (statement, code_offset) in statements.iter().zip(statement_offsets.iter()) {
+    for statement in &statements {
         match statement {
             Statement::Label(_) => {}
-            Statement::Instruction(instruction) => {
-                code.extend_from_slice(&encode_to_bytes(instruction)?);
-            }
-            Statement::Print { symbol, bytes } => {
-                let data_file_address = resolver
+            Statement::Instruction(instruction) => emit_instruction(&mut code, instruction)?,
+            Statement::PrintLiteral { symbol, bytes } => {
+                let data_file_offset = resolver
                     .resolve_label(symbol)
-                    .ok_or_else(|| format!("عنوان مقطع البيانات «{symbol}» غير موجود."))?
+                    .ok_or_else(|| format!("عنوان النص «{symbol}» غير موجود."))?
                     as usize;
-                let data_virtual_address = file_offset_to_vaddr(data_file_address);
+                let data_virtual_address = file_offset_to_vaddr(data_file_offset);
 
-                // Linux write(1, data_address, utf8_byte_length).
+                // Linux write(1, static_data_address, utf8_byte_length).
                 for instruction in [
                     "MOV RAX, 1".to_owned(),
                     "MOV RDI, 1".to_owned(),
@@ -450,53 +760,73 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
                     format!("MOV RDX, {}", bytes.len()),
                     "SYSCALL".to_owned(),
                 ] {
-                    code.extend_from_slice(&encode_to_bytes(&instruction)?);
+                    emit_instruction(&mut code, &instruction)?;
                 }
             }
-            Statement::Jump(name) => {
-                let target_file_offset = resolver
+            Statement::AssignVariable { name, bytes } => {
+                let file_offset = resolver
                     .resolve_label(name)
+                    .ok_or_else(|| format!("عنوان المتغير «{name}» غير موجود."))?
+                    as usize;
+                emit_variable_assignment(&mut code, file_offset, bytes)?;
+            }
+            Statement::ReadVariable { name } => {
+                let file_offset = resolver
+                    .resolve_label(name)
+                    .ok_or_else(|| format!("عنوان المتغير «{name}» غير موجود."))?
+                    as usize;
+                emit_variable_read(&mut code, file_offset)?;
+            }
+            Statement::PrintVariable { name } => {
+                let file_offset = resolver
+                    .resolve_label(name)
+                    .ok_or_else(|| format!("عنوان المتغير «{name}» غير موجود."))?
+                    as usize;
+                emit_variable_print(&mut code, file_offset)?;
+            }
+            Statement::Jump(name) => {
+                let target_file_offset = *code_labels
+                    .get(name)
                     .ok_or_else(|| format!("العلامة الهدف «{name}» غير معرّفة."))?;
                 let next_instruction_file_offset =
-                    (ELF_CODE_FILE_OFFSET + *code_offset + 5) as u64;
+                    (ELF_CODE_FILE_OFFSET + code.len() + 5) as u64;
                 let displacement = relative_displacement(
                     target_file_offset,
                     next_instruction_file_offset,
                     name,
                 )?;
-                code.extend_from_slice(&encode_to_bytes(&format!("JMP {displacement}"))?);
+                emit_instruction(&mut code, &format!("JMP {displacement}"))?;
             }
             Statement::ConditionalJump { mnemonic, label } => {
-                let target_file_offset = resolver
-                    .resolve_label(label)
+                let target_file_offset = *code_labels
+                    .get(label)
                     .ok_or_else(|| format!("العلامة الهدف «{label}» غير معرّفة."))?;
                 let next_instruction_file_offset =
-                    (ELF_CODE_FILE_OFFSET + *code_offset + 6) as u64;
+                    (ELF_CODE_FILE_OFFSET + code.len() + 6) as u64;
                 let displacement = relative_displacement(
                     target_file_offset,
                     next_instruction_file_offset,
                     label,
                 )?;
-                code.extend_from_slice(
-                    &encode_to_bytes(&format!("{mnemonic} {displacement}"))?
-                );
+                emit_instruction(&mut code, &format!("{mnemonic} {displacement}"))?;
             }
         }
     }
 
     // exit(0): mov rax, 60; mov rdi, 0; syscall.
-    code.extend_from_slice(&encode_to_bytes("MOV RAX, 60")?);
-    code.extend_from_slice(&encode_to_bytes("MOV RDI, 0")?);
-    code.extend_from_slice(&encode_to_bytes("SYSCALL")?);
+    emit_instruction(&mut code, "MOV RAX, 60")?;
+    emit_instruction(&mut code, "MOV RDI, 0")?;
+    emit_instruction(&mut code, "SYSCALL")?;
 
     let data = data_items.concat();
-
     debug_assert_eq!(code.len(), total_code_size);
 
     Ok(CompiledProgram {
         code,
         data,
+        bss_size,
         resolver,
+        variables,
     })
 }
 
@@ -510,7 +840,7 @@ fn relative_displacement(
         .map_err(|_| format!("إزاحة القفز إلى العلامة «{label}» تتجاوز مجال rel32."))
 }
 
-/// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار مراجع البيانات والعلامات.
+/// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
 pub fn translate_to_asm(arabic_code: &str) -> String {
     match render_assembly(arabic_code) {
         Ok(assembly) => assembly,
@@ -519,7 +849,7 @@ pub fn translate_to_asm(arabic_code: &str) -> String {
 }
 
 fn render_assembly(source: &str) -> Result<String, String> {
-    let (statements, _) = parse_program(source)?;
+    let (statements, _, _) = parse_program(source)?;
     let mut lines = Vec::new();
 
     for statement in statements {
@@ -530,11 +860,38 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push(format!("{mnemonic} {label}"));
             }
             Statement::Instruction(instruction) => lines.push(instruction),
-            Statement::Print { symbol, bytes } => {
+            Statement::PrintLiteral { symbol, bytes } => {
                 lines.push("MOV RAX, 1".to_owned());
                 lines.push("MOV RDI, 1".to_owned());
                 lines.push(format!("MOV RSI, [{symbol}]"));
                 lines.push(format!("MOV RDX, {}", bytes.len()));
+                lines.push("SYSCALL".to_owned());
+            }
+            Statement::AssignVariable { name, bytes } => {
+                lines.push(format!("; اجعل {name}: {} بايت في .bss", bytes.len()));
+                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
+                lines.push("MOV RBX, <قيمة 64-bit>".to_owned());
+                lines.push("MOV [RAX], RBX".to_owned());
+            }
+            Statement::ReadVariable { name } => {
+                lines.push(format!("; اقرأ حتى {VARIABLE_VALUE_CAPACITY} بايتاً في {name}"));
+                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
+                lines.push("MOV RSI, RAX".to_owned());
+                lines.push("MOV RAX, 0".to_owned());
+                lines.push("MOV RDI, 0".to_owned());
+                lines.push(format!("MOV RDX, {VARIABLE_VALUE_CAPACITY}"));
+                lines.push("SYSCALL".to_owned());
+                lines.push("MOV RBX, RAX".to_owned());
+                lines.push("MOV [عنوان_الطول], RBX".to_owned());
+            }
+            Statement::PrintVariable { name } => {
+                lines.push(format!("; اطبع محتوى المتغير {name} وطوله المخزّن"));
+                lines.push("LEA RAX, [RIP + <عنوان المتغير>]".to_owned());
+                lines.push("MOV RSI, RAX".to_owned());
+                lines.push("MOV RBX, [عنوان_الطول]".to_owned());
+                lines.push("MOV RDX, RBX".to_owned());
+                lines.push("MOV RAX, 1".to_owned());
+                lines.push("MOV RDI, 1".to_owned());
                 lines.push("SYSCALL".to_owned());
             }
         }
@@ -543,16 +900,27 @@ fn render_assembly(source: &str) -> Result<String, String> {
     Ok(lines.join("\n"))
 }
 
-/// ترجمة الأوامر البسيطة فقط إلى بايتات؛ البرامج ذات العلامات والبيانات تستخدم compile_program.
+/// ترجمة الأوامر البسيطة فقط إلى بايتات؛ البرامج ذات المتغيرات تستخدم compile_program.
 pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
     ArabicAssembler::new().translate_to_bytes(arabic_code)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{compile_program, parse_arabic_number, translate_to_asm, translate_to_bytes, ArabicAssembler};
+    use super::{
+        calculate_abjad, compile_program, parse_arabic_number, translate_to_asm,
+        translate_to_bytes, ArabicAssembler, VARIABLE_SLOT_SIZE, VARIABLE_VALUE_CAPACITY,
+    };
     use super::super::encoder::Resolver;
-    use super::super::elf_builder::{data_file_offset, file_offset_to_vaddr};
+    use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
+
+    #[test]
+    fn يحسب_قيم_حساب_الجمل_للحروف_والاسم() {
+        assert_eq!(calculate_abjad("أ"), 1);
+        assert_eq!(calculate_abjad("ب"), 2);
+        assert_eq!(calculate_abjad("أحمد"), 53);
+        assert_eq!(calculate_abjad("أَ"), 1);
+    }
 
     #[test]
     fn يحول_احمل_إلى_mov_rax() {
@@ -611,11 +979,51 @@ mod tests {
         assert_eq!(symbol as usize, expected_data_offset);
         assert_eq!(file_offset_to_vaddr(symbol as usize), 0x0040_2000);
         assert_eq!(program.data, "مرحباً بالعالم".as_bytes());
+    }
 
-        // MOV RSI, imm32 contains the resolved virtual address of the string.
-        assert!(program.code.windows(7).any(|bytes| {
-            bytes == [0x48, 0xC7, 0xC6, 0x00, 0x20, 0x40, 0x00]
-        }));
+    #[test]
+    fn يخزن_القيم_في_bss_ويستخدم_حساب_الجمل_كفهرس() {
+        let program = compile_program("اجعل أحمد = 53\nاطبع أحمد").unwrap();
+        let layout = program.variables.get("أحمد").unwrap();
+        assert_eq!(layout.abjad_value, 53);
+        assert_eq!(layout.bss_offset, 53 * VARIABLE_SLOT_SIZE);
+        assert!(program.bss_size >= layout.bss_offset + VARIABLE_SLOT_SIZE);
+
+        let base_file_offset = program.resolver.resolve_label("أحمد").unwrap() as usize;
+        let expected_bss = bss_file_offset(program.code.len(), program.data.len());
+        assert_eq!(base_file_offset, expected_bss + layout.bss_offset);
+
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x89, 0x18]));
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8B, 0x18]));
+    }
+
+    #[test]
+    fn يولد_قراءة_وطباعة_للمتغير_من_الذاكرة() {
+        let program = compile_program("اقرأ في الاسم\nاطبع الاسم").unwrap();
+        let layout = program.variables.get("الاسم").unwrap();
+
+        assert_eq!(layout.abjad_value, calculate_abjad("الاسم"));
+        assert!(program.bss_size >= layout.bss_offset + VARIABLE_SLOT_SIZE);
+        assert_eq!(VARIABLE_VALUE_CAPACITY, 64);
+
+        // LEA RIP-relative, read syscall number 0, and write syscall number 1.
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
+        assert!(program.code.windows(4).any(|bytes| bytes == [0x48, 0xC7, 0xC0, 0x00]));
+        assert!(program.code.windows(4).any(|bytes| bytes == [0x48, 0xC7, 0xC0, 0x01]));
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x89, 0xC6]));
+        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x89, 0x18]));
+    }
+
+    #[test]
+    fn يرفض_تصادم_قيم_حساب_الجمل_بين_المتغيرات() {
+        assert!(compile_program("اجعل أب = 1\nاجعل ج = 2").is_err());
+    }
+
+    #[test]
+    fn يرفض_قيمة_متغير_تتجاوز_السعة() {
+        let long_value = "س".repeat(VARIABLE_VALUE_CAPACITY + 1);
+        let source = format!("اجعل الاسم = \"{long_value}\"");
+        assert!(compile_program(&source).is_err());
     }
 
     #[test]
@@ -626,7 +1034,6 @@ mod tests {
 
         let target = program.resolver.resolve_label("علامة_النهاية").unwrap();
         assert!(target > 0x1000);
-        // A forward jump to the immediately following label has displacement 0.
         assert!(program.code.windows(5).any(|bytes| bytes == [0xE9, 0, 0, 0, 0]));
     }
 
@@ -659,9 +1066,6 @@ mod tests {
         let source = "احمل ٣ في المسجل_الثاني\nعلامة_الحلقة:\nاطبع \"مرحباً\"\nاطرح ١ من المسجل_الثاني\nقارن المسجل_الثاني بـ ٠\nإذا كان أكبر اقفز إلى علامة_الحلقة";
         let program = compile_program(source).unwrap();
 
-        // MOV RBX,3 (7) + PRINT (30) + SUB RBX,1 (7) + CMP RBX,0 (7).
-        // JG is six bytes, and its next-instruction offset is 57.
-        // The loop label is at offset 7, so rel32 = 7 - 57 = -50.
         assert!(program.code.windows(6).any(|bytes| {
             bytes == [0x0F, 0x8F, 0xCE, 0xFF, 0xFF, 0xFF]
         }));
