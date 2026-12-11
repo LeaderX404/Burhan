@@ -1,21 +1,28 @@
-# Complete Rust toolchain for building and testing Burhan.
-# Build from the repository root:
-#   docker build -t burhan-rust .
-# Run the default logic-engine demo:
-#   docker run --rm burhan-rust
-# Run the Arabic assembler demo:
-#   docker run --rm burhan-rust cargo run -- asm
-# Build the Arabic Hello World ELF in the current repository folder:
-#   docker run --rm -v "$PWD:/workspace" burhan-rust cargo run -- build
+# Rust, Cargo, QEMU and VNC for the Burhan bare-metal image.
+#
+# Build:
+#   docker build -t burhan-os .
+#
+# Run (QEMU display is exposed through VNC on localhost:5901):
+#   docker run --rm -it -p 5901:5901 burhan-os
+#
+# The container runs cargo check, cargo test, builds burhan.img,
+# verifies the boot signature and starts QEMU.
 
-FROM rust:latest
+FROM rust:slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        qemu-system-x86 \
+        qemu-utils \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
+COPY . .
 
 ENV CARGO_TERM_COLOR=always
+ENV BURHAN_QEMU_HEADLESS=1
 
-COPY Cargo.toml ./
-COPY src ./src
-
-# The default container action runs the existing logic-engine demo.
-CMD ["cargo", "run"]
+EXPOSE 5901
+ENTRYPOINT ["/bin/sh", "/workspace/build_and_run.sh"]
