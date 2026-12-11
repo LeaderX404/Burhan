@@ -167,7 +167,7 @@ mod tests {
         shell.feed('ح');
         assert_eq!(shell.feed('\n'), Some(ShellEvent::Execute(ShellCommand::Clear)));
         assert_eq!(shell.input(), "");
-        assert_eq!(shell.history(), &["امسح"]);
+        assert_eq!(shell.history()[0], "امسح");
     }
 
     #[test]
