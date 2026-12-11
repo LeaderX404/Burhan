@@ -17,6 +17,12 @@ pub const BARE_METAL_KEY_BUFFER_CAPACITY: usize = 128;
 /// Pointer cell is placed immediately after the 128 x 4-byte character buffer.
 pub const BARE_METAL_KEY_BUFFER_POINTER: u32 =
     BARE_METAL_KEY_BUFFER_ADDRESS + (BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
+/// Consumer pointer, followed by the live text cursor coordinates.
+pub const BARE_METAL_KEY_BUFFER_READ_POINTER: u32 = BARE_METAL_KEY_BUFFER_POINTER + 4;
+pub const BARE_METAL_CURSOR_X_ADDRESS: u32 = BARE_METAL_KEY_BUFFER_READ_POINTER + 4;
+pub const BARE_METAL_CURSOR_Y_ADDRESS: u32 = BARE_METAL_CURSOR_X_ADDRESS + 4;
+pub const BARE_METAL_CURSOR_START_X: u32 = 312;
+pub const BARE_METAL_CURSOR_START_Y: u32 = 160;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyMapEntry {
@@ -60,6 +66,7 @@ pub const KEY_MAP: &[KeyMapEntry] = &[
     KeyMapEntry { scan_code: 0x33, arabic: 'و' },
     KeyMapEntry { scan_code: 0x34, arabic: 'ز' },
     KeyMapEntry { scan_code: 0x35, arabic: 'ظ' },
+    KeyMapEntry { scan_code: 0x39, arabic: ' ' },
 ];
 
 const KEY_BUFFER_CAPACITY: usize = 128;
@@ -135,7 +142,8 @@ mod tests {
         arabic_keyboard_handler, submit_scan_code, take_last_arabic_character,
         translate_scan_code, BIOS_KEYBOARD_INTERRUPT_VECTOR, KEY_MAP,
         BARE_METAL_KEY_BUFFER_ADDRESS, BARE_METAL_KEY_BUFFER_CAPACITY,
-        BARE_METAL_KEY_BUFFER_POINTER,
+        BARE_METAL_KEY_BUFFER_POINTER, BARE_METAL_KEY_BUFFER_READ_POINTER,
+        BARE_METAL_CURSOR_X_ADDRESS, BARE_METAL_CURSOR_Y_ADDRESS,
         PROTECTED_MODE_KEYBOARD_IRQ_VECTOR,
     };
 
@@ -167,6 +175,9 @@ mod tests {
             BARE_METAL_KEY_BUFFER_POINTER,
             BARE_METAL_KEY_BUFFER_ADDRESS + (BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4)
         );
+        assert_eq!(BARE_METAL_KEY_BUFFER_READ_POINTER, BARE_METAL_KEY_BUFFER_POINTER + 4);
+        assert_eq!(BARE_METAL_CURSOR_X_ADDRESS, BARE_METAL_KEY_BUFFER_READ_POINTER + 4);
+        assert_eq!(BARE_METAL_CURSOR_Y_ADDRESS, BARE_METAL_CURSOR_X_ADDRESS + 4);
     }
 
     #[test]
@@ -174,5 +185,6 @@ mod tests {
         assert_eq!(BIOS_KEYBOARD_INTERRUPT_VECTOR, 9);
         assert_eq!(PROTECTED_MODE_KEYBOARD_IRQ_VECTOR, 0x21);
         assert!(KEY_MAP.len() >= 30);
+        assert_eq!(translate_scan_code(0x39), Some(' '));
     }
 }
