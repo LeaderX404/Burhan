@@ -8,7 +8,7 @@ use super::font::{shape_text, ShapedGlyph};
 use super::bfs::{BurhanFileSystem, SectorDevice};
 
 pub const PROMPT: &str = "برهان> ";
-pub const MAX_LINE_CHARS: usize = 96;
+pub const MAX_LINE_CHARS: usize = 32;
 pub const KERNEL_LINE_BUFFER_ADDRESS: u32 = 0x0002_1000;
 pub const KERNEL_LINE_LENGTH_ADDRESS: u32 = 0x0002_1180;
 
