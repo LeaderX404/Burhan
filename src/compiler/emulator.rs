@@ -41,6 +41,11 @@ pub struct BurhanEmulator {
     pub steps: usize,
     pub stop_reason: Option<StopReason>,
     direction_down: bool,
+    pending_scan_codes: Vec<u8>,
+    next_scan_code: usize,
+    idtr_base: u32,
+    idtr_limit: u16,
+    interrupt_enabled: bool,
 }
 
 impl Default for BurhanEmulator {
@@ -56,6 +61,11 @@ impl Default for BurhanEmulator {
             steps: 0,
             stop_reason: None,
             direction_down: false,
+            pending_scan_codes: Vec::new(),
+            next_scan_code: 0,
+            idtr_base: 0,
+            idtr_limit: 0,
+            interrupt_enabled: false,
         }
     }
 }
@@ -66,7 +76,21 @@ impl BurhanEmulator {
     }
 
     pub fn run_kernel_with_limit(payload: &[u8], step_limit: usize) -> Self {
+        Self::run_kernel_with_scan_codes_and_limit(payload, &[], step_limit)
+    }
+
+    /// Execute the payload and deliver the supplied Set-1 make scan codes through IRQ1.
+    pub fn run_kernel_with_scan_codes(payload: &[u8], scan_codes: &[u8]) -> Self {
+        Self::run_kernel_with_scan_codes_and_limit(payload, scan_codes, DEFAULT_STEP_LIMIT)
+    }
+
+    pub fn run_kernel_with_scan_codes_and_limit(
+        payload: &[u8],
+        scan_codes: &[u8],
+        step_limit: usize,
+    ) -> Self {
         let mut emu = Self::default();
+        emu.pending_scan_codes = scan_codes.to_vec();
         let Some(end) = PAYLOAD_BASE.checked_add(payload.len()) else {
             emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
             return emu;
@@ -123,6 +147,12 @@ impl BurhanEmulator {
 
     fn read_u8(&self, address: u32) -> Option<u8> {
         self.ram.get(address as usize).copied()
+    }
+
+    fn read_u16(&self, address: u32) -> Option<u16> {
+        let start = address as usize;
+        let bytes = self.ram.get(start..start.checked_add(2)?)?;
+        Some(u16::from_le_bytes(bytes.try_into().ok()?))
     }
 
     fn read_u32(&self, address: u32) -> Option<u32> {
@@ -302,6 +332,39 @@ impl BurhanEmulator {
         self.stop_reason = Some(StopReason::MemoryFault(address));
     }
 
+    fn eflags_word(&self) -> u32 {
+        0x2
+            | (self.carry_flag as u32)
+            | ((self.zero_flag as u32) << 6)
+            | ((self.sign_flag as u32) << 7)
+            | ((self.interrupt_enabled as u32) << 9)
+            | ((self.overflow_flag as u32) << 11)
+    }
+
+    fn deliver_interrupt(&mut self, vector: u8) -> bool {
+        let entry_offset = (vector as u32).wrapping_mul(8);
+        if entry_offset + 7 > self.idtr_limit as u32 {
+            return false;
+        }
+        let gate = self.idtr_base.wrapping_add(entry_offset);
+        let Some(low) = self.read_u16(gate) else { self.fail(gate as usize); return false; };
+        let Some(high) = self.read_u16(gate.wrapping_add(6)) else {
+            self.fail(gate.wrapping_add(6) as usize);
+            return false;
+        };
+        let target = (low as u32) | ((high as u32) << 16);
+        if target == 0 { return false; }
+
+        // x86 interrupt entry pushes EFLAGS, CS, then EIP (top of stack = EIP).
+        if !self.push(self.eflags_word()) || !self.push(0x08) || !self.push(self.eip()) {
+            self.fail(self.reg(4) as usize);
+            return false;
+        }
+        self.interrupt_enabled = false;
+        self.set_eip(target);
+        true
+    }
+
     fn execute(&mut self, limit: usize) {
         let mut repeat = false;
         while self.steps < limit {
@@ -323,10 +386,20 @@ impl BurhanEmulator {
 
             self.steps += 1;
             match opcode {
-                0x90 | 0xFA | 0xFB | 0xFC | 0xFD => {
+                0x90 | 0xFC | 0xFD => {
                     self.direction_down = opcode == 0xFD;
                 }
+                0xFA => self.interrupt_enabled = false,
+                0xFB => self.interrupt_enabled = true,
                 0xF4 => {
+                    if self.interrupt_enabled
+                        && self.next_scan_code < self.pending_scan_codes.len()
+                    {
+                        if self.deliver_interrupt(0x21) {
+                            continue;
+                        }
+                        if self.stop_reason.is_some() { return; }
+                    }
                     self.stop_reason = Some(StopReason::WaitingForInput);
                     return;
                 }
@@ -552,6 +625,17 @@ impl BurhanEmulator {
                     let Some(address) = self.pop() else { self.fail(self.reg(4) as usize); return; };
                     self.set_eip(address);
                 }
+                0xCF => {
+                    let Some(address) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    let Some(_cs) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    let Some(flags) = self.pop() else { self.fail(self.reg(4) as usize); return; };
+                    self.set_eip(address);
+                    self.carry_flag = flags & 1 != 0;
+                    self.zero_flag = flags & (1 << 6) != 0;
+                    self.sign_flag = flags & (1 << 7) != 0;
+                    self.interrupt_enabled = flags & (1 << 9) != 0;
+                    self.overflow_flag = flags & (1 << 11) != 0;
+                }
                 0xC2 => {
                     let Some(extra) = self.fetch16() else { self.fail(self.eip() as usize); return; };
                     let Some(address) = self.pop() else { self.fail(self.reg(4) as usize); return; };
@@ -574,7 +658,14 @@ impl BurhanEmulator {
                     let port = if opcode == 0xE4 {
                         match self.fetch8() { Some(p) => p as u16, None => { self.fail(self.eip() as usize); return; } }
                     } else { self.reg(2) as u16 };
-                    self.write_reg8(0, if port == 0x60 { 0 } else { 0 });
+                    let value = if port == 0x60 && self.next_scan_code < self.pending_scan_codes.len() {
+                        let value = self.pending_scan_codes[self.next_scan_code];
+                        self.next_scan_code += 1;
+                        value
+                    } else {
+                        0
+                    };
+                    self.write_reg8(0, value);
                 }
                 0xAB | 0xAA => {
                     let count = if repeat { self.reg(1) as usize } else { 1 };
@@ -589,13 +680,56 @@ impl BurhanEmulator {
                     self.set_reg(7, destination);
                     if repeat { self.set_reg(1, 0); }
                 }
+                0xFF => {
+                    let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
+                    let extension = (modrm >> 3) & 7;
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    match extension {
+                        0 | 1 => {
+                            let Some(current) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                            let result = if extension == 0 {
+                                current.wrapping_add(1)
+                            } else {
+                                current.wrapping_sub(1)
+                            };
+                            self.zero_flag = result == 0;
+                            self.sign_flag = result & 0x8000_0000 != 0;
+                            if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
+                        }
+                        2 => {
+                            let Some(target) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                            if !self.push(self.eip()) { self.fail(self.reg(4) as usize); return; }
+                            self.set_eip(target);
+                        }
+                        4 => {
+                            let Some(target) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                            self.set_eip(target);
+                        }
+                        6 => {
+                            let Some(value) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                            if !self.push(value) { self.fail(self.reg(4) as usize); return; }
+                        }
+                        _ => { self.stop_reason = Some(StopReason::UnsupportedOpcode(opcode)); return; }
+                    }
+                }
                 0x0F => {
                     let Some(second) = self.fetch8() else { self.fail(self.eip() as usize); return; };
                     match second {
                         0x01 => {
                             let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
-                            if self.decode_rm(modrm).is_none() { self.fail(self.eip() as usize); return; }
-                            // LIDT/LGDT are treated as metadata-only in this non-interrupting model.
+                            let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                            // LIDT loads the descriptor table used by the synthetic IRQ1 path.
+                            if ((modrm >> 3) & 7) == 3 {
+                                if let Operand::Memory(address) = operand {
+                                    let Some(limit) = self.read_u16(address) else { self.fail(address as usize); return; };
+                                    let Some(base) = self.read_u32(address.wrapping_add(2)) else {
+                                        self.fail(address.wrapping_add(2) as usize);
+                                        return;
+                                    };
+                                    self.idtr_limit = limit;
+                                    self.idtr_base = base;
+                                }
+                            }
                         }
                         0xB6 | 0xB7 => {
                             let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
@@ -713,6 +847,20 @@ mod tests {
         let emulator = BurhanEmulator::run_kernel(&code);
         assert_eq!(emulator.vga[0], 0x2A);
         assert_eq!(emulator.ram[VGA_BASE], 0x2A);
+    }
+
+    #[test]
+    fn delivers_set1_scan_code_through_generated_irq1_handler() {
+        let payload = crate::compiler::mujammi::compile_baremetal_program(
+            crate::compiler::shell::default_kernel_program(),
+        ).unwrap();
+        let emulator = BurhanEmulator::run_kernel_with_scan_codes(&payload, &[0x21]); // Arabic ب
+        assert_eq!(emulator.stop_reason, Some(StopReason::WaitingForInput));
+        let line_start = crate::compiler::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS as usize;
+        let typed = u32::from_le_bytes(
+            emulator.ram[line_start..line_start + 4].try_into().unwrap(),
+        );
+        assert_eq!(typed, 'ب' as u32);
     }
 
     #[test]
