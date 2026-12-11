@@ -152,10 +152,16 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
     let register = register.trim().to_ascii_uppercase();
     let register_code = match register.as_str() {
         "RAX" => 0b000,
+        "RCX" => 0b001,
+        "RDX" => 0b010,
         "RBX" => 0b011,
+        "RSP" => 0b100,
+        "RBP" => 0b101,
+        "RSI" => 0b110,
+        "RDI" => 0b111,
         _ => {
             return Err(format!(
-                "المسجل «{register}» غير مدعوم؛ المتاح حالياً RAX وRBX."
+                "المسجل «{register}» غير مدعوم؛ المتاح RAX وRCX وRDX وRBX وRSP وRBP وRSI وRDI."
             ));
         }
     };
