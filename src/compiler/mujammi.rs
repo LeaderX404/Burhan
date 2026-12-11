@@ -2420,6 +2420,9 @@ fn build_shell_dispatcher(
             mismatch_branches.push(code.len() - 4);
         }
 
+        // The dispatcher was entered by CALL; discard its return address before
+        // transferring control so repeated runtime jumps do not leak stack space.
+        code.extend_from_slice(&[0x83, 0xC4, 0x04]); // ADD ESP, 4
         code.push(0xE9); // Matched label: transfer control into its payload address.
         let jump_displacement = code.len();
         code.extend_from_slice(&[0, 0, 0, 0]);
