@@ -91,7 +91,9 @@ pub fn build_boot_sector() -> Vec<u8> {
     // Ask the BIOS to enter VGA Mode 13h: 320x200 indexed color, one byte per pixel.
     boot.extend_from_slice(&[
         0xB8, 0x13, 0x00,       // MOV AX, 0013h
-        0xCD, 0x10,             // INT 10h, set video mode 3
+        0xCD, 0x10,             // INT 10h, set VGA Mode 13h
+        0x31, 0xC0,             // XOR AX, AX (BIOS may clobber DS)
+        0x8E, 0xD8,             // MOV DS, AX
     ]);
 
     // Enable the A20 gate through the fast A20 port.
@@ -191,7 +193,7 @@ mod tests {
     #[test]
     fn initializes_vga_mode_13h_before_entering_protected_mode() {
         let boot = build_boot_sector();
-        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x13, 0x00, 0xCD, 0x10]));
+        assert!(boot.windows(9).any(|bytes| bytes == [0xB8, 0x13, 0x00, 0xCD, 0x10, 0x31, 0xC0, 0x8E, 0xD8]));
         assert!(boot.windows(4).any(|bytes| bytes == [0xE4, 0x92, 0x24, 0xFE]));
         assert_eq!(super::FRAMEBUFFER_ADDRESS, 0xA0000);
         assert_eq!(super::SCREEN_WIDTH * super::SCREEN_HEIGHT * super::BYTES_PER_PIXEL, 64_000);
