@@ -32,3 +32,33 @@ jobs:
 
       - name: Check, test, build, and verify Burhan
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
+
+  verify-windows-msvc:
+    name: Verify with Windows MSVC
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up stable Rust for MSVC
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
+
+      - name: Verify the MSVC Rust host
+        shell: pwsh
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          rustc -vV
+          cargo -V
+
+      - name: Check all targets
+        shell: pwsh
+        run: cargo check --all-targets
+
+      - name: Run all tests
+        shell: pwsh
+        run: cargo test --all-targets
