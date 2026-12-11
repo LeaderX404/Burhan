@@ -5,3 +5,4 @@ pub mod shajara;
 pub mod iraab;
 pub mod mantiq;
 pub mod mujammi;
+pub mod encoder;
