@@ -18,7 +18,7 @@ pub const BFS_HEADER_SIZE: usize = 20;
 pub const SECTOR_SIZE: usize = 512;
 pub const MAX_FILE_NAME_CHARS: usize = 32;
 pub const MAX_FILE_TEXT_CHARS: usize = (SECTOR_SIZE - BFS_HEADER_SIZE) / 4 - MAX_FILE_NAME_CHARS;
-pub const MIN_DISK_SECTORS: u32 = BFS_DATA_LBA_BASE + 1;
+pub const MIN_DISK_SECTORS: u32 = BFS_DATA_LBA_BASE + 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BfsError {
@@ -115,7 +115,7 @@ impl AtaPioSectorDevice {
     /// The caller must be executing at CPL0, own the primary IDE channel, and
     /// ensure the device has at least `sectors` addressable LBA28 sectors.
     pub unsafe fn new(sectors: u32) -> Result<Self, BfsError> {
-        if sectors <= BFS_DATA_LBA_BASE {
+        if sectors < MIN_DISK_SECTORS {
             return Err(BfsError::DiskTooSmall);
         }
         Ok(Self { sectors })
@@ -278,7 +278,7 @@ pub struct BurhanFileSystem<D> {
 
 impl<D: SectorDevice> BurhanFileSystem<D> {
     pub fn new(device: D) -> Result<Self, BfsError> {
-        if device.sector_count() <= MIN_DISK_SECTORS {
+        if device.sector_count() < MIN_DISK_SECTORS {
             return Err(BfsError::DiskTooSmall);
         }
         Ok(Self { device })
@@ -451,6 +451,15 @@ mod tests {
 
     fn filesystem() -> BurhanFileSystem<MemoryDisk> {
         BurhanFileSystem::new(MemoryDisk::new(20_480)).unwrap()
+    }
+
+    #[test]
+    fn rejects_a_disk_with_no_first_abjad_data_sector() {
+        assert!(matches!(
+            BurhanFileSystem::new(MemoryDisk::new((super::MIN_DISK_SECTORS - 1) as usize)),
+            Err(BfsError::DiskTooSmall)
+        ));
+        assert!(BurhanFileSystem::new(MemoryDisk::new(super::MIN_DISK_SECTORS as usize)).is_ok());
     }
 
     #[test]
