@@ -141,11 +141,12 @@ fn parse_integer(value: &str) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::{ASTNode, Parser};
-    use crate::compiler::lexer::tokenize;
+    use crate::compiler::lexer::{attach_aether_signature, tokenize};
 
     #[test]
     fn يبني_شجرة_اطبع_التحية_10() {
-        let tokens = tokenize("اطبع التحية 10");
+        let signed = attach_aether_signature("اطبع التحية 10");
+        let tokens = tokenize(&signed).expect("بصمة الأثير صحيحة");
         let mut parser = Parser::new(tokens);
 
         let ast = parser.parse().expect("يجب أن تكون الجملة صحيحة");
@@ -166,7 +167,8 @@ mod tests {
 
     #[test]
     fn يرفض_غياب_المفعول_به() {
-        let tokens = tokenize("اطبع 10");
+        let signed = attach_aether_signature("اطبع 10");
+        let tokens = tokenize(&signed).expect("بصمة الأثير صحيحة");
         let mut parser = Parser::new(tokens);
 
         let error = parser.parse().expect_err("يجب رفض النحو غير المكتمل");
@@ -175,7 +177,8 @@ mod tests {
 
     #[test]
     fn يقبل_الأرقام_العربية() {
-        let tokens = tokenize("اطبع التحية ١٠");
+        let signed = attach_aether_signature("اطبع التحية ١٠");
+        let tokens = tokenize(&signed).expect("بصمة الأثير صحيحة");
         let mut parser = Parser::new(tokens);
 
         let ast = parser.parse().expect("يجب قبول الرقم العربي");
