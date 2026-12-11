@@ -68,6 +68,8 @@ fn build_executable(arabic_code: &str) {
         }
     };
 
+    let code_size = program.code.len();
+    let data_size = program.data.len();
     let elf_bytes = build_elf(program.code, program.data);
 
     if let Err(error) = std::fs::write("program.elf", &elf_bytes) {
@@ -88,8 +90,8 @@ fn build_executable(arabic_code: &str) {
         }
     }
 
-    println!("حجم مقطع الكود: {} بايت", program.code.len());
-    println!("حجم مقطع البيانات: {} بايت", program.data.len());
+    println!("حجم مقطع الكود: {} بايت", code_size);
+    println!("حجم مقطع البيانات: {} بايت", data_size);
     println!("حجم ملف ELF64: {} بايت", elf_bytes.len());
     println!("تم إنشاء ملف program.elf كملف تنفيذي عربي");
 }
