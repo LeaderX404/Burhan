@@ -306,7 +306,7 @@ mod tests {
         let source = "قارن المسجل_الأول مع 5\nاقفز loop_start\nالشاشة";
         assert_eq!(
             translate_to_asm(source),
-            "CMP RAX, 5\nJMP loop_start\nsyscall"
+            "CMP RAX, 5\nJMP loop_start\nSYSCALL"
         );
     }
 
