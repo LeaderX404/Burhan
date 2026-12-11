@@ -1,9 +1,25 @@
 //! شجرة الجذور المترابطة التي تمثل قضايا برهان.
 //!
-//! تمثل العقد مفاهيم أو أعياناً لغوية، وتمثل العلاقات الروابط
-//! الدلالية والإعرابية بينها. لا يعتمد هذا النموذج على ترتيب الأسطر.
+//! تمثل العقد قضايا أو مفاهيم لغوية، وتمثل العلاقات الروابط
+//! الدلالية والمنطقية بينها. لا يعتمد هذا النموذج على ترتيب الأسطر.
 
 use super::iraab::IraabState;
+
+/// قطبية القضية: إثبات أو نفي.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Polarity {
+    Muthbat,
+    Nafi,
+}
+
+impl Polarity {
+    pub fn label(self, concept: &str) -> String {
+        match self {
+            Self::Muthbat => concept.to_owned(),
+            Self::Nafi => format!("ليس {concept}"),
+        }
+    }
+}
 
 /// أنواع العلاقات بين عقد شجرة برهان.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,10 +30,12 @@ pub enum RelationKind {
     Mafool,
     /// علاقة الإضافة.
     Mudaf,
-    /// محمول كلي: كل أفراد العقدة المصدر يتصفون بالعقدة الهدف.
+    /// محمول كلي: كل أفراد المصدر يتصفون بالهدف.
     UniversalPredicate,
     /// انتماء فرد إلى صنف.
     InstanceOf,
+    /// قضية شرطية: إذا تحقق المصدر تحقق الهدف.
+    Conditional,
 }
 
 /// حافة موجهة من عقدة إلى عقدة أخرى.
@@ -36,6 +54,10 @@ pub struct JidhrNode {
     pub concept: String,
     /// الحالة الإعرابية للعقدة في القضية.
     pub iraab: IraabState,
+    /// قطبية القضية (مثبتة أو منفية).
+    pub polarity: Polarity,
+    /// هل القضية مقررة الوجود/الصدق ضمن المقدمات؟
+    pub is_asserted: bool,
     /// هل تمثل العقدة فعلاً يحتاج إلى فاعل؟
     pub is_verb: bool,
     /// العلاقات الخارجة من هذه العقدة.
@@ -52,14 +74,32 @@ impl JidhrNode {
             root: root.into_iter().collect(),
             concept: concept.into(),
             iraab,
+            polarity: Polarity::Muthbat,
+            is_asserted: false,
             is_verb: false,
             relations: Vec::new(),
         }
     }
 
+    /// تحويل القضية إلى صيغة النفي.
+    pub fn as_negated(mut self) -> Self {
+        self.polarity = Polarity::Nafi;
+        self
+    }
+
+    /// إعلان القضية مقدمة مثبتة في الرسم.
+    pub fn as_asserted(mut self) -> Self {
+        self.is_asserted = true;
+        self
+    }
+
     pub fn as_verb(mut self) -> Self {
         self.is_verb = true;
         self
+    }
+
+    pub fn label(&self) -> String {
+        self.polarity.label(&self.concept)
     }
 }
 
@@ -105,7 +145,7 @@ impl JidhrGraph {
 
 #[cfg(test)]
 mod tests {
-    use super::{JidhrGraph, JidhrNode, RelationKind};
+    use super::{JidhrGraph, JidhrNode, Polarity, RelationKind};
     use crate::compiler::iraab::IraabState;
 
     #[test]
@@ -127,5 +167,12 @@ mod tests {
             .unwrap();
 
         assert_eq!(graph.node(subject).unwrap().relations[0].target, class);
+    }
+
+    #[test]
+    fn يدعم_تمثيل_القضية_المنفية() {
+        let node = JidhrNode::new("أ".chars(), "أ", IraabState::Marfoo).as_negated();
+        assert_eq!(node.polarity, Polarity::Nafi);
+        assert_eq!(node.label(), "ليس أ");
     }
 }
