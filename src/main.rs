@@ -9,10 +9,12 @@ use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
-const HELLO_WORLD_PROGRAM: &str = r#"علامة_البداية:
-اطبع "مرحباً بالعالم"
-اقفز إلى علامة_النهاية
-علامة_النهاية:"#;
+const COUNTDOWN_PROGRAM: &str = r#"احمل ٣ في المسجل_الثاني
+علامة_الحلقة:
+اطبع "مرحباً"
+اطرح ١ من المسجل_الثاني
+قارن المسجل_الثاني بـ ٠
+إذا كان أكبر اقفز إلى علامة_الحلقة"#;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -21,7 +23,7 @@ fn main() {
         Some("asm") | Some("assembler") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                HELLO_WORLD_PROGRAM.to_owned()
+                COUNTDOWN_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
@@ -31,7 +33,7 @@ fn main() {
         Some("build") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                HELLO_WORLD_PROGRAM.to_owned()
+                COUNTDOWN_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
