@@ -151,3 +151,21 @@ fn run_logic_engine() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::COUNTDOWN_PROGRAM;
+    use crate::compiler::mujammi::compile_program;
+
+    #[test]
+    fn يبني_برنامج_العد_التنازلي_بقفزة_خلفية() {
+        let program = compile_program(COUNTDOWN_PROGRAM).unwrap();
+
+        assert_eq!(program.data, "مرحباً".as_bytes());
+
+        // Expected loop branch: JG -50, targeting the loop label.
+        assert!(program.code.windows(6).any(|bytes| {
+            bytes == [0x0F, 0x8F, 0xCE, 0xFF, 0xFF, 0xFF]
+        }));
+    }
+}
