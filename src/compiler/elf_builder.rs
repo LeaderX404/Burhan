@@ -5,6 +5,7 @@
 
 const ELF_HEADER_SIZE: usize = 64;
 const PROGRAM_HEADER_SIZE: usize = 56;
+const PROGRAM_HEADER_COUNT: u16 = 2;
 const CODE_FILE_OFFSET: usize = 0x1000;
 const IMAGE_BASE: u64 = 0x0040_0000;
 const ENTRY_POINT: u64 = IMAGE_BASE + CODE_FILE_OFFSET as u64;
@@ -37,7 +38,7 @@ pub fn build_elf(code_bytes: Vec<u8>) -> Vec<u8> {
     write_u32(&mut elf, 48, 0); // e_flags
     write_u16(&mut elf, 52, ELF_HEADER_SIZE as u16);
     write_u16(&mut elf, 54, PROGRAM_HEADER_SIZE as u16);
-    write_u16(&mut elf, 56, 1); // one program header
+    write_u16(&mut elf, 56, PROGRAM_HEADER_COUNT); // PT_LOAD + PT_GNU_STACK
     write_u16(&mut elf, 58, 0); // e_shentsize
     write_u16(&mut elf, 60, 0); // e_shnum
     write_u16(&mut elf, 62, 0); // e_shstrndx
@@ -52,6 +53,12 @@ pub fn build_elf(code_bytes: Vec<u8>) -> Vec<u8> {
     write_u64(&mut elf, ph + 32, file_size_u64); // p_filesz
     write_u64(&mut elf, ph + 40, file_size_u64); // p_memsz
     write_u64(&mut elf, ph + 48, PAGE_ALIGNMENT); // p_align
+
+    // PT_GNU_STACK: readable/writable, explicitly non-executable stack.
+    let stack_ph = ph + PROGRAM_HEADER_SIZE;
+    write_u32(&mut elf, stack_ph, 0x6474_E551); // PT_GNU_STACK
+    write_u32(&mut elf, stack_ph + 4, 0x6); // PF_R | PF_W
+    write_u64(&mut elf, stack_ph + 48, 0x10); // p_align
 
     // The code begins at a page boundary, matching ENTRY_POINT.
     elf.extend_from_slice(&code_bytes);
@@ -95,6 +102,21 @@ mod tests {
         assert_eq!(
             u64::from_le_bytes(elf[32..40].try_into().unwrap()),
             64
+        );
+    }
+
+    #[test]
+    fn declares_a_non_executable_stack() {
+        let elf = build_elf(vec![0xC3]);
+        let stack_ph = 64 + 56;
+
+        assert_eq!(
+            u32::from_le_bytes(elf[stack_ph..stack_ph + 4].try_into().unwrap()),
+            0x6474_E551
+        );
+        assert_eq!(
+            u32::from_le_bytes(elf[stack_ph + 4..stack_ph + 8].try_into().unwrap()),
+            0x6
         );
     }
 
