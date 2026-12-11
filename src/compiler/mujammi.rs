@@ -1412,7 +1412,7 @@ fn build_keyboard_consumer(
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
     let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
     let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
-    let mut code = vec![0xFB]; // STI
+    let mut code = vec![0xFA]; // CLI: make the empty-check and dequeue atomic against IRQ1.
     let loop_label = consumer_offset + code.len();
 
     code.extend_from_slice(&[0x8B, 0x35]);
@@ -1434,6 +1434,7 @@ fn build_keyboard_consumer(
     let read_pointer_ready = consumer_offset + code.len();
     code.extend_from_slice(&[0x89, 0x35]);
     code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV [read_pointer], ESI
+    code.push(0xFB); // STI: the ring slot is now released; IRQ1 may enqueue again.
     patch_rel32(&mut code, no_wrap_branch, consumer_offset, read_pointer_ready)?;
 
     let mut next_mapping_branches = Vec::new();
@@ -1500,7 +1501,7 @@ fn build_keyboard_consumer(
     code.extend_from_slice(&[0, 0, 0, 0]);
 
     let idle_label = consumer_offset + code.len();
-    code.push(0xF4); // HLT until IRQ1 queues another character.
+    code.extend_from_slice(&[0xFB, 0xF4]); // STI; HLT is an atomic interruptible idle sequence.
     code.push(0xE9); // JMP poll loop after IRET resumes after HLT.
     let idle_loop_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
