@@ -1,7 +1,7 @@
 //! مُرمّز تعليمات محدود لمعمارية x86_64.
 //!
-//! يدعم ترميز MOV وADD وSUB على RAX/RBX مع قيمة فورية موقعة 32-bit،
-//! إضافة إلى RET. لا يعتمد على NASM أو GAS أو GCC.
+//! يدعم MOV وADD وSUB وCMP وJMP وSYSCALL وXOR وRET.
+//! لا يعتمد على NASM أو GAS أو GCC.
 
 #[derive(Debug, Clone, Copy)]
 struct OpcodeSpec {
@@ -11,7 +11,7 @@ struct OpcodeSpec {
     has_immediate: bool,
 }
 
-/// جدول تعليمات x86_64 المدعومة في هذا الإصدار.
+/// جدول ترميز التعليمات ذات الصيغة العامة في هذا الإصدار.
 /// المجموعة 0 من 81 هي ADD، والمجموعة 5 هي SUB.
 /// C7 /0 ترمز MOV r/m64, imm32 مع REX.W.
 const OPCODE_TABLE: &[OpcodeSpec] = &[
@@ -39,25 +39,75 @@ const OPCODE_TABLE: &[OpcodeSpec] = &[
         extension: None,
         has_immediate: false,
     },
+    OpcodeSpec {
+        mnemonic: "SYSCALL",
+        opcode: &[0x0F, 0x05],
+        extension: None,
+        has_immediate: false,
+    },
 ];
 
-/// يحول تعليمة Intel واحدة إلى بايتات x86_64 خام.
-///
-/// أمثلة:
-/// - MOV RAX, 5 -> 48 C7 C0 05 00 00 00
-/// - ADD RBX, 3 -> 48 81 C3 03 00 00 00
-/// - SUB RAX, 1 -> 48 81 E8 01 00 00 00
-/// - RET -> C3
+/// تحويل تعليمة Intel واحدة إلى بايتات x86_64 خام.
 pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
     let instruction = asm_instruction.trim();
     if instruction.is_empty() {
         return Err("تعليمة Assembly فارغة.".to_owned());
     }
 
-    let (mnemonic, spec) = find_opcode(instruction)?;
+    let mnemonic = instruction
+        .split_whitespace()
+        .next()
+        .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
+        .to_ascii_uppercase();
+
+    // CMP accumulator, imm32 has the compact accumulator-specific encoding.
+    if mnemonic == "CMP" {
+        let operands = instruction[mnemonic.len()..].trim();
+        let (register, immediate) = operands
+            .split_once(',')
+            .ok_or_else(|| "صيغة CMP تتطلب RAX وقيمة فورية.".to_owned())?;
+
+        if !register.trim().eq_ignore_ascii_case("RAX") {
+            return Err("الترميز الحالي يدعم CMP RAX, imm32 فقط.".to_owned());
+        }
+
+        let immediate = parse_signed_imm32(immediate.trim())?;
+        let mut bytes = vec![0x48, 0x3D];
+        bytes.extend_from_slice(&immediate.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    // JMP rel32: the operand is a signed displacement from the next instruction.
+    if mnemonic == "JMP" {
+        let displacement = instruction[mnemonic.len()..].trim();
+        if displacement.is_empty() || displacement.contains(char::is_whitespace) {
+            return Err("صيغة JMP تتطلب إزاحة نسبية rel32 رقمية.".to_owned());
+        }
+
+        let displacement = parse_signed_imm32(displacement)?;
+        let mut bytes = vec![0xE9];
+        bytes.extend_from_slice(&displacement.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    // The first encoder revision intentionally implements only XOR RAX, RAX.
+    if mnemonic == "XOR" {
+        if instruction.eq_ignore_ascii_case("XOR RAX, RAX") {
+            return Ok(vec![0x48, 0x31, 0xC0]);
+        }
+        return Err("الترميز الحالي يدعم XOR RAX, RAX فقط.".to_owned());
+    }
+
+    let spec = OPCODE_TABLE
+        .iter()
+        .find(|spec| spec.mnemonic == mnemonic)
+        .ok_or_else(|| format!("لا يوجد ترميز لل opcode «{mnemonic}» في الجدول الحالي."))?;
+
     if !spec.has_immediate {
-        if instruction != mnemonic {
-            return Err(format!("التعليمة {mnemonic} لا تقبل معاملات."));
+        if instruction != spec.mnemonic
+            && !instruction.eq_ignore_ascii_case(spec.mnemonic)
+        {
+            return Err(format!("التعليمة {} لا تقبل معاملات.", spec.mnemonic));
         }
         return Ok(spec.opcode.to_vec());
     }
@@ -95,20 +145,6 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-fn find_opcode(instruction: &str) -> Result<(&str, &'static OpcodeSpec), String> {
-    let mnemonic = instruction
-        .split_whitespace()
-        .next()
-        .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
-        .to_ascii_uppercase();
-
-    OPCODE_TABLE
-        .iter()
-        .find(|spec| spec.mnemonic == mnemonic)
-        .map(|spec| (spec.mnemonic, spec))
-        .ok_or_else(|| format!("لا يوجد ترميز لل opcode «{mnemonic}» في الجدول الحالي."))
-}
-
 fn parse_signed_imm32(value: &str) -> Result<i32, String> {
     let parsed = if let Some(hex) = value.strip_prefix("-0x").or_else(|| value.strip_prefix("-0X")) {
         let magnitude = i64::from_str_radix(hex, 16)
@@ -116,7 +152,7 @@ fn parse_signed_imm32(value: &str) -> Result<i32, String> {
         -magnitude
     } else if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
         i64::from_str_radix(hex, 16)
-            .map_err(|_| format!("قيمة فورية غير صحيحة «{value}». "))?
+            .map_err(|_| format!("قيمة فورية غير صحيحة «{value}»."))?
     } else {
         value
             .parse::<i64>()
@@ -125,7 +161,7 @@ fn parse_signed_imm32(value: &str) -> Result<i32, String> {
 
     i32::try_from(parsed).map_err(|_| {
         format!(
-            "القيمة «{value}» خارج مجال immediate الموقّع 32-bit المستخدم في هذا الترميز."
+            "القيمة «{value}» خارج مجال immediate/displacement الموقّع 32-bit."
         )
     })
 }
@@ -167,6 +203,35 @@ mod tests {
     }
 
     #[test]
+    fn encodes_cmp_rax_imm32() {
+        assert_eq!(
+            encode_to_bytes("CMP RAX, 5").unwrap(),
+            vec![0x48, 0x3D, 0x05, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_jmp_forward_rel32() {
+        assert_eq!(
+            encode_to_bytes("JMP 8").unwrap(),
+            vec![0xE9, 0x08, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn encodes_syscall() {
+        assert_eq!(encode_to_bytes("SYSCALL").unwrap(), vec![0x0F, 0x05]);
+    }
+
+    #[test]
+    fn encodes_xor_rax_rax() {
+        assert_eq!(
+            encode_to_bytes("XOR RAX, RAX").unwrap(),
+            vec![0x48, 0x31, 0xC0]
+        );
+    }
+
+    #[test]
     fn encodes_ret() {
         assert_eq!(encode_to_bytes("RET").unwrap(), vec![0xC3]);
     }
@@ -181,9 +246,11 @@ mod tests {
 
     #[test]
     fn rejects_unsupported_mnemonics_registers_and_immediate_ranges() {
-        assert!(encode_to_bytes("JMP label").is_err());
         assert!(encode_to_bytes("MOV RCX, 1").is_err());
         assert!(encode_to_bytes("MOV RAX, 2147483648").is_err());
         assert!(encode_to_bytes("RET 1").is_err());
+        assert!(encode_to_bytes("XOR RBX, RBX").is_err());
+        assert!(encode_to_bytes("CMP RBX, 1").is_err());
+        assert!(encode_to_bytes("JMP some_label").is_err());
     }
 }
