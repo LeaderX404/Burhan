@@ -5,7 +5,7 @@
 //! protected-mode IRQ1/IDT stub; this module intentionally does not execute
 //! privileged port I/O from the hosted compiler process.
 
-use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU32, AtomicUsize, Ordering};
 
 /// BIOS real-mode keyboard interrupt vector (INT 09h).
 pub const BIOS_KEYBOARD_INTERRUPT_VECTOR: u8 = 0x09;
@@ -56,8 +56,25 @@ pub const KEY_MAP: &[KeyMapEntry] = &[
     KeyMapEntry { scan_code: 0x35, arabic: 'ظ' },
 ];
 
+const KEY_BUFFER_CAPACITY: usize = 128;
+
 static PENDING_SCAN_CODE: AtomicU8 = AtomicU8::new(0);
-static LAST_ARABIC_CHARACTER: AtomicU32 = AtomicU32::new(0);
+static KEY_BUFFER: [AtomicU32; KEY_BUFFER_CAPACITY] =
+    [const { AtomicU32::new(0) }; KEY_BUFFER_CAPACITY];
+static KEY_BUFFER_READ: AtomicUsize = AtomicUsize::new(0);
+static KEY_BUFFER_WRITE: AtomicUsize = AtomicUsize::new(0);
+
+fn push_arabic_character(character: char) {
+    let write = KEY_BUFFER_WRITE.load(Ordering::Relaxed);
+    let next = (write + 1) % KEY_BUFFER_CAPACITY;
+    let read = KEY_BUFFER_READ.load(Ordering::Acquire);
+    if next == read {
+        return; // Drop the newest character when the ring buffer is full.
+    }
+
+    KEY_BUFFER[write].store(character as u32, Ordering::Relaxed);
+    KEY_BUFFER_WRITE.store(next, Ordering::Release);
+}
 
 /// Translate one Set-1 make scan code to an Arabic Unicode character.
 pub fn translate_scan_code(scan_code: u8) -> Option<char> {
@@ -87,14 +104,26 @@ pub fn submit_scan_code(scan_code: u8) {
 pub fn arabic_keyboard_handler() {
     let scan_code = PENDING_SCAN_CODE.swap(0, Ordering::AcqRel);
     if let Some(character) = translate_scan_code(scan_code) {
-        LAST_ARABIC_CHARACTER.store(character as u32, Ordering::Release);
+        push_arabic_character(character);
     }
 }
 
-/// Return and clear the most recently translated Arabic character.
-pub fn take_last_arabic_character() -> Option<char> {
-    let code_point = LAST_ARABIC_CHARACTER.swap(0, Ordering::AcqRel);
+/// Remove the next translated Arabic character from the single-producer ring buffer.
+pub fn take_next_arabic_character() -> Option<char> {
+    let read = KEY_BUFFER_READ.load(Ordering::Relaxed);
+    let write = KEY_BUFFER_WRITE.load(Ordering::Acquire);
+    if read == write {
+        return None;
+    }
+
+    let code_point = KEY_BUFFER[read].swap(0, Ordering::Relaxed);
+    KEY_BUFFER_READ.store((read + 1) % KEY_BUFFER_CAPACITY, Ordering::Release);
     char::from_u32(code_point)
+}
+
+/// Backward-compatible name for consuming the next buffered key character.
+pub fn take_last_arabic_character() -> Option<char> {
+    take_next_arabic_character()
 }
 
 #[cfg(test)]
