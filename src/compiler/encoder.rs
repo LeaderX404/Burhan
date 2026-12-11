@@ -123,7 +123,7 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         ("JG", &[0x0F, 0x8F]),
         ("JL", &[0x0F, 0x8C]),
     ];
-    if let Some((_, opcode)) = conditional_opcodes.iter().find(|(name, _)| *name == mnemonic) {
+    if let Some((_, opcode)) = conditional_opcodes.iter().find(|(name, _)| *name == mnemonic.as_str()) {
         let displacement = instruction[mnemonic.len()..].trim();
         let displacement = parse_signed_imm32(displacement)?;
         let mut bytes = opcode.to_vec();
