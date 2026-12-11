@@ -5,6 +5,7 @@
 //! joining forms are recalculated after insertion and backspace.
 
 use super::font::{shape_text, ShapedGlyph};
+use super::bfs::{BfsError, BurhanFileSystem, SectorDevice};
 
 pub const PROMPT: &str = "برهان> ";
 pub const MAX_LINE_CHARS: usize = 96;
@@ -36,6 +37,7 @@ pub enum ShellAction {
     OpenFile { name: String },
     Jump(String),
     Noop,
+    Status(String),
     Unknown(String),
 }
 
@@ -119,6 +121,28 @@ impl Default for Shell {
 /// Parse and dispatch one completed UTF-8 command line.
 pub fn execute(line: &str) -> ShellAction {
     execute_command(parse_command(line))
+}
+
+/// Execute shell commands against a sector device. This is the testable command
+/// runtime shared by the BFS host harness and the ring-zero ATA PIO backend.
+pub fn execute_with_bfs<D: SectorDevice>(
+    line: &str,
+    filesystem: &mut BurhanFileSystem<D>,
+) -> ShellAction {
+    match parse_command(line) {
+        ShellCommand::SaveFile { name, text } => match filesystem.save(&name, &text) {
+            Ok(lba) => ShellAction::Status(format!("تم حفظ «{name}» في القطاع {lba}.")),
+            Err(error) => ShellAction::Status(error.to_string()),
+        },
+        ShellCommand::OpenFile { name } => match filesystem.open(&name) {
+            Ok(text) => ShellAction::DrawText {
+                glyphs: shape_text(&text),
+                text,
+            },
+            Err(error) => ShellAction::Status(error.to_string()),
+        },
+        command => execute_command(command),
+    }
 }
 
 pub fn parse_command(line: &str) -> ShellCommand {
@@ -231,6 +255,23 @@ mod tests {
             super::execute("افتح رسالة"),
             super::ShellAction::OpenFile { name: "رسالة".into() }
         );
+    }
+
+    #[test]
+    fn execute_with_bfs_saves_and_reopens_by_abjad_sector() {
+        use super::{execute_with_bfs, ShellAction};
+        use crate::compiler::bfs::{BurhanFileSystem, MemoryDisk};
+        let disk = MemoryDisk::new(20_480);
+        let mut fs = BurhanFileSystem::new(disk).unwrap();
+
+        assert!(matches!(
+            execute_with_bfs("احفظ أحمد مرحباً", &mut fs),
+            ShellAction::Status(message) if message.contains("القطاع 4149")
+        ));
+        assert!(matches!(
+            execute_with_bfs("افتح أحمد", &mut fs),
+            ShellAction::DrawText { text, .. } if text == "مرحباً"
+        ));
     }
 
     #[test]
