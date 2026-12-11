@@ -1150,7 +1150,7 @@ pub fn screen_text_preview(vga_memory: &[u8]) -> String {
         let first = cells.iter().position(|ch| *ch != ' ');
         let last = cells.iter().rposition(|ch| *ch != ' ');
         if let (Some(first), Some(last)) = (first, last) {
-            let logical_line: String = cells[first..=last].iter().rev().collect();
+            let logical_line: String = cells[first..=last].iter().copied().rev().collect();
             let logical_line = logical_line.trim();
             if !logical_line.is_empty() {
                 output.push_str(logical_line);
@@ -1224,6 +1224,42 @@ mod tests {
         let emulator = BurhanEmulator::run_kernel(&payload);
         let preview = super::screen_text_preview(&emulator.vga);
         assert!(preview.contains("برهان"), "preview was: {preview:?}");
+    }
+
+    fn scans_for_arabic_input(line: &str) -> Vec<u8> {
+        line.chars().map(|character| {
+            crate::compiler::keyboard::KEY_MAP
+                .iter()
+                .find(|entry| entry.arabic == character)
+                .map(|entry| entry.scan_code)
+                .unwrap_or_else(|| panic!("no Set-1 mapping for {character:?}"))
+        }).collect()
+    }
+
+    #[test]
+    fn generated_kernel_saves_and_reopens_bfs_records_through_virtual_ata_pio() {
+        let payload = crate::compiler::mujammi::compile_baremetal_program(
+            crate::compiler::shell::default_kernel_program(),
+        ).unwrap();
+        let keys = scans_for_arabic_input("احفظ احمد مرحبا\nافتح احمد\n");
+        let emulator = BurhanEmulator::run_kernel_with_scan_codes(&payload, &keys);
+
+        assert_eq!(emulator.stop_reason, Some(StopReason::WaitingForInput));
+        let sector = emulator.virtual_disk.read_sector(4096 + 53).unwrap();
+        assert_eq!(&sector[..4], b"BFS1");
+        assert_eq!(u32::from_le_bytes(sector[8..12].try_into().unwrap()), 53);
+        let preview = super::screen_text_preview(&emulator.vga);
+        assert!(preview.contains("مرحبا"), "screen preview was: {preview:?}");
+    }
+
+    #[test]
+    fn generated_kernel_jump_command_transfers_control_to_a_named_label() {
+        let source = "اطبع \"برهان> \"\nاقفز إلى تخطي\nهدف:\nارسم \"نجاح\" في 312، 72\nتخطي:";
+        let payload = crate::compiler::mujammi::compile_baremetal_program(source).unwrap();
+        let keys = scans_for_arabic_input("اقفز هدف\n");
+        let emulator = BurhanEmulator::run_kernel_with_scan_codes(&payload, &keys);
+        let preview = super::screen_text_preview(&emulator.vga);
+        assert!(preview.contains("نجاح"), "screen preview was: {preview:?}");
     }
 
     #[test]
