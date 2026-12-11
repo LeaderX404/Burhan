@@ -96,6 +96,174 @@ impl SectorDevice for MemoryDisk {
     }
 }
 
+/// Primary-master ATA PIO device. Construction is unsafe because I/O port
+/// instructions require ring-0 execution and exclusive ownership of the IDE
+/// channel. QEMU's `if=ide` primary master uses this same register layout.
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+pub struct AtaPioSectorDevice {
+    sectors: u32,
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+impl AtaPioSectorDevice {
+    /// # Safety
+    /// The caller must be executing at CPL0, own the primary IDE channel, and
+    /// ensure the device has at least `sectors` addressable LBA28 sectors.
+    pub unsafe fn new(sectors: u32) -> Result<Self, BfsError> {
+        if sectors <= BFS_DATA_LBA_BASE {
+            return Err(BfsError::DiskTooSmall);
+        }
+        Ok(Self { sectors })
+    }
+
+    #[inline]
+    unsafe fn outb(port: u16, value: u8) {
+        #[cfg(target_arch = "x86_64")]
+        core::arch::asm!(
+            "out dx, al",
+            in("dx") port,
+            in("al") value,
+            options(nomem, nostack, preserves_flags)
+        );
+        #[cfg(target_arch = "x86")]
+        core::arch::asm!(
+            "out dx, al",
+            in("dx") port,
+            in("al") value,
+            options(nomem, nostack, preserves_flags)
+        );
+    }
+
+    #[inline]
+    unsafe fn inb(port: u16) -> u8 {
+        let value: u8;
+        #[cfg(target_arch = "x86_64")]
+        core::arch::asm!(
+            "in al, dx",
+            in("dx") port,
+            out("al") value,
+            options(nomem, nostack, preserves_flags)
+        );
+        #[cfg(target_arch = "x86")]
+        core::arch::asm!(
+            "in al, dx",
+            in("dx") port,
+            out("al") value,
+            options(nomem, nostack, preserves_flags)
+        );
+        value
+    }
+
+    #[inline]
+    unsafe fn inw(port: u16) -> u16 {
+        let value: u16;
+        core::arch::asm!(
+            "in ax, dx",
+            in("dx") port,
+            out("ax") value,
+            options(nomem, nostack, preserves_flags)
+        );
+        value
+    }
+
+    #[inline]
+    unsafe fn outw(port: u16, value: u16) {
+        core::arch::asm!(
+            "out dx, ax",
+            in("dx") port,
+            in("ax") value,
+            options(nomem, nostack, preserves_flags)
+        );
+    }
+
+    unsafe fn select_sector(&self, lba: u32, command: u8) -> Result<(), BfsError> {
+        if lba >= self.sectors || lba > 0x0FFF_FFFF {
+            return Err(BfsError::AbjadOutOfRange);
+        }
+        Self::wait_not_busy()?;
+        Self::outb(0x1F6, 0xE0 | ((lba >> 24) as u8 & 0x0F));
+        for _ in 0..4 {
+            let _ = Self::inb(0x3F6); // ATA's 400 ns device-select delay.
+        }
+        Self::outb(0x1F2, 1);
+        Self::outb(0x1F3, lba as u8);
+        Self::outb(0x1F4, (lba >> 8) as u8);
+        Self::outb(0x1F5, (lba >> 16) as u8);
+        Self::outb(0x1F7, command);
+        Ok(())
+    }
+
+    unsafe fn wait_not_busy() -> Result<u8, BfsError> {
+        for _ in 0..1_000_000 {
+            let status = Self::inb(0x1F7);
+            if status == 0 || status == 0xFF {
+                return Err(BfsError::Device("لا يوجد جهاز ATA على القناة الأساسية.".into()));
+            }
+            if status & 0x80 == 0 {
+                if status & 0x21 != 0 {
+                    return Err(BfsError::Device(format!("ATA status error: 0x{status:02X}")));
+                }
+                return Ok(status);
+            }
+            core::hint::spin_loop();
+        }
+        Err(BfsError::Device("انتهت مهلة انتظار ATA BSY.".into()))
+    }
+
+    unsafe fn wait_data_request() -> Result<(), BfsError> {
+        for _ in 0..1_000_000 {
+            let status = Self::inb(0x1F7);
+            if status == 0 || status == 0xFF {
+                return Err(BfsError::Device("اختفى جهاز ATA أثناء النقل.".into()));
+            }
+            if status & 0x80 == 0 {
+                if status & 0x21 != 0 {
+                    return Err(BfsError::Device(format!("ATA data error: 0x{status:02X}")));
+                }
+                if status & 0x08 != 0 {
+                    return Ok(());
+                }
+            }
+            core::hint::spin_loop();
+        }
+        Err(BfsError::Device("انتهت مهلة انتظار ATA DRQ.".into()))
+    }
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+impl SectorDevice for AtaPioSectorDevice {
+    fn sector_count(&self) -> u32 {
+        self.sectors
+    }
+
+    fn read_sector(&mut self, lba: u32) -> Result<[u8; SECTOR_SIZE], BfsError> {
+        let mut sector = [0u8; SECTOR_SIZE];
+        unsafe {
+            self.select_sector(lba, 0x20)?;
+            Self::wait_data_request()?;
+            for word in sector.chunks_exact_mut(2) {
+                let value = Self::inw(0x1F0).to_le_bytes();
+                word.copy_from_slice(&value);
+            }
+            let _ = Self::wait_not_busy()?;
+        }
+        Ok(sector)
+    }
+
+    fn write_sector(&mut self, lba: u32, sector: &[u8; SECTOR_SIZE]) -> Result<(), BfsError> {
+        unsafe {
+            self.select_sector(lba, 0x30)?;
+            Self::wait_data_request()?;
+            for word in sector.chunks_exact(2) {
+                Self::outw(0x1F0, u16::from_le_bytes([word[0], word[1]]));
+            }
+            let _ = Self::wait_not_busy()?;
+        }
+        Ok(())
+    }
+}
+
+
 #[derive(Debug, Clone)]
 pub struct BurhanFileSystem<D> {
     device: D,
