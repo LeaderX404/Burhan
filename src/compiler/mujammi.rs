@@ -22,6 +22,7 @@ enum Statement {
     Label(String),
     Print { symbol: String, bytes: Vec<u8> },
     Jump(String),
+    ConditionalJump { mnemonic: String, label: String },
     Instruction(String),
 }
 
@@ -76,14 +77,23 @@ impl ArabicAssembler {
 
             let instruction = match command {
                 "احمل" | "اجمع" | "اطرح" => {
-                    if tokens.len() != 4 || tokens[2] != "في" {
+                    if tokens.len() != 4 {
                         return Err(format!(
-                            "السطر {line_number}: الصيغة الصحيحة هي «{command} قيمة في اسم_المسجل»."
+                            "السطر {line_number}: صيغة الأمر «{command}» غير مكتملة."
                         ));
                     }
 
-                    let destination = self.register(tokens[3], line_number)?;
-                    let source = self.operand(tokens[1], line_number)?;
+                    let (destination, source) = if command == "اطرح" && tokens[2] == "من" {
+                        // Arabic natural order: subtract the value from the named register.
+                        (self.register(tokens[3], line_number)?, self.operand(tokens[1], line_number)?)
+                    } else if tokens[2] == "في" {
+                        (self.register(tokens[3], line_number)?, self.operand(tokens[1], line_number)?)
+                    } else {
+                        return Err(format!(
+                            "السطر {line_number}: استخدم «{command} قيمة في المسجل» أو «اطرح قيمة من المسجل»."
+                        ));
+                    };
+
                     format!("{opcode} {destination}, {source}")
                 }
                 "اقفز" => {
@@ -108,9 +118,9 @@ impl ArabicAssembler {
                     }
                 }
                 "قارن" => {
-                    if tokens.len() != 4 || tokens[2] != "مع" {
+                    if tokens.len() != 4 || (tokens[2] != "مع" && tokens[2] != "بـ") {
                         return Err(format!(
-                            "السطر {line_number}: الصيغة الصحيحة هي «قارن اسم_المسجل مع قيمة»."
+                            "السطر {line_number}: الصيغة الصحيحة هي «قارن المسجل بـ القيمة»."
                         ));
                     }
 
@@ -284,6 +294,34 @@ fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String>
             continue;
         }
 
+        let conditional_prefixes = [
+            ("إذا تساوى اقفز إلى ", "JE"),
+            ("إذا اختلف اقفز إلى ", "JNE"),
+            ("إذا كان أكبر اقفز إلى ", "JG"),
+            ("إذا كان أصغر اقفز إلى ", "JL"),
+        ];
+
+        let mut matched_conditional = false;
+        for (prefix, mnemonic) in conditional_prefixes {
+            if let Some(label) = line.strip_prefix(prefix) {
+                let label = label.trim();
+                if !ArabicAssembler::is_valid_identifier(label) {
+                    return Err(format!(
+                        "السطر {line_number}: اسم علامة القفز الشرطي غير صالح «{label}»."
+                    ));
+                }
+                statements.push(Statement::ConditionalJump {
+                    mnemonic: mnemonic.to_owned(),
+                    label: label.to_owned(),
+                });
+                matched_conditional = true;
+                break;
+            }
+        }
+        if matched_conditional {
+            continue;
+        }
+
         if let Some(label) = line.strip_suffix(':') {
             if !ArabicAssembler::is_valid_identifier(label) {
                 return Err(format!("السطر {line_number}: اسم العلامة غير صالح «{label}»."));
@@ -344,6 +382,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
             Statement::Label(_) => 0,
             Statement::Print { .. } => 30, // four MOV r64, imm32 plus SYSCALL
             Statement::Jump(_) => 5,       // JMP rel32
+            Statement::ConditionalJump { .. } => 6, // 0F 8x rel32
             Statement::Instruction(instruction) => encode_to_bytes(instruction)?.len(),
         };
     }
@@ -374,7 +413,13 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
 
     // Reject unresolved jumps before emitting any code bytes.
     for statement in &statements {
-        if let Statement::Jump(name) = statement {
+        let target = match statement {
+            Statement::Jump(name) => Some(name),
+            Statement::ConditionalJump { label, .. } => Some(label),
+            _ => None,
+        };
+
+        if let Some(name) = target {
             if resolver.resolve_label(name).is_none() {
                 return Err(format!("العلامة الهدف «{name}» غير معرّفة."));
             }
@@ -414,12 +459,27 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
                     .ok_or_else(|| format!("العلامة الهدف «{name}» غير معرّفة."))?;
                 let next_instruction_file_offset =
                     (ELF_CODE_FILE_OFFSET + *code_offset + 5) as u64;
-                let displacement = target_file_offset as i64
-                    - next_instruction_file_offset as i64;
-                let displacement = i32::try_from(displacement).map_err(|_| {
-                    format!("إزاحة القفز إلى العلامة «{name}» تتجاوز مجال rel32.")
-                })?;
+                let displacement = relative_displacement(
+                    target_file_offset,
+                    next_instruction_file_offset,
+                    name,
+                )?;
                 code.extend_from_slice(&encode_to_bytes(&format!("JMP {displacement}"))?);
+            }
+            Statement::ConditionalJump { mnemonic, label } => {
+                let target_file_offset = resolver
+                    .resolve_label(label)
+                    .ok_or_else(|| format!("العلامة الهدف «{label}» غير معرّفة."))?;
+                let next_instruction_file_offset =
+                    (ELF_CODE_FILE_OFFSET + *code_offset + 6) as u64;
+                let displacement = relative_displacement(
+                    target_file_offset,
+                    next_instruction_file_offset,
+                    label,
+                )?;
+                code.extend_from_slice(
+                    &encode_to_bytes(&format!("{mnemonic} {displacement}"))?
+                );
             }
         }
     }
@@ -440,6 +500,16 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     })
 }
 
+fn relative_displacement(
+    target_file_offset: u64,
+    next_instruction_file_offset: u64,
+    label: &str,
+) -> Result<i32, String> {
+    let displacement = target_file_offset as i128 - next_instruction_file_offset as i128;
+    i32::try_from(displacement)
+        .map_err(|_| format!("إزاحة القفز إلى العلامة «{label}» تتجاوز مجال rel32."))
+}
+
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار مراجع البيانات والعلامات.
 pub fn translate_to_asm(arabic_code: &str) -> String {
     match render_assembly(arabic_code) {
@@ -456,6 +526,9 @@ fn render_assembly(source: &str) -> Result<String, String> {
         match statement {
             Statement::Label(name) => lines.push(format!("{name}:")),
             Statement::Jump(name) => lines.push(format!("JMP {name}")),
+            Statement::ConditionalJump { mnemonic, label } => {
+                lines.push(format!("{mnemonic} {label}"));
+            }
             Statement::Instruction(instruction) => lines.push(instruction),
             Statement::Print { symbol, bytes } => {
                 lines.push("MOV RAX, 1".to_owned());
