@@ -2401,7 +2401,10 @@ fn build_shell_dispatcher(
     let jump_prefix_chars: Vec<char> = jump_prefix.chars().collect();
     for (label, target_offset) in jump_labels {
         let label_chars: Vec<char> = label.chars().collect();
-        if label_chars.is_empty() || label_chars.len() + jump_prefix_chars.len() > u8::MAX as usize {
+        if label_chars.is_empty()
+            || label_chars.len() + jump_prefix_chars.len()
+                > super::keyboard::BARE_METAL_SHELL_BUFFER_CAPACITY as usize
+        {
             continue;
         }
 
@@ -2420,6 +2423,9 @@ fn build_shell_dispatcher(
             mismatch_branches.push(code.len() - 4);
         }
 
+        // Preserve the user program's registers around prompt restoration.
+        code.push(0x60); // PUSHAD
+
         // Clear the submitted command and restore an empty prompt before transfer.
         code.extend_from_slice(&[0xC7, 0x05]);
         code.extend_from_slice(&line_length.to_le_bytes());
@@ -2429,6 +2435,7 @@ fn build_shell_dispatcher(
         code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
         emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
         emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+        code.push(0x61); // POPAD
 
         // The dispatcher was entered by CALL; discard its return address before
         // transferring control so repeated runtime jumps do not leak stack space.
