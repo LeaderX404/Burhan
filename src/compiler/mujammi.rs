@@ -1457,7 +1457,7 @@ fn build_glyph_draw_routine() -> Vec<u8> {
         0x85, 0xDA,                   // TEST EDX, EBX
         0x74, 0x05,                   // JZ background_pixel
         0xC6, 0x07, 0x0F,             // MOV byte [EDI], 0Fh
-        0xEB, 0x02,                   // JMP next_pixel
+        0xEB, 0x03,                   // JMP next_pixel (skip the 3-byte background store)
         0xC6, 0x07, 0x00,             // MOV byte [EDI], 0 (background)
         0x47,                         // INC EDI
         0xD1, 0xEB,       // SHR EBX, 1
@@ -1488,7 +1488,7 @@ fn build_live_flags_lookup(characters: &[char]) -> Vec<u8> {
         code.extend_from_slice(&(*character as u32).to_le_bytes());
         code.extend_from_slice(&[0x75, 0x06]); // JNE next_entry
         code.push(0xB8); // MOV EAX, joining flags
-        code.push(super::font::joining_flags(*character));
+        code.extend_from_slice(&(super::font::joining_flags(*character) as u32).to_le_bytes());
         code.push(0xC3); // RET
     }
     code.extend_from_slice(&[0x31, 0xC0, 0xC3]); // Unknown -> no joining flags.
