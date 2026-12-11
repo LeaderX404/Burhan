@@ -1154,6 +1154,107 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     }
 }
 
+/// Build a protected-mode preamble: VGA cursor, IDT, PIC remap and keyboard IRQ1.
+fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
+    let mut code = Vec::new();
+
+    code.extend_from_slice(&[
+        0xBF, 0x00, 0x80, 0x0B, 0x00, // MOV EDI, 0xB8000
+        0xC7, 0x05, 0x80, 0x00, 0x02, 0x00, // MOV dword [0x20080], 0x20000
+        0x00, 0x00, 0x02, 0x00,
+        0x0F, 0x01, 0x1D, // LIDT [idtr_address]
+    ]);
+    code.extend_from_slice(&idtr_address.to_le_bytes());
+
+    // Remap the 8259 PIC: master IRQs -> 0x20, slave IRQs -> 0x28.
+    // Mask all IRQs except keyboard IRQ1 on the master PIC.
+    code.extend_from_slice(&[
+        0xB0, 0x11, 0xE6, 0x20, 0xE6, 0xA0,
+        0xB0, 0x20, 0xE6, 0x21,
+        0xB0, 0x28, 0xE6, 0xA1,
+        0xB0, 0x04, 0xE6, 0x21,
+        0xB0, 0x02, 0xE6, 0xA1,
+        0xB0, 0x01, 0xE6, 0x21, 0xE6, 0xA1,
+        0xB0, 0xFD, 0xE6, 0x21,
+        0xB0, 0xFF, 0xE6, 0xA1,
+        0xFB, // STI
+    ]);
+
+    code
+}
+
+/// Generate a 32-bit IRQ1 entry stub that translates Set-1 scan codes to Unicode
+/// and stores each code point in a 128-entry ring buffer at 0x20000.
+fn build_keyboard_isr() -> Vec<u8> {
+    let mut code = vec![
+        0x60,                   // PUSHAD
+        0xE4, 0x60,             // IN AL, 60h
+        0xA8, 0x80,             // TEST AL, 80h (ignore key release)
+        0x0F, 0x85, 0, 0, 0, 0, // JNZ eoi (patched below)
+    ];
+    let release_jnz_disp = 7usize;
+    let mut store_jumps = Vec::new();
+
+    for entry in super::keyboard::KEY_MAP {
+        code.extend_from_slice(&[
+            0x3C, entry.scan_code, // CMP AL, scan_code
+            0x75, 0x0A,            // JNE next mapping (skip MOV + JMP)
+            0xB8,                  // MOV EAX, Unicode code point
+        ]);
+        code.extend_from_slice(&(entry.arabic as u32).to_le_bytes());
+        code.push(0xE9); // JMP store
+        let displacement_index = code.len();
+        code.extend_from_slice(&[0, 0, 0, 0]);
+        store_jumps.push(displacement_index);
+    }
+
+    // Unknown scan code: EAX=0, then skip the buffer write and acknowledge IRQ.
+    code.extend_from_slice(&[0x31, 0xC0, 0xE9]);
+    let no_match_jmp_disp = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let store_label = code.len();
+    code.extend_from_slice(&[
+        0x8B, 0x3D, 0x80, 0x00, 0x02, 0x00, // MOV EDI, [0x20080]
+        0x89, 0x07,                         // MOV [EDI], EAX
+        0x83, 0xC7, 0x04,                   // ADD EDI, 4
+        0x81, 0xFF, 0x00, 0x02, 0x02, 0x00, // CMP EDI, 0x20200
+        0x72, 0x05,                         // JB no_wrap
+        0xBF, 0x00, 0x00, 0x02, 0x00,       // MOV EDI, 0x20000
+        0x89, 0x3D, 0x80, 0x00, 0x02, 0x00, // MOV [0x20080], EDI
+    ]);
+
+    let eoi_label = code.len();
+    code.extend_from_slice(&[
+        0xB0, 0x20,             // MOV AL, 20h
+        0xE6, 0x20,             // OUT 20h, AL (EOI)
+        0x61,                   // POPAD
+        0xCF,                   // IRETD
+    ]);
+
+    let release_disp = i32::try_from(
+        eoi_label as i64 - (release_jnz_disp + 4) as i64,
+    ).expect("IRQ release branch displacement fits i32");
+    code[release_jnz_disp..release_jnz_disp + 4]
+        .copy_from_slice(&release_disp.to_le_bytes());
+
+    for displacement_index in store_jumps {
+        let displacement = i32::try_from(
+            store_label as i64 - (displacement_index + 4) as i64,
+        ).expect("IRQ key-map branch displacement fits i32");
+        code[displacement_index..displacement_index + 4]
+            .copy_from_slice(&displacement.to_le_bytes());
+    }
+
+    let no_match_disp = i32::try_from(
+        eoi_label as i64 - (no_match_jmp_disp + 4) as i64,
+    ).expect("IRQ unknown-key branch displacement fits i32");
+    code[no_match_jmp_disp..no_match_jmp_disp + 4]
+        .copy_from_slice(&no_match_disp.to_le_bytes());
+
+    code
+}
+
 /// Emit a loop that reads bytes from the inline string and writes VGA cells.
 fn emit_vga_print_pointer(code: &mut Vec<u8>, text_address: u32) -> Result<(), String> {
     code.push(0xBE); // MOV ESI, imm32
@@ -1186,17 +1287,23 @@ fn emit_vga_print_pointer(code: &mut Vec<u8>, text_address: u32) -> Result<(), S
     Ok(())
 }
 
-/// Compile directly to 32-bit protected-mode code plus inline, NUL-terminated strings.
+/// Compile directly to 32-bit protected-mode code plus inline strings and an IDT.
 ///
-/// The payload writes ASCII to VGA text memory at 0xB8000. It has no Linux
-/// syscalls, ELF metadata, or hosted runtime dependencies.
+/// The payload writes ASCII to VGA text memory at 0xB8000. It installs a
+/// protected-mode IRQ1 gate at vector 0x21 and stores translated Arabic Unicode
+/// code points in the RAM key buffer at 0x20000. No Linux syscalls or ELF data
+/// structures are present in the generated image.
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     const PAYLOAD_BASE: u32 = 0x0001_0000;
-    const VGA_PREAMBLE: [u8; 5] = [0xBF, 0x00, 0x80, 0x0B, 0x00]; // MOV EDI, 0xB8000
+    const IDT_SIZE: usize = 256 * 8;
+    const IDT_LIMIT: u16 = (IDT_SIZE - 1) as u16;
 
     let (statements, _, _) = parse_program(source)?;
+    let keyboard_isr = build_keyboard_isr();
+    let preamble_len = build_baremetal_preamble(0).len();
+
     let mut offsets = Vec::with_capacity(statements.len());
-    let mut code_size = VGA_PREAMBLE.len();
+    let mut code_size = preamble_len;
 
     for statement in &statements {
         offsets.push(code_size);
@@ -1204,6 +1311,11 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
             .checked_add(baremetal_statement_size(statement)?)
             .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
     }
+
+    let keyboard_isr_offset = code_size;
+    code_size = code_size
+        .checked_add(keyboard_isr.len())
+        .ok_or_else(|| "حجم معالج لوحة المفاتيح تجاوز المجال.".to_owned())?;
 
     // Strings are appended after executable code in the same flat payload.
     let mut inline_data = Vec::new();
@@ -1219,6 +1331,22 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
             inline_data.push(0);
         }
     }
+
+    let idt_offset = code_size
+        .checked_add(inline_data.len())
+        .ok_or_else(|| "إزاحة IDT تجاوزت المجال.".to_owned())?;
+    let idtr_offset = idt_offset
+        .checked_add(IDT_SIZE)
+        .ok_or_else(|| "إزاحة IDTR تجاوزت المجال.".to_owned())?;
+    let idt_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(idt_offset).map_err(|_| "عنوان IDT تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان IDT تجاوز المجال.".to_owned())?;
+    let idtr_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(idtr_offset).map_err(|_| "عنوان IDTR تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
+
+    let preamble = build_baremetal_preamble(idtr_address);
+    debug_assert_eq!(preamble.len(), preamble_len);
 
     let mut code_labels = HashMap::<String, usize>::new();
     let mut function_labels = HashMap::<String, usize>::new();
@@ -1254,8 +1382,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    let mut code = Vec::with_capacity(code_size + inline_data.len());
-    code.extend_from_slice(&VGA_PREAMBLE);
+    let mut code = Vec::with_capacity(code_size + inline_data.len() + IDT_SIZE + 6);
+    code.extend_from_slice(&preamble);
 
     for statement in &statements {
         match statement {
@@ -1276,7 +1404,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
             Statement::Return => code.push(0xC3),
-            Statement::Exit => code.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]),
+            Statement::Exit => code.extend_from_slice(&[0xFB, 0xF4, 0xEB, 0xFD]),
             Statement::Jump(name) => {
                 let target = *code_labels.get(name)
                     .ok_or_else(|| format!("العلامة «{name}» غير معرّفة."))?;
@@ -1310,8 +1438,33 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
+    debug_assert_eq!(code.len(), keyboard_isr_offset);
+    let keyboard_isr_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(keyboard_isr_offset)
+            .map_err(|_| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?;
+    code.extend_from_slice(&keyboard_isr);
     debug_assert_eq!(code.len(), code_size);
+
     code.extend_from_slice(&inline_data);
+
+    // One present 32-bit interrupt gate: vector 0x21 -> protected-mode IRQ1 stub.
+    let mut idt = vec![0u8; IDT_SIZE];
+    let gate_offset = 0x21usize * 8;
+    idt[gate_offset..gate_offset + 2]
+        .copy_from_slice(&(keyboard_isr_address as u16).to_le_bytes());
+    idt[gate_offset + 2..gate_offset + 4].copy_from_slice(&0x0008u16.to_le_bytes());
+    idt[gate_offset + 4] = 0;
+    idt[gate_offset + 5] = 0x8E; // Present, ring 0, 32-bit interrupt gate.
+    idt[gate_offset + 6..gate_offset + 8]
+        .copy_from_slice(&((keyboard_isr_address >> 16) as u16).to_le_bytes());
+    code.extend_from_slice(&idt);
+
+    // IDTR descriptor: limit followed by the 32-bit IDT base address.
+    code.extend_from_slice(&IDT_LIMIT.to_le_bytes());
+    code.extend_from_slice(&idt_address.to_le_bytes());
+
+    debug_assert_eq!(code.len(), idtr_offset + 6);
     Ok(code)
 }
 
