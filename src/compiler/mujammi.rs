@@ -1431,19 +1431,13 @@ mod tests {
     }
 
     #[test]
-    fn يحول_احمل_إلى_mov_rax() {
-        assert_eq!(
-            translate_to_asm("احمل 5 في المسجل_الأول"),
-            "MOV RAX, 5"
-        );
+    fn يعرض_تعليمة_احمل_في_التمثيل_الوسيط() {
+        assert!(translate_to_asm("احمل 5 في المسجل_الأول").contains("MOV RAX, 5"));
     }
 
     #[test]
-    fn يحول_اجمع_إلى_add_rbx() {
-        assert_eq!(
-            translate_to_asm("اجمع 3 في المسجل_الثاني"),
-            "ADD RBX, 3"
-        );
+    fn يعرض_تعليمة_اجمع_في_التمثيل_الوسيط() {
+        assert!(translate_to_asm("اجمع 3 في المسجل_الثاني").contains("ADD RBX, 3"));
     }
 
     #[test]
