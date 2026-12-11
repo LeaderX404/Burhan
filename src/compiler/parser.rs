@@ -172,12 +172,11 @@ mod tests {
         let mut parser = Parser::new(tokens);
 
         let ast = parser.parse().expect("يجب قبول الرقم العربي");
-        assert!(matches!(
-            ast,
-            ASTNode::ProgramNode {
-                number: ref node,
-                ..
-            } if **node == ASTNode::RaqmNode { value: 10 }
-        ));
+        let number_node = match ast {
+            ASTNode::ProgramNode { number, .. } => number,
+            other => panic!("بنية البرنامج غير متوقعة: {other:?}"),
+        };
+
+        assert_eq!(*number_node, ASTNode::RaqmNode { value: 10 });
     }
 }
