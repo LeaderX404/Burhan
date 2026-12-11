@@ -24,7 +24,8 @@ impl ArabicAssembler {
             ("اقفز", "JMP"),
             ("قارن", "CMP"),
             // In x86_64 Linux, SYSCALL is the native system-call instruction.
-            ("الشاشة", "syscall"),
+            ("الشاشة", "SYSCALL"),
+            ("صفّر", "XOR RAX, RAX"),
             ("ارجع", "RET"),
         ]);
 
@@ -78,13 +79,15 @@ impl ArabicAssembler {
                         }
                     };
 
-                    if !Self::is_valid_label(label) {
+                    if let Some(displacement) = parse_arabic_number(label) {
+                        format!("{opcode} {displacement}")
+                    } else if Self::is_valid_label(label) {
+                        format!("{opcode} {label}")
+                    } else {
                         return Err(format!(
-                            "السطر {line_number}: اسم علامة القفز غير صالح «{label}»."
+                            "السطر {line_number}: الإزاحة أو علامة القفز غير صالحة «{label}»."
                         ));
                     }
-
-                    format!("{opcode} {label}")
                 }
                 "قارن" => {
                     if tokens.len() != 4 || tokens[2] != "مع" {
@@ -107,6 +110,15 @@ impl ArabicAssembler {
 
                     // SYSCALL invokes the OS; it does not print by itself.
                     // The caller must prepare the Linux x86_64 syscall registers first.
+                    (*opcode).to_owned()
+                }
+                "صفّر" => {
+                    if tokens.len() != 1 {
+                        return Err(format!(
+                            "السطر {line_number}: أمر «صفّر» لا يقبل معاملات."
+                        ));
+                    }
+
                     (*opcode).to_owned()
                 }
                 "ارجع" => {
@@ -162,6 +174,10 @@ impl ArabicAssembler {
             return Ok((*register).to_owned());
         }
 
+        if let Some(number) = parse_arabic_number(value) {
+            return Ok(number.to_string());
+        }
+
         if Self::is_integer(value) {
             return Ok(value.to_owned());
         }
@@ -194,6 +210,29 @@ impl ArabicAssembler {
             && label != "."
             && label != ".."
     }
+}
+
+/// تحليل عدد مكتوب بالأرقام العربية-الهندية أو اللاتينية إلى i32.
+pub fn parse_arabic_number(value: &str) -> Option<i32> {
+    if value.is_empty() {
+        return None;
+    }
+
+    let mut normalized = String::with_capacity(value.len());
+
+    for character in value.chars() {
+        match character {
+            '٠'..='٩' => {
+                let digit = (character as u32) - ('٠' as u32);
+                normalized.push(char::from(b'0' + digit as u8));
+            }
+            '0'..='9' | '+' | '-' => normalized.push(character),
+            '−' => normalized.push('-'),
+            _ => return None,
+        }
+    }
+
+    normalized.parse::<i32>().ok()
 }
 
 impl Default for ArabicAssembler {
@@ -297,6 +336,44 @@ mod tests {
     fn يرفض_الأوامر_العربية_التي_لا_تملك_ترميزاً_ثنائياً_بعد() {
         assert!(super::translate_to_bytes("اطبخ").is_err());
         assert!(super::translate_to_bytes("اقفز loop_start").is_err());
+    }
+
+    #[test]
+    fn يقرأ_الأرقام_العربية_واللاتينية() {
+        assert_eq!(super::parse_arabic_number("٥"), Some(5));
+        assert_eq!(super::parse_arabic_number("١٢٣"), Some(123));
+        assert_eq!(super::parse_arabic_number("-٤٢"), Some(-42));
+        assert_eq!(super::parse_arabic_number("42"), Some(42));
+        assert_eq!(super::parse_arabic_number("٥x"), None);
+        assert_eq!(super::parse_arabic_number("٢١٤٧٤٨٣٦٤٨"), None);
+    }
+
+    #[test]
+    fn يترجم_الأرقام_العربية_إلى_قيم_فورية() {
+        assert_eq!(
+            translate_to_asm("احمل ٥ في المسجل_الأول"),
+            "MOV RAX, 5"
+        );
+        assert_eq!(
+            super::translate_to_bytes("احمل ٥ في المسجل_الأول").unwrap(),
+            vec![0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn يترجم_القفز_النسبي_والتصفير_إلى_تعليمات_مدعومة() {
+        assert_eq!(
+            super::translate_to_bytes("اقفز ٨").unwrap(),
+            vec![0xE9, 0x08, 0x00, 0x00, 0x00]
+        );
+        assert_eq!(
+            super::translate_to_bytes("صفّر").unwrap(),
+            vec![0x48, 0x31, 0xC0]
+        );
+        assert_eq!(
+            super::translate_to_bytes("الشاشة").unwrap(),
+            vec![0x0F, 0x05]
+        );
     }
 
     #[test]
