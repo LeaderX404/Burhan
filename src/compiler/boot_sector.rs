@@ -77,6 +77,12 @@ pub fn build_boot_sector() -> Vec<u8> {
     let load_ok_rel = (load_ok as isize - (load_ok_branch + 1) as isize) as i8;
     boot[load_ok_branch] = load_ok_rel as u8;
 
+    // Re-establish DS after the BIOS disk call before absolute references.
+    boot.extend_from_slice(&[
+        0x31, 0xC0,             // XOR AX, AX
+        0x8E, 0xD8,             // MOV DS, AX
+    ]);
+
     // Enable the A20 gate through the fast A20 port.
     boot.extend_from_slice(&[
         0xE4, 0x92,             // IN AL, 92h
