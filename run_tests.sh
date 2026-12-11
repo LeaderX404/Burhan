@@ -2,20 +2,21 @@
 #
 # Local usage (Linux/macOS/WSL, with Rust installed):
 #   sh run_tests.sh
-# Or make it executable once, then run:
-#   chmod +x run_tests.sh
-#   ./run_tests.sh
+# Or:
+#   chmod +x run_tests.sh && ./run_tests.sh
 #
-# Android usage (Termux; run these commands inside the repository folder):
+# Android usage (Termux):
 #   pkg update
 #   pkg install rust
 #   cd /path/to/Burhan
 #   sh run_tests.sh
 #
-# Docker fallback (desktop systems with Docker installed, when cargo is absent):
+# Docker fallback when Cargo is unavailable:
 #   sh run_tests.sh
-#   The script builds the local Dockerfile, then runs Cargo tests and demos.
+# The Docker path mounts the project folder so program.elf remains in this folder.
 #
+# On Linux x86_64, the generated ELF is executed and its output is checked.
+# On other host architectures, only the build/tests are run.
 # This script does not use GitHub Actions.
 
 set -eu
@@ -45,4 +46,20 @@ else
     echo "Install Rust, then run: sh run_tests.sh" >&2
     echo "On Android Termux: pkg install rust" >&2
     exit 127
+fi
+
+if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
+    echo "Executing generated ELF on Linux x86_64..."
+    actual_output="$(./program.elf)"
+    expected_output="مرحباًمرحباًمرحباً"
+
+    if [ "$actual_output" != "$expected_output" ]; then
+        echo "Unexpected program output." >&2
+        printf 'Expected: %s\nActual:   %s\n' "$expected_output" "$actual_output" >&2
+        exit 1
+    fi
+
+    echo "Countdown execution passed: printed مرحباً three times."
+else
+    echo "Skipping native ELF execution: this host is not Linux x86_64."
 fi
