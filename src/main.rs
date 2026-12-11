@@ -24,7 +24,18 @@ fn main() {
             };
             run_baremetal_assembler(&source);
         }
-        Some("emulate") => run_direct_payload_emulator(),
+        Some("emulate") => {
+            let emulator_args: Vec<String> = args.collect();
+            let scan_codes = match parse_scan_codes(&emulator_args) {
+                Ok(codes) => codes,
+                Err(error) => {
+                    eprintln!("{error}");
+                    eprintln!("الاستخدام: cargo run -- emulate [--keys 0x21,0x1c]");
+                    std::process::exit(2);
+                }
+            };
+            run_direct_payload_emulator(&scan_codes);
+        },
         Some("logic") => run_logic_engine(),
         Some("build") | None => {
             let supplied_code: Vec<String> = args.collect();
@@ -43,8 +54,8 @@ fn main() {
 }
 
 
-fn run_direct_payload_emulator() {
-    println!("برهان — المحاكي المباشر للحمولة (x86 subset)");
+fn run_direct_payload_emulator(scan_codes: &[u8]) {
+    println!("برهان — المحاكي المباشر للحمولة (x86-32 subset)");
     let code = match compile_baremetal_program(BARE_METAL_PROGRAM) {
         Ok(code) => code,
         Err(error) => { eprintln!("فشل توليد الحمولة: {error}"); std::process::exit(2); }
@@ -54,10 +65,36 @@ fn run_direct_payload_emulator() {
         eprintln!("تعذرت كتابة burhan.img: {error}"); std::process::exit(1);
     }
     println!("صورة burhan.img بُنيت ({} bytes). تشغيل payload مباشرة عند 0x100000.", image.len());
-    let emu = compiler::emulator::BurhanEmulator::run_kernel(&code);
+    if !scan_codes.is_empty() {
+        println!("حقن {} scan code عبر IRQ1 المحاكى: {:02X?}", scan_codes.len(), scan_codes);
+    }
+    let emu = compiler::emulator::BurhanEmulator::run_kernel_with_scan_codes(&code, scan_codes);
     println!("توقف المحاكي: {:?} | خطوات: {}", emu.stop_reason, emu.steps);
-    println!("VGA framebuffer (ASCII coarse view):");
+    println!("VGA framebuffer (ASCII preview):");
     print!("{}", emu.render_ascii());
+}
+
+fn parse_scan_codes(args: &[String]) -> Result<Vec<u8>, String> {
+    if args.is_empty() {
+        return Ok(Vec::new());
+    }
+    if args.first().map(String::as_str) != Some("--keys") || args.len() != 2 {
+        return Err("وسائط emulate غير صحيحة؛ استخدم --keys متبوعاً برموز Set-1.".to_owned());
+    }
+
+    args[1]
+        .split(',')
+        .map(|item| {
+            let value = item.trim();
+            if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
+                u8::from_str_radix(hex, 16)
+                    .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
+            } else {
+                value.parse::<u8>()
+                    .map_err(|_| format!("رمز لوحة مفاتيح غير صالح: {value}"))
+            }
+        })
+        .collect()
 }
 
 fn run_baremetal_assembler(source: &str) {
