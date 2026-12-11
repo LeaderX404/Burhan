@@ -293,7 +293,7 @@ fn parse_program(source: &str) -> Result<(Vec<Statement>, Vec<Vec<u8>>), String>
         }
 
         if let Some(rest) = line.strip_prefix("اطبع") {
-            if !rest.starts_with(char::is_whitespace) {
+            if !rest.chars().next().is_some_and(char::is_whitespace) {
                 return Err(format!("السطر {line_number}: ضع مسافة بعد الأمر «اطبع»."));
             }
             let bytes = parse_quoted_text(rest.trim(), line_number)?;
