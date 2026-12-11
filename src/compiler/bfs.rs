@@ -258,6 +258,8 @@ impl SectorDevice for AtaPioSectorDevice {
                 Self::outw(0x1F0, u16::from_le_bytes([word[0], word[1]]));
             }
             let _ = Self::wait_not_busy()?;
+            Self::outb(0x1F7, 0xE7); // FLUSH CACHE: make the sector durable.
+            let _ = Self::wait_not_busy()?;
         }
         Ok(())
     }
@@ -397,7 +399,7 @@ fn decode_record(sector: &[u8; SECTOR_SIZE]) -> Result<Option<(String, String)>,
     if sector.iter().all(|byte| *byte == 0) {
         return Ok(None);
     }
-    if sector[0..4] != BFS_MAGIC {
+    if sector[0..4] != BFS_MAGIC[..] {
         return Err(BfsError::CorruptRecord);
     }
     let version = u32::from_le_bytes(sector[4..8].try_into().unwrap());
