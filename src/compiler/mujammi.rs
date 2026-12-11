@@ -2514,7 +2514,7 @@ fn build_keyboard_consumer(
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
     let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
     let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
-    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let _cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
     let mut code = vec![0xFA]; // CLI: dequeue atomically against IRQ1.
     let loop_label = consumer_offset + code.len();
 
@@ -2597,7 +2597,6 @@ fn build_keyboard_consumer(
     patch_rel32(&mut code, backspace_loop_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, enter_loop_jump, consumer_offset, loop_label)?;
     patch_rel32(&mut code, idle_loop_jump, consumer_offset, loop_label)?;
-    let _ = cursor_x; // Cursor position is recalculated by the line renderer.
     Ok(code)
 }
 
@@ -2806,7 +2805,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     let mut key_glyph_addresses = Vec::<(char, [u32; 4])>::with_capacity(key_characters.len());
-    for character in key_characters {
+    for character in &key_characters {
         let mut addresses = [0u32; 4];
         for (form_index, form) in [
             super::font::Form::Isolated,
@@ -2821,9 +2820,9 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 .checked_add(u32::try_from(offset).map_err(|_| "عنوان أطلس الحروف تجاوز المجال.".to_owned())?)
                 .ok_or_else(|| "عنوان أطلس الحروف تجاوز المجال.".to_owned())?;
             addresses[form_index] = address;
-            inline_data.extend_from_slice(&super::font::bitmap_for(character, form));
+            inline_data.extend_from_slice(&super::font::bitmap_for(*character, form));
         }
-        key_glyph_addresses.push((character, addresses));
+        key_glyph_addresses.push((*character, addresses));
     }
 
     let mut fallback_addresses = [0u32; 4];
