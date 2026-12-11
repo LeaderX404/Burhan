@@ -2451,8 +2451,7 @@ fn build_shell_dispatcher(
         }
     }
 
-    let no_jump_match = dispatcher_offset + code.len();
-    let _ = no_jump_match; // Fall through to the normal prompt reset when no label matches.
+    // No matching label falls through to the normal prompt reset.
 
     // Unknown or failed command: keep the shell alive and draw a fresh prompt.
     code.extend_from_slice(&[0xC7, 0x05]);
@@ -2677,9 +2676,12 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
             .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
     }
 
+    // Runtime shell jumps may target top-level program labels only.
+    // Labels inside functions retain their ordinary CALL/RET stack discipline.
     let jump_labels: Vec<(String, usize)> = statements
         .iter()
         .zip(statement_offsets.iter())
+        .take_while(|(statement, _)| !matches!(statement, Statement::Exit))
         .filter_map(|(statement, offset)| match statement {
             Statement::Label(name) => Some((name.clone(), *offset)),
             _ => None,
