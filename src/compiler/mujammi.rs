@@ -849,6 +849,9 @@ fn statement_size(
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
         Statement::PrintLiteral { .. } => Ok(30),
+        Statement::DrawText { .. } => Err(
+            "الأمر «ارسم» مخصص لهدف VGA Mode 13h ولا يدخل في ملف ELF المستضاف.".to_owned()
+        ),
         Statement::AssignVariable { bytes, .. } => assignment_code_size(bytes),
         Statement::ReadVariable { name } => {
             variables.get(name)
@@ -1050,6 +1053,9 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
                 emit_instruction(&mut code, "SYSCALL")?;
             }
             Statement::Return => emit_instruction(&mut code, "RET")?,
+            Statement::DrawText { .. } => {
+                return Err("الأمر «ارسم» يتطلب هدف bare-metal الرسومي.".to_owned());
+            }
             Statement::PrintLiteral { symbol, bytes } => {
                 let data_file_offset = resolver
                     .resolve_label(symbol)
@@ -1531,7 +1537,7 @@ fn render_assembly(source: &str) -> Result<String, String> {
     let (statements, _, _) = parse_program(source)?;
     let mut lines = vec![
         "BITS 32".to_owned(),
-        "MOV EDI, 0xB8000".to_owned(),
+        "MOV EDI, 0xA0000".to_owned(),
     ];
     let mut print_index = 0usize;
 
@@ -1552,20 +1558,18 @@ fn render_assembly(source: &str) -> Result<String, String> {
             }
             Statement::Instruction(instruction) => lines.push(instruction),
             Statement::PrintLiteral { .. } => {
-                let loop_label = format!(".vga_print_{print_index}");
-                let done_label = format!(".vga_done_{print_index}");
                 print_index += 1;
-                lines.push("MOV ESI, <عنوان النص داخل الصورة>".to_owned());
-                lines.push(format!("{loop_label}:"));
-                lines.push("MOV AL, [ESI]".to_owned());
-                lines.push("TEST AL, AL".to_owned());
-                lines.push(format!("JZ {done_label}"));
-                lines.push("MOV AH, 0x0F".to_owned());
-                lines.push("MOV [EDI], AX".to_owned());
-                lines.push("ADD EDI, 2".to_owned());
-                lines.push("INC ESI".to_owned());
-                lines.push(format!("JMP {loop_label}"));
-                lines.push(format!("{done_label}:"));
+                lines.push("; shape UTF-8 text into Arabic glyph forms".to_owned());
+                lines.push("MOV ESI, <bitmap rows>".to_owned());
+                lines.push("CALL burhan_draw_glyph".to_owned());
+                lines.push("; each set bit writes one byte into 0xA0000 framebuffer".to_owned());
+            }
+            Statement::DrawText { text, x, y, .. } => {
+                lines.push(format!("; Arabic draw: {text:?} at ({x}, {y}), RTL"));
+                lines.push("MOV ESI, <shaped 8x16 glyph bitmap>".to_owned());
+                lines.push(format!("MOV EBX, {x}"));
+                lines.push(format!("MOV EDX, {y}"));
+                lines.push("CALL burhan_draw_glyph".to_owned());
             }
             Statement::AssignVariable { name, bytes } => {
                 lines.push(format!("; variable {name}, {} byte(s): bare-metal heap integration pending", bytes.len()));
