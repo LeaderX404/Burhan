@@ -452,7 +452,8 @@ impl BurhanEmulator {
                 }
                 0x69 => {
                     let Some(modrm) = self.fetch8() else { self.fail(self.eip() as usize); return; };
-                    let Some(source) = self.read_operand32(self.decode_rm(modrm).unwrap_or(Operand::Memory(u32::MAX))) else { self.fail(self.eip() as usize); return; };
+                    let Some(operand) = self.decode_rm(modrm) else { self.fail(self.eip() as usize); return; };
+                    let Some(source) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
                     let Some(immediate) = self.fetch32() else { self.fail(self.eip() as usize); return; };
                     let destination = (modrm >> 3) & 7;
                     let result = (source as i32).wrapping_mul(immediate as i32) as u32;
