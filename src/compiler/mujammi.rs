@@ -1448,10 +1448,12 @@ fn build_glyph_draw_routine() -> Vec<u8> {
     ]);
     let bit_loop = code.len();
     code.extend_from_slice(&[
-        0x85, 0xDA,       // TEST EDX, EBX
-        0x74, 0x03,       // JZ skip_pixel
-        0xC6, 0x07, 0x0F, // MOV byte [EDI], 0Fh
-        0x47,             // INC EDI
+        0x85, 0xDA,                   // TEST EDX, EBX
+        0x74, 0x05,                   // JZ background_pixel
+        0xC6, 0x07, 0x0F,             // MOV byte [EDI], 0Fh
+        0xEB, 0x02,                   // JMP next_pixel
+        0xC6, 0x07, 0x00,             // MOV byte [EDI], 0 (background)
+        0x47,                         // INC EDI
         0xD1, 0xEB,       // SHR EBX, 1
         0x75, 0x00,       // JNZ bit_loop
     ]);
