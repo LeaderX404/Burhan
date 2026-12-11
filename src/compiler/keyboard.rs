@@ -149,7 +149,7 @@ mod tests {
         BARE_METAL_KEY_BUFFER_ADDRESS, BARE_METAL_KEY_BUFFER_CAPACITY,
         BARE_METAL_KEY_BUFFER_POINTER, BARE_METAL_KEY_BUFFER_READ_POINTER,
         BARE_METAL_CURSOR_X_ADDRESS, BARE_METAL_CURSOR_Y_ADDRESS,
-        PROTECTED_MODE_KEYBOARD_IRQ_VECTOR,
+        PROTECTED_MODE_KEYBOARD_IRQ_VECTOR, KEY_BACKSPACE, KEY_ENTER,
     };
 
     #[test]
@@ -191,5 +191,7 @@ mod tests {
         assert_eq!(PROTECTED_MODE_KEYBOARD_IRQ_VECTOR, 0x21);
         assert!(KEY_MAP.len() >= 30);
         assert_eq!(translate_scan_code(0x39), Some(' '));
+        assert_eq!(translate_scan_code(0x0E), Some(KEY_BACKSPACE));
+        assert_eq!(translate_scan_code(0x1C), Some(KEY_ENTER));
     }
 }
