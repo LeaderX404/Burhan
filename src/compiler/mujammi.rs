@@ -1590,6 +1590,11 @@ mod tests {
         ]);
         assert!(handler >= 0x10000);
         assert!(handler < idt_address);
+
+        // The generated ISR reads PS/2 port 0x60, sends PIC EOI, and returns with IRETD.
+        assert!(code.windows(2).any(|bytes| bytes == [0xE4, 0x60]));
+        assert!(code.windows(2).any(|bytes| bytes == [0xE6, 0x20]));
+        assert!(code.contains(&0xCF));
     }
 
     #[test]
