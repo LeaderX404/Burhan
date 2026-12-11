@@ -1,30 +1,21 @@
-//! نقطة تشغيل محرك برهان والمُجمّع العربي وبناء ELF64 متعدد المقاطع.
+//! نقطة تشغيل محمّل برهان المستقل وبناء صورة BIOS floppy قابلة للإقلاع.
 
 mod compiler;
 
 use compiler::athar::ProofStatus;
-use compiler::elf_builder::build_elf_with_bss;
+use compiler::boot_sector::{build_bootable_image, FLOPPY_IMAGE_SIZE};
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
-use compiler::mujammi::{compile_program, translate_to_asm};
+use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
-const FUNCTION_PROGRAM: &str = r#"دالة_تحية:
-اطبع "مرحباً من داخل الدالة!"
+const BARE_METAL_PROGRAM: &str = r#"دالة_تحية:
+اطبع "HELLO FROM BURHAN FUNCTION"
 ارجع
 علامة_البداية:
-اجعل مرجع = "سلسلة"
-احمل مرجع في المسجل_الأول
-اطبع "بداية البرنامج."
+اطبع "BURHAN BARE-METAL SYSTEM"
 نادِ دالة_تحية
-اطبع "انتهى البرنامج.""#;
-
-const COUNTDOWN_PROGRAM: &str = r#"احمل ٣ في المسجل_الثاني
-علامة_الحلقة:
-اطبع "مرحباً"
-اطرح ١ من المسجل_الثاني
-قارن المسجل_الثاني بـ ٠
-إذا كان أكبر اقفز إلى علامة_الحلقة"#;
+اطبع "PROTECTED MODE - VGA TEXT OK""#;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -32,82 +23,78 @@ fn main() {
     match args.next().as_deref() {
         Some("asm") | Some("assembler") => {
             let supplied_code: Vec<String> = args.collect();
-            let arabic_code = if supplied_code.is_empty() {
-                FUNCTION_PROGRAM.to_owned()
+            let source = if supplied_code.is_empty() {
+                BARE_METAL_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
-
-            run_arabic_assembler(&arabic_code);
+            run_baremetal_assembler(&source);
         }
-        Some("build") => {
+        Some("logic") => run_logic_engine(),
+        Some("build") | None => {
             let supplied_code: Vec<String> = args.collect();
-            let arabic_code = if supplied_code.is_empty() {
-                FUNCTION_PROGRAM.to_owned()
+            let source = if supplied_code.is_empty() {
+                BARE_METAL_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
-
-            build_executable(&arabic_code);
+            build_boot_image(&source);
         }
-        _ => run_logic_engine(),
+        Some(other) => {
+            eprintln!("أمر غير معروف «{other}». استخدم build أو asm أو logic.");
+            std::process::exit(2);
+        }
     }
 }
 
-fn run_arabic_assembler(arabic_code: &str) {
-    println!("برهان — المُجمّع العربي إلى x86_64");
-    println!("\nالكود العربي:\n{arabic_code}");
+fn run_baremetal_assembler(source: &str) {
+    println!("برهان — مُجمّع 32-bit Protected Mode إلى VGA");
+    println!("\nالبرنامج العربي:\n{source}");
 
-    let assembly = translate_to_asm(arabic_code);
-    println!("\nالناتج الوسيط للعرض فقط:");
+    let assembly = translate_to_asm(source);
+    println!("\nتمثيل Assembly:");
     println!("{assembly}");
 
-    if assembly.starts_with("; خطأ في المُجمّع العربي:") {
-        std::process::exit(2);
+    match compile_baremetal_program(source) {
+        Ok(code) => println!("\nحجم كود bare-metal: {} بايت", code.len()),
+        Err(error) => {
+            eprintln!("\nتعذر بناء هدف bare-metal: {error}");
+            std::process::exit(2);
+        }
     }
 }
 
-/// بناء ELF64 يحوي .text و.بيانات و.bss، دون رابط خارجي.
-fn build_executable(arabic_code: &str) {
-    println!("برهان — بناء برنامج ELF64 عربي");
-    println!("\nالكود العربي:\n{arabic_code}");
+fn build_boot_image(source: &str) {
+    println!("برهان — بناء صورة إقلاع مستقلة");
 
-    let program = match compile_program(arabic_code) {
-        Ok(program) => program,
+    let code = match compile_baremetal_program(source) {
+        Ok(code) => code,
         Err(error) => {
-            eprintln!("فشل بناء البرنامج: {error}");
+            eprintln!("فشل تجميع برنامج bare-metal: {error}");
             std::process::exit(2);
         }
     };
 
-    let code_size = program.code.len();
-    let data_size = program.data.len();
-    let bss_size = program.bss_size;
-    let elf_bytes = build_elf_with_bss(program.code, program.data, bss_size);
+    if code.len() > compiler::boot_sector::MAX_PAYLOAD_SIZE {
+        eprintln!(
+            "حجم الحمولة {} بايت يتجاوز الحد الحالي {} بايت.",
+            code.len(),
+            compiler::boot_sector::MAX_PAYLOAD_SIZE
+        );
+        std::process::exit(2);
+    }
 
-    if let Err(error) = std::fs::write("program.elf", &elf_bytes) {
-        eprintln!("تعذر كتابة program.elf: {error}");
+    let image = build_bootable_image(code.clone());
+    if let Err(error) = std::fs::write("burhan.img", &image) {
+        eprintln!("تعذرت كتابة burhan.img: {error}");
         std::process::exit(1);
     }
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-
-        if let Err(error) = std::fs::set_permissions(
-            "program.elf",
-            std::fs::Permissions::from_mode(0o755),
-        ) {
-            eprintln!("تعذر ضبط صلاحيات program.elf: {error}");
-            std::process::exit(1);
-        }
-    }
-
-    println!("حجم مقطع الكود: {} بايت", code_size);
-    println!("حجم مقطع البيانات: {} بايت", data_size);
-    println!("حجم مقطع .bss: {} بايت", bss_size);
-    println!("حجم ملف ELF64: {} بايت", elf_bytes.len());
-    println!("تم إنشاء program.elf. شغّله بالأمر: ./program.elf");
+    println!("حجم كود برهان: {} بايت", code.len());
+    println!("حجم صورة القرص: {} بايت", image.len());
+    println!("حجم القطاع الأول: 512 بايت");
+    println!("توقيع الإقلاع: 55 AA");
+    println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
 
 fn run_logic_engine() {
@@ -166,37 +153,31 @@ fn run_logic_engine() {
 
 #[cfg(test)]
 mod tests {
-    use super::{COUNTDOWN_PROGRAM, FUNCTION_PROGRAM};
-    use crate::compiler::mujammi::compile_program;
+    use super::BARE_METAL_PROGRAM;
+    use crate::compiler::boot_sector::{
+        build_bootable_image, BOOT_SIGNATURE, FLOPPY_IMAGE_SIZE, SECTOR_SIZE,
+    };
+    use crate::compiler::mujammi::compile_baremetal_program;
 
     #[test]
-    fn يبني_برنامج_الدوال_والمؤشرات_ويحفظ_تدفق_التنفيذ() {
-        let program = compile_program(FUNCTION_PROGRAM).unwrap();
+    fn builds_a_bootable_image_with_the_55aa_signature() {
+        let code = compile_baremetal_program(BARE_METAL_PROGRAM).unwrap();
+        let image = build_bootable_image(code.clone());
 
-        assert_eq!(
-            program.data,
-            [
-                "بداية البرنامج.",
-                "انتهى البرنامج.",
-                "مرحباً من داخل الدالة!"
-            ].concat().as_bytes()
-        );
-        assert!(program.variables.contains_key("مرجع"));
-        assert!(program.bss_size > 0);
-        assert!(program.code.windows(5).any(|bytes| bytes.first() == Some(&0xE8)));
-        assert!(program.code.contains(&0xC3));
-        assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
+        assert_eq!(image.len(), FLOPPY_IMAGE_SIZE);
+        assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
+        assert_eq!(&image[SECTOR_SIZE..SECTOR_SIZE + code.len()], code.as_slice());
     }
 
     #[test]
-    fn يبني_برنامج_العد_التنازلي_بقفزة_خلفية() {
-        let program = compile_program(COUNTDOWN_PROGRAM).unwrap();
+    fn bare_metal_program_prints_to_vga_without_syscalls() {
+        let code = compile_baremetal_program(BARE_METAL_PROGRAM).unwrap();
 
-        assert_eq!(program.data, "مرحباً".as_bytes());
-
-        // Expected loop branch: JG -50, targeting the loop label.
-        assert!(program.code.windows(6).any(|bytes| {
-            bytes == [0x0F, 0x8F, 0xCE, 0xFF, 0xFF, 0xFF]
-        }));
+        assert!(code.starts_with(&[0xBF, 0x00, 0x80, 0x0B, 0x00]));
+        assert!(code.windows(3).any(|bytes| bytes == [0x66, 0x89, 0x07]));
+        assert!(code.windows(3).any(|bytes| bytes == [0x83, 0xC7, 0x02]));
+        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+        assert!(code.contains(&0xE8));
+        assert!(code.contains(&0xC3));
     }
 }
