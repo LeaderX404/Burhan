@@ -27,7 +27,7 @@ run_cargo_checks() {
     cargo test --all-targets
     cargo run
     cargo run -- asm
-    cargo run -- build "احمل 5 في المسجل_الأول"
+    cargo run -- build "احمل ٥ في المسجل_الأول"
 }
 
 if command -v cargo >/dev/null 2>&1; then
@@ -39,7 +39,7 @@ elif command -v docker >/dev/null 2>&1; then
     docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo test --all-targets
     docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run
     docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run -- asm
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run -- build "احمل 5 في المسجل_الأول"
+    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run -- build "احمل ٥ في المسجل_الأول"
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
     echo "Install Rust, then run: sh run_tests.sh" >&2
