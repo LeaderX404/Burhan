@@ -15,7 +15,7 @@
 #   sh run_tests.sh
 # The Docker path mounts the project folder so program.elf remains in this folder.
 #
-# On Linux x86_64, the generated interactive ELF receives sample stdin and is checked.
+# On Linux x86_64, the generated function-call ELF is executed and verified.
 # On other host architectures, only the build/tests are run.
 # This script does not use GitHub Actions.
 
@@ -50,16 +50,16 @@ fi
 
 if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
     echo "Executing generated ELF on Linux x86_64..."
-    actual_output="$(printf 'أحمد\n' | ./program.elf)"
-    expected_output="ما هو اسمك؟مرحباً بك يا أحمد"
+    actual_output="$(./program.elf)"
+    expected_output="بداية البرنامج.مرحباً من داخل الدالة!انتهى البرنامج."
 
     if [ "$actual_output" != "$expected_output" ]; then
-        echo "Unexpected interactive program output." >&2
+        echo "Unexpected function-call output." >&2
         printf 'Expected: %s\nActual:   %s\n' "$expected_output" "$actual_output" >&2
         exit 1
     fi
 
-    echo "Interactive execution passed: stdin was read and the name was printed."
+    echo "Function execution passed: CALL reached the body and RET resumed the caller."
 else
     echo "Skipping native ELF execution: this host is not Linux x86_64."
 fi
