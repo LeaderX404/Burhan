@@ -2238,6 +2238,8 @@ fn build_shell_dispatcher(
     dispatcher_offset: usize,
     renderer_offset: usize,
     prompt_draw_offset: usize,
+    save_routine_offset: usize,
+    open_routine_offset: usize,
 ) -> Result<Vec<u8>, String> {
     let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
     let line_length = super::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS;
@@ -2245,7 +2247,13 @@ fn build_shell_dispatcher(
     let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
     let mut code = Vec::new();
     let mut clear_mismatch = Vec::new();
+    let mut print_to_save = Vec::new();
+    let mut save_to_open = Vec::new();
+    let mut open_to_prompt = Vec::new();
+    let mut prompt_jumps = Vec::new();
+    let mut output_jumps = Vec::new();
 
+    // امسح الشاشة
     let clear_command = "امسح الشاشة";
     let clear_chars: Vec<char> = clear_command.chars().collect();
     code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [line_length], clear length
@@ -2256,14 +2264,13 @@ fn build_shell_dispatcher(
     for (index, character) in clear_chars.iter().enumerate() {
         code.push(0xA1); // MOV EAX, [line_buffer + index*4]
         code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
-        code.push(0x3D); // CMP EAX, codepoint
+        code.push(0x3D); // CMP EAX, code point
         code.extend_from_slice(&(*character as u32).to_le_bytes());
         code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_print
         clear_mismatch.push(code.len() - 4);
     }
 
-    // امسح الشاشة: clear Mode 13h, redraw prompt and reset the input row.
-    let mut done_jumps = Vec::new();
+    // Clear the framebuffer, reset the line and redraw the prompt.
     code.extend_from_slice(&[0xBF, 0x00, 0x00, 0x0A, 0x00]); // MOV EDI, A0000h
     code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x80, 0x3E, 0x00, 0x00]);
     code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
@@ -2279,70 +2286,114 @@ fn build_shell_dispatcher(
     emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
     emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
     code.push(0xE9); // JMP done
-    let clear_done_jump = code.len();
+    let clear_done = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
-    done_jumps.push(clear_done_jump);
+    prompt_jumps.push(clear_done);
 
     let try_print = dispatcher_offset + code.len();
-    for displacement_index in clear_mismatch {
-        patch_rel32(&mut code, displacement_index, dispatcher_offset, try_print)?;
+    for displacement in clear_mismatch {
+        patch_rel32(&mut code, displacement, dispatcher_offset, try_print)?;
     }
 
-    // اطبع <text>: move the argument to the front of the line buffer and render it.
+    // اطبع <text>
     let print_prefix = "اطبع ";
-    let prefix_chars: Vec<char> = print_prefix.chars().collect();
-    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [line_length], prefix length
+    let print_chars: Vec<char> = print_prefix.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]);
     code.extend_from_slice(&line_length.to_le_bytes());
-    code.push(prefix_chars.len() as u8);
-    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB unknown
-    let mut print_mismatch = vec![code.len() - 4];
-    for (index, character) in prefix_chars.iter().enumerate() {
+    code.push(print_chars.len() as u8);
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB try_save
+    print_to_save.push(code.len() - 4);
+    for (index, character) in print_chars.iter().enumerate() {
         code.push(0xA1);
         code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
         code.push(0x3D);
         code.extend_from_slice(&(*character as u32).to_le_bytes());
-        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE unknown
-        print_mismatch.push(code.len() - 4);
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_save
+        print_to_save.push(code.len() - 4);
     }
 
     code.push(0xBE); // MOV ESI, line_buffer + prefix length
-    code.extend_from_slice(&(line_buffer + prefix_chars.len() as u32 * 4).to_le_bytes());
+    code.extend_from_slice(&(line_buffer + print_chars.len() as u32 * 4).to_le_bytes());
     code.push(0xBF); // MOV EDI, line_buffer
     code.extend_from_slice(&line_buffer.to_le_bytes());
     code.push(0xA1); // MOV EAX, [line_length]
     code.extend_from_slice(&line_length.to_le_bytes());
-    code.extend_from_slice(&[0x83, 0xE8, prefix_chars.len() as u8]); // SUB EAX, prefix length
+    code.extend_from_slice(&[0x83, 0xE8, print_chars.len() as u8]); // SUB EAX, prefix length
     code.push(0xA3); // MOV [line_length], EAX before REP MOVSD.
     code.extend_from_slice(&line_length.to_le_bytes());
     code.extend_from_slice(&[0x89, 0xC1, 0xFC, 0xF3, 0xA5]); // ECX=payload length; REP MOVSD
-    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], 16
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.push(0x10);
-    code.extend_from_slice(&[0xC7, 0x05]); // start_x = 312 for output line
-    code.extend_from_slice(&start_x.to_le_bytes());
-    code.extend_from_slice(&312u32.to_le_bytes());
-    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
-    code.extend_from_slice(&[0x83, 0x05]); // next row for the prompt
-    code.extend_from_slice(&cursor_y.to_le_bytes());
-    code.push(0x10);
-    code.extend_from_slice(&[0xC7, 0x05]); // restore input start after prompt
-    code.extend_from_slice(&start_x.to_le_bytes());
-    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
-    code.extend_from_slice(&[0xC7, 0x05]);
-    code.extend_from_slice(&line_length.to_le_bytes());
-    code.extend_from_slice(&0u32.to_le_bytes());
-    emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
-    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
-    code.push(0xE9); // JMP done
-    let print_done_jump = code.len();
+    code.push(0xE9); // JMP output_line
+    let print_output_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
-    done_jumps.push(print_done_jump);
+    output_jumps.push(print_output_jump);
 
-    let unknown = dispatcher_offset + code.len();
-    for displacement_index in print_mismatch {
-        patch_rel32(&mut code, displacement_index, dispatcher_offset, unknown)?;
+    let try_save = dispatcher_offset + code.len();
+    for displacement in print_to_save {
+        patch_rel32(&mut code, displacement, dispatcher_offset, try_save)?;
     }
-    // Unknown command: advance to a fresh prompt and preserve a usable shell.
+
+    // احفظ <name> <text>
+    let save_prefix = "احفظ ";
+    let save_chars: Vec<char> = save_prefix.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(8); // The command requires a name, delimiter and at least one text char.
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB try_open
+    save_to_open.push(code.len() - 4);
+    for (index, character) in save_chars.iter().enumerate() {
+        code.push(0xA1);
+        code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+        code.push(0x3D);
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_open
+        save_to_open.push(code.len() - 4);
+    }
+    emit_call_rel32(&mut code, dispatcher_offset, save_routine_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, save status
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNZ next_prompt
+    let save_error = code.len() - 4;
+    code.push(0xE9); // Save succeeded: prompt on the next line.
+    let save_success_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    prompt_jumps.push(save_success_jump);
+
+    let try_open = dispatcher_offset + code.len();
+    for displacement in save_to_open {
+        patch_rel32(&mut code, displacement, dispatcher_offset, try_open)?;
+    }
+
+    // افتح <name>
+    let open_prefix = "افتح ";
+    let open_chars: Vec<char> = open_prefix.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(open_chars.len() as u8);
+    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE next_prompt
+    open_to_prompt.push(code.len() - 4);
+    for (index, character) in open_chars.iter().enumerate() {
+        code.push(0xA1);
+        code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+        code.push(0x3D);
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next_prompt
+        open_to_prompt.push(code.len() - 4);
+    }
+    emit_call_rel32(&mut code, dispatcher_offset, open_routine_offset)?;
+    code.extend_from_slice(&[0x85, 0xC0]); // TEST EAX, open status
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNZ next_prompt
+    open_to_prompt.push(code.len() - 4);
+    code.push(0xE9); // JMP output_line (open routine placed text in line buffer)
+    let open_output_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    output_jumps.push(open_output_jump);
+
+    let next_prompt = dispatcher_offset + code.len();
+    for displacement in open_to_prompt {
+        patch_rel32(&mut code, displacement, dispatcher_offset, next_prompt)?;
+    }
+    patch_rel32(&mut code, save_error, dispatcher_offset, next_prompt)?;
+
+    // Unknown or failed command: keep the shell alive and draw a fresh prompt.
     code.extend_from_slice(&[0xC7, 0x05]);
     code.extend_from_slice(&line_length.to_le_bytes());
     code.extend_from_slice(&0u32.to_le_bytes());
@@ -2354,10 +2405,38 @@ fn build_shell_dispatcher(
     code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
     emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
     emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+    code.push(0xE9); // JMP done
+    let unknown_done = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    prompt_jumps.push(unknown_done);
+
+    // Render output (print/open) on a fresh line, then install the next prompt.
+    let output_line = dispatcher_offset + code.len();
+    for displacement in output_jumps {
+        patch_rel32(&mut code, displacement, dispatcher_offset, output_line)?;
+    }
+    code.extend_from_slice(&[0x83, 0x05]); // cursor_y += 16
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0xC7, 0x05]); // start_x = 312
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&312u32.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
+    code.extend_from_slice(&[0x83, 0x05]); // cursor_y += 16 for prompt
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&start_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.extend_from_slice(&0u32.to_le_bytes());
+    emit_call_rel32(&mut code, dispatcher_offset, prompt_draw_offset)?;
+    emit_call_rel32(&mut code, dispatcher_offset, renderer_offset)?;
 
     let done = dispatcher_offset + code.len();
-    for displacement_index in done_jumps {
-        patch_rel32(&mut code, displacement_index, dispatcher_offset, done)?;
+    for displacement in prompt_jumps {
+        patch_rel32(&mut code, displacement, dispatcher_offset, done)?;
     }
     code.push(0xC3); // RET
     Ok(code)
