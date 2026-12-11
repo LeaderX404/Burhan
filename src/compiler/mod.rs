@@ -10,3 +10,4 @@ pub mod elf_builder;
 
 pub mod boot_sector;
 pub mod keyboard;
+pub mod font;
