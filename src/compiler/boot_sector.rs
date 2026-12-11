@@ -84,6 +84,7 @@ pub fn build_boot_sector() -> Vec<u8> {
     // Select primary master, LBA 1, one sector, READ SECTORS.
     boot.extend_from_slice(&[
         0xBA, 0xF6, 0x01, 0xB0, 0xE0, 0xEE, // drive/head = E0h
+        0xBA, 0xF6, 0x03, 0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
         0xBA, 0xF2, 0x01, 0xB0, 0x01, 0xEE, // sector count = 1
         0xBA, 0xF3, 0x01, 0xB0, 0x01, 0xEE, // LBA low = 1
         0xBA, 0xF4, 0x01, 0x30, 0xC0, 0xEE, // LBA mid = 0
@@ -226,6 +227,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0x0C, 0xE0,             // OR AL, E0h (primary master, LBA mode)
         0xBA, 0xF6, 0x01,       // MOV DX, 1F6h
         0xEE,                   // OUT DX, AL
+        0xBA, 0xF6, 0x03,       // MOV DX, alternate status/control (3F6h)
+        0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
         0xBA, 0xF2, 0x01,       // MOV DX, 1F2h
         0xB0, 0x01,             // MOV AL, 1 sector
         0xEE,
@@ -248,15 +251,15 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     ]);
     patch_rel8(&mut code, code.len() - 1, drq_wait);
     code.extend_from_slice(&[
+        0xA8, 0x21,             // TEST ERR | DF before waiting for DRQ
+        0x75, 0x00,             // JNZ disk_error
+    ]);
+    let error_branch = code.len() - 1;
+    code.extend_from_slice(&[
         0xA8, 0x08,             // TEST DRQ
         0x74, 0x00,             // JZ drq_wait
     ]);
     patch_rel8(&mut code, code.len() - 1, drq_wait);
-    code.extend_from_slice(&[
-        0xA8, 0x21,             // TEST ERR | DF
-        0x75, 0x00,             // JNZ disk_error
-    ]);
-    let error_branch = code.len() - 1;
 
     code.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
