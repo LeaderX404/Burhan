@@ -1157,13 +1157,16 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
 /// Build a protected-mode preamble: VGA cursor, IDT, PIC remap and keyboard IRQ1.
 fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     let mut code = Vec::new();
+    let key_buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
+    let key_buffer_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
 
     code.extend_from_slice(&[
         0xBF, 0x00, 0x80, 0x0B, 0x00, // MOV EDI, 0xB8000
-        0xC7, 0x05, 0x00, 0x02, 0x02, 0x00, // MOV dword [0x20200], 0x20000
-        0x00, 0x00, 0x02, 0x00,
-        0x0F, 0x01, 0x1D, // LIDT [idtr_address]
+        0xC7, 0x05, // MOV dword [key_buffer_pointer], key_buffer_base
     ]);
+    code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
+    code.extend_from_slice(&key_buffer_base.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x01, 0x1D]); // LIDT [idtr_address]
     code.extend_from_slice(&idtr_address.to_le_bytes());
 
     // Remap the 8259 PIC: master IRQs -> 0x20, slave IRQs -> 0x28.
@@ -1214,15 +1217,23 @@ fn build_keyboard_isr() -> Vec<u8> {
     code.extend_from_slice(&[0, 0, 0, 0]);
 
     let store_label = code.len();
+    let key_buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
+    let key_buffer_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
+    let key_buffer_end = key_buffer_base
+        + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
+
+    code.extend_from_slice(&[0x8B, 0x3D]); // MOV EDI, [key_buffer_pointer]
+    code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
     code.extend_from_slice(&[
-        0x8B, 0x3D, 0x00, 0x02, 0x02, 0x00, // MOV EDI, [0x20200]
-        0x89, 0x07,                         // MOV [EDI], EAX
-        0x83, 0xC7, 0x04,                   // ADD EDI, 4
-        0x81, 0xFF, 0x00, 0x02, 0x02, 0x00, // CMP EDI, 0x20200
-        0x72, 0x05,                         // JB no_wrap
-        0xBF, 0x00, 0x00, 0x02, 0x00,       // MOV EDI, 0x20000
-        0x89, 0x3D, 0x00, 0x02, 0x02, 0x00, // MOV [0x20200], EDI
+        0x89, 0x07,       // MOV [EDI], EAX
+        0x83, 0xC7, 0x04, // ADD EDI, 4
+        0x81, 0xFF,       // CMP EDI, key_buffer_end
     ]);
+    code.extend_from_slice(&key_buffer_end.to_le_bytes());
+    code.extend_from_slice(&[0x72, 0x05, 0xBF]); // JB no_wrap; MOV EDI, imm32
+    code.extend_from_slice(&key_buffer_base.to_le_bytes());
+    code.extend_from_slice(&[0x89, 0x3D]); // MOV [key_buffer_pointer], EDI
+    code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
 
     let eoi_label = code.len();
     code.extend_from_slice(&[
