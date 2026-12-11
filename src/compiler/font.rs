@@ -169,6 +169,10 @@ fn can_connect_to_previous(character: char) -> bool {
 }
 
 fn can_connect_to_next(character: char) -> bool {
+    // These Arabic variants only connect to the preceding letter.
+    if matches!(character, 'أ' | 'إ' | 'آ' | 'ؤ' | 'ة' | 'ى') {
+        return false;
+    }
     base_glyph(character)
         .is_some_and(|glyph| glyph.joining == JoiningKind::DualJoining)
 }
@@ -246,6 +250,13 @@ mod tests {
     fn skips_tashkeel_without_losing_the_base_letter() {
         let glyphs = shape_text("مرحباً");
         assert_eq!(glyphs.len(), 5);
+    }
+
+    #[test]
+    fn right_joining_variants_do_not_join_the_following_letter() {
+        let glyphs = shape_text("بة");
+        assert_eq!(glyphs[0].form, Form::Initial);
+        assert_eq!(glyphs[1].form, Form::Final);
     }
 
     #[test]
