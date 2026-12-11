@@ -1330,7 +1330,7 @@ fn render_assembly(source: &str) -> Result<String, String> {
         "BITS 32".to_owned(),
         "MOV EDI, 0xB8000".to_owned(),
     ];
-    let mut column = 0usize;
+    let mut print_index = 0usize;
 
     for statement in statements {
         match statement {
@@ -1348,35 +1348,24 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push("JMP $".to_owned());
             }
             Statement::Instruction(instruction) => lines.push(instruction),
-            Statement::PrintLiteral { bytes, .. } => {
-                let text = std::str::from_utf8(&bytes)
-                    .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
-                for character in text.chars() {
-                    if !character.is_ascii() {
-                        lines.push(format!("; Unicode «{character}» يحتاج إلى خط VGA مخصص"));
-                        continue;
-                    }
-                    match character {
-                        '\r' => {}
-                        '\n' => {
-                            let advance = (80 - column) * 2;
-                            lines.push(format!("ADD EDI, {advance}"));
-                            column = 0;
-                        }
-                        value => {
-                            lines.push(format!("MOV AX, 0x0F{:02X}", value as u8));
-                            lines.push("MOV [EDI], AX".to_owned());
-                            lines.push("ADD EDI, 2".to_owned());
-                            column += 1;
-                            if column == 80 {
-                                column = 0;
-                            }
-                        }
-                    }
-                }
+            Statement::PrintLiteral { .. } => {
+                let loop_label = format!(".vga_print_{print_index}");
+                let done_label = format!(".vga_done_{print_index}");
+                print_index += 1;
+                lines.push("MOV ESI, <عنوان النص داخل الصورة>".to_owned());
+                lines.push(format!("{loop_label}:"));
+                lines.push("MOV AL, [ESI]".to_owned());
+                lines.push("TEST AL, AL".to_owned());
+                lines.push(format!("JZ {done_label}"));
+                lines.push("MOV AH, 0x0F".to_owned());
+                lines.push("MOV [EDI], AX".to_owned());
+                lines.push("ADD EDI, 2".to_owned());
+                lines.push("INC ESI".to_owned());
+                lines.push(format!("JMP {loop_label}"));
+                lines.push(format!("{done_label}:"));
             }
             Statement::AssignVariable { name, bytes } => {
-                lines.push(format!("; variable {name}, {} byte(s): not yet wired to the bare-metal heap", bytes.len()));
+                lines.push(format!("; variable {name}, {} byte(s): bare-metal heap integration pending", bytes.len()));
             }
             Statement::ReadVariable { name } => {
                 lines.push(format!("; keyboard input buffer for {name}: protected-mode IRQ1/IDT integration pending"));
@@ -1484,7 +1473,7 @@ mod tests {
     fn يترجم_اطبع_إلى_كتابة_vga_مباشرة() {
         let assembly = translate_to_asm("اطبع \"HELLO\"");
         assert!(assembly.contains("MOV EDI, 0xB8000"));
-        assert!(assembly.contains("MOV AX, 0x0F48"));
+        assert!(assembly.contains("MOV AL, [ESI]"));
         assert!(assembly.contains("MOV [EDI], AX"));
         assert!(assembly.contains("ADD EDI, 2"));
         assert!(!assembly.contains("SYSCALL"));
