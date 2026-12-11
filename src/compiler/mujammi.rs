@@ -1165,28 +1165,26 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     })
 }
 
-fn baremetal_print_size(bytes: &[u8]) -> Result<usize, String> {
-    let text = std::str::from_utf8(bytes)
-        .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
-    if let Some(character) = text.chars().find(|character| !character.is_ascii()) {
-        return Err(format!(
-            "لا يدعم VGA text mode محارف Unicode «{character}» دون محرك خطوط؛ استخدم ASCII في صورة الإقلاع الحالية."
-        ));
-    }
-    if text.as_bytes().contains(&0) {
-        return Err("نص VGA لا يمكن أن يحتوي على NUL داخلي.".to_owned());
-    }
-    Ok(22) // MOV ESI, text; byte-load/write loop; short branches.
+fn baremetal_draw_text_size(text: &str) -> Result<usize, String> {
+    let glyph_count = super::font::shape_text(text).len();
+    glyph_count
+        .checked_mul(20) // MOV ESI, MOV EBX, MOV EDX, CALL rel32.
+        .ok_or_else(|| "عدد الحروف المرسومة تجاوز المجال.".to_owned())
 }
 
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
-        Statement::PrintLiteral { bytes, .. } => baremetal_print_size(bytes),
+        Statement::PrintLiteral { bytes, .. } => {
+            let text = std::str::from_utf8(bytes)
+                .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+            baremetal_draw_text_size(text)
+        }
+        Statement::DrawText { text, .. } => baremetal_draw_text_size(text),
         Statement::Call(_) | Statement::Jump(_) => Ok(5),
         Statement::ConditionalJump { .. } => Ok(6),
         Statement::Return => Ok(1),
-        Statement::Exit => Ok(4), // CLI; HLT; JMP back to HLT.
+        Statement::Exit => Ok(5), // Near jump to the keyboard-buffer consumer.
         Statement::Instruction(instruction) => Err(format!(
             "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
         )),
@@ -1200,18 +1198,38 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     }
 }
 
-/// Build a protected-mode preamble: VGA cursor, IDT, PIC remap and keyboard IRQ1.
+/// Build a protected-mode preamble for the 320x200x256 Mode 13h framebuffer.
 fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     let mut code = Vec::new();
     let key_buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
-    let key_buffer_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
+    let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
+    let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
+    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
 
     code.extend_from_slice(&[
-        0xBF, 0x00, 0x80, 0x0B, 0x00, // MOV EDI, 0xB8000
-        0xC7, 0x05, // MOV dword [key_buffer_pointer], key_buffer_base
+        0xBF, 0x00, 0x00, 0x0A, 0x00, // MOV EDI, 0xA0000
+        0x31, 0xC0,                   // XOR EAX, EAX
+        0xB9, 0x80, 0x3E, 0x00, 0x00, // MOV ECX, 16000 dwords
+        0xFC,                         // CLD
+        0xF3, 0xAB,                   // REP STOSD: clear 64,000 framebuffer bytes
+        0xC7, 0x05,                   // MOV [write_pointer], key_buffer_base
     ]);
-    code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
+    code.extend_from_slice(&write_pointer.to_le_bytes());
     code.extend_from_slice(&key_buffer_base.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [read_pointer], key_buffer_base
+    code.extend_from_slice(&read_pointer.to_le_bytes());
+    code.extend_from_slice(&key_buffer_base.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_x], 312
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(
+        &super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes(),
+    );
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], 160
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(
+        &super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes(),
+    );
     code.extend_from_slice(&[0x0F, 0x01, 0x1D]); // LIDT [idtr_address]
     code.extend_from_slice(&idtr_address.to_le_bytes());
 
@@ -1226,14 +1244,12 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
         0xB0, 0x01, 0xE6, 0x21, 0xE6, 0xA1,
         0xB0, 0xFD, 0xE6, 0x21,
         0xB0, 0xFF, 0xE6, 0xA1,
-        0xFB, // STI
     ]);
 
     code
 }
 
-/// Generate a 32-bit IRQ1 entry stub that translates Set-1 scan codes to Unicode
-/// and stores each code point in a 128-entry ring buffer at 0x20000.
+/// Generate a 32-bit IRQ1 stub: translate scan codes, enqueue UTF-32, acknowledge PIC.
 fn build_keyboard_isr() -> Vec<u8> {
     let mut code = vec![
         0x60,                   // PUSHAD
@@ -1246,18 +1262,17 @@ fn build_keyboard_isr() -> Vec<u8> {
 
     for entry in super::keyboard::KEY_MAP {
         code.extend_from_slice(&[
-            0x3C, entry.scan_code, // CMP AL, scan_code
-            0x75, 0x0A,            // JNE next mapping (skip MOV + JMP)
-            0xB8,                  // MOV EAX, Unicode code point
+            0x3C, entry.scan_code,
+            0x75, 0x0A,
+            0xB8,
         ]);
         code.extend_from_slice(&(entry.arabic as u32).to_le_bytes());
-        code.push(0xE9); // JMP store
+        code.push(0xE9);
         let displacement_index = code.len();
         code.extend_from_slice(&[0, 0, 0, 0]);
         store_jumps.push(displacement_index);
     }
 
-    // Unknown scan code: EAX=0, then skip the buffer write and acknowledge IRQ.
     code.extend_from_slice(&[0x31, 0xC0, 0xE9]);
     let no_match_jmp_disp = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
@@ -1268,25 +1283,25 @@ fn build_keyboard_isr() -> Vec<u8> {
     let key_buffer_end = key_buffer_base
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
 
-    code.extend_from_slice(&[0x8B, 0x3D]); // MOV EDI, [key_buffer_pointer]
+    code.extend_from_slice(&[0x8B, 0x3D]);
     code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
     code.extend_from_slice(&[
-        0x89, 0x07,       // MOV [EDI], EAX
-        0x83, 0xC7, 0x04, // ADD EDI, 4
-        0x81, 0xFF,       // CMP EDI, key_buffer_end
+        0x89, 0x07,
+        0x83, 0xC7, 0x04,
+        0x81, 0xFF,
     ]);
     code.extend_from_slice(&key_buffer_end.to_le_bytes());
-    code.extend_from_slice(&[0x72, 0x05, 0xBF]); // JB no_wrap; MOV EDI, imm32
+    code.extend_from_slice(&[0x72, 0x05, 0xBF]);
     code.extend_from_slice(&key_buffer_base.to_le_bytes());
-    code.extend_from_slice(&[0x89, 0x3D]); // MOV [key_buffer_pointer], EDI
+    code.extend_from_slice(&[0x89, 0x3D]);
     code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
 
     let eoi_label = code.len();
     code.extend_from_slice(&[
-        0xB0, 0x20,             // MOV AL, 20h
-        0xE6, 0x20,             // OUT 20h, AL (EOI)
-        0x61,                   // POPAD
-        0xCF,                   // IRETD
+        0xB0, 0x20,
+        0xE6, 0x20,
+        0x61,
+        0xCF,
     ]);
 
     let release_disp = i32::try_from(
@@ -1312,35 +1327,203 @@ fn build_keyboard_isr() -> Vec<u8> {
     code
 }
 
-/// Emit a loop that reads bytes from the inline string and writes VGA cells.
-fn emit_vga_print_pointer(code: &mut Vec<u8>, text_address: u32) -> Result<(), String> {
-    code.push(0xBE); // MOV ESI, imm32
-    code.extend_from_slice(&text_address.to_le_bytes());
+fn patch_rel32(
+    code: &mut [u8],
+    displacement_index: usize,
+    code_base: usize,
+    target_offset: usize,
+) -> Result<(), String> {
+    let next = code_base
+        .checked_add(displacement_index)
+        .and_then(|offset| offset.checked_add(4))
+        .ok_or_else(|| "عنوان القفزة النسبية تجاوز المجال.".to_owned())?;
+    let displacement = i32::try_from(target_offset as i64 - next as i64)
+        .map_err(|_| "إزاحة rel32 خارج النطاق.".to_owned())?;
+    code[displacement_index..displacement_index + 4]
+        .copy_from_slice(&displacement.to_le_bytes());
+    Ok(())
+}
 
-    let loop_start = code.len();
+/// Renderer ABI: ESI = 16 bitmap rows, EBX = x, EDX = y.
+/// Each set bit writes palette index 0x0F to A0000 + y*320 + x.
+fn build_glyph_draw_routine() -> Vec<u8> {
+    let mut code = vec![
+        0x60,                         // PUSHAD
+        0x89, 0xD0,                   // MOV EAX, EDX
+        0x69, 0xC0, 0x40, 0x01, 0, 0, // IMUL EAX, EAX, 320
+        0x01, 0xD8,                   // ADD EAX, EBX
+        0x05, 0x00, 0x00, 0x0A, 0x00, // ADD EAX, 0xA0000
+        0x89, 0xC7,                   // MOV EDI, EAX
+        0xB9, 0x10, 0x00, 0x00, 0x00, // MOV ECX, 16 rows
+    ];
+
+    let row_loop = code.len();
     code.extend_from_slice(&[
-        0x8A, 0x06,             // MOV AL, [ESI]
-        0x84, 0xC0,             // TEST AL, AL
-        0x74, 0x00,             // JZ done (patched below)
-        0xB4, 0x0F,             // MOV AH, 0Fh (white on black)
-        0x66, 0x89, 0x07,       // MOV [EDI], AX
-        0x83, 0xC7, 0x02,       // ADD EDI, 2
-        0x46,                   // INC ESI
-        0xEB, 0x00,             // JMP loop (patched below)
+        0x0F, 0xB6, 0x16,             // MOVZX EDX, byte [ESI]
+        0xBB, 0x80, 0x00, 0x00, 0x00, // MOV EBX, 80h
     ]);
+    let bit_loop = code.len();
+    code.extend_from_slice(&[
+        0x85, 0xDA,       // TEST EDX, EBX
+        0x74, 0x03,       // JZ skip_pixel
+        0xC6, 0x07, 0x0F, // MOV byte [EDI], 0Fh
+        0x47,             // INC EDI
+        0xD1, 0xEB,       // SHR EBX, 1
+        0x75, 0x00,       // JNZ bit_loop
+    ]);
+    let bit_jnz_disp = code.len() - 1;
+    code.extend_from_slice(&[
+        0x81, 0xC7, 0x38, 0x01, 0x00, 0x00, // ADD EDI, 312 (next scan line)
+        0x46,                               // INC ESI
+        0xE2, 0x00,                         // LOOP row_loop
+    ]);
+    let row_loop_disp = code.len() - 1;
+    code.extend_from_slice(&[0x61, 0xC3]); // POPAD; RET
 
-    let jz_displacement_index = loop_start + 5;
-    let jmp_displacement_index = loop_start + 16;
-    let done = code.len();
+    let bit_disp = i8::try_from(bit_loop as isize - (bit_jnz_disp + 1) as isize)
+        .expect("glyph bit loop fits rel8");
+    code[bit_jnz_disp] = bit_disp as u8;
+    let row_disp = i8::try_from(row_loop as isize - (row_loop_disp + 1) as isize)
+        .expect("glyph row loop fits rel8");
+    code[row_loop_disp] = row_disp as u8;
+    code
+}
 
-    let jz_displacement = i8::try_from(done as isize - (jz_displacement_index + 1) as isize)
-        .map_err(|_| "قفزة نهاية نص VGA تجاوزت rel8.".to_owned())?;
-    code[jz_displacement_index] = jz_displacement as u8;
+/// Main-loop consumer for the IRQ1 UTF-32 ring. It draws isolated forms at the
+/// interactive cursor; static strings are context-shaped by the compiler.
+fn build_keyboard_consumer(
+    glyph_addresses: &[(char, u32)],
+    consumer_offset: usize,
+    draw_routine_offset: usize,
+) -> Result<Vec<u8>, String> {
+    let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
+    let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
+    let buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
+    let buffer_end = buffer_base
+        + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
+    let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
+    let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+    let mut code = vec![0xFB]; // STI
+    let loop_label = consumer_offset + code.len();
 
-    let loop_displacement = i8::try_from(loop_start as isize - (jmp_displacement_index + 1) as isize)
-        .map_err(|_| "قفزة حلقة VGA تجاوزت rel8.".to_owned())?;
-    code[jmp_displacement_index] = loop_displacement as u8;
+    code.extend_from_slice(&[0x8B, 0x35]);
+    code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV ESI, [read_pointer]
+    code.extend_from_slice(&[0x8B, 0x3D]);
+    code.extend_from_slice(&write_pointer.to_le_bytes()); // MOV EDI, [write_pointer]
+    code.extend_from_slice(&[0x39, 0xF7]); // CMP ESI, EDI
+    code.extend_from_slice(&[0x0F, 0x84, 0, 0, 0, 0]); // JE idle
+    let empty_branch = code.len() - 4;
 
+    code.extend_from_slice(&[0x8B, 0x06]); // MOV EAX, [ESI]
+    code.extend_from_slice(&[0x83, 0xC6, 0x04]); // ADD ESI, 4
+    code.extend_from_slice(&[0x81, 0xFE]);
+    code.extend_from_slice(&buffer_end.to_le_bytes()); // CMP ESI, buffer_end
+    code.extend_from_slice(&[0x0F, 0x82, 0, 0, 0, 0]); // JB read_pointer_ready
+    let no_wrap_branch = code.len() - 4;
+    code.push(0xBE);
+    code.extend_from_slice(&buffer_base.to_le_bytes()); // MOV ESI, buffer_base
+    let read_pointer_ready = consumer_offset + code.len();
+    code.extend_from_slice(&[0x89, 0x35]);
+    code.extend_from_slice(&read_pointer.to_le_bytes()); // MOV [read_pointer], ESI
+    patch_rel32(&mut code, no_wrap_branch, consumer_offset, read_pointer_ready)?;
+
+    let mut next_mapping_branches = Vec::new();
+    let mut found_mapping_jumps = Vec::new();
+    for (character, bitmap_address) in glyph_addresses {
+        code.push(0x3D); // CMP EAX, imm32
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
+        next_mapping_branches.push(code.len() - 4);
+        code.push(0xBE); // MOV ESI, bitmap
+        code.extend_from_slice(&bitmap_address.to_le_bytes());
+        code.push(0xE9); // JMP glyph_found
+        found_mapping_jumps.push(code.len());
+        code.extend_from_slice(&[0, 0, 0, 0]);
+        let next_mapping = consumer_offset + code.len();
+        let branch_index = *next_mapping_branches.last().unwrap();
+        patch_rel32(&mut code, branch_index, consumer_offset, next_mapping)?;
+    }
+
+    code.push(0xE9); // Unknown character: return to poll loop.
+    let unknown_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let glyph_found = consumer_offset + code.len();
+    for displacement_index in found_mapping_jumps {
+        patch_rel32(&mut code, displacement_index, consumer_offset, glyph_found)?;
+    }
+
+    code.extend_from_slice(&[0x8B, 0x1D]);
+    code.extend_from_slice(&cursor_x.to_le_bytes()); // MOV EBX, [cursor_x]
+    code.extend_from_slice(&[0x8B, 0x15]);
+    code.extend_from_slice(&cursor_y.to_le_bytes()); // MOV EDX, [cursor_y]
+    code.push(0xE8); // CALL draw routine
+    let draw_call_disp = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    patch_rel32(&mut code, draw_call_disp, consumer_offset, draw_routine_offset)?;
+
+    code.extend_from_slice(&[0x83, 0x2D]); // SUB dword [cursor_x], 8
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.push(0x08);
+    code.extend_from_slice(&[0x83, 0x3D]); // CMP dword [cursor_x], 8
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.push(0x08);
+    code.extend_from_slice(&[0x0F, 0x83, 0, 0, 0, 0]); // JAE poll loop
+    let cursor_in_range_branch = code.len() - 4;
+
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_x], 312
+    code.extend_from_slice(&cursor_x.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], 16
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.push(0x10);
+    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_y], 184
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&184u32.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE poll loop
+    let cursor_y_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], 160
+    code.extend_from_slice(&cursor_y.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes());
+
+    code.push(0xE9); // JMP poll loop after rendering
+    let render_loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    let idle_label = consumer_offset + code.len();
+    code.push(0xF4); // HLT until IRQ1 queues another character.
+    code.push(0xE9); // JMP poll loop after IRET resumes after HLT.
+    let idle_loop_jump = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+
+    patch_rel32(&mut code, empty_branch, consumer_offset, idle_label)?;
+    patch_rel32(&mut code, unknown_jump, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, cursor_in_range_branch, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, cursor_y_branch, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, render_loop_jump, consumer_offset, loop_label)?;
+    patch_rel32(&mut code, idle_loop_jump, consumer_offset, loop_label)?;
+    Ok(code)
+}
+
+fn emit_draw_glyph(
+    code: &mut Vec<u8>,
+    bitmap_address: u32,
+    x: u32,
+    y: u32,
+    draw_routine_offset: usize,
+) -> Result<(), String> {
+    code.push(0xBE); // MOV ESI, bitmap
+    code.extend_from_slice(&bitmap_address.to_le_bytes());
+    code.push(0xBB); // MOV EBX, x
+    code.extend_from_slice(&x.to_le_bytes());
+    code.push(0xBA); // MOV EDX, y
+    code.extend_from_slice(&y.to_le_bytes());
+    code.push(0xE8); // CALL draw_glyph
+    let displacement_index = code.len();
+    code.extend_from_slice(&[0, 0, 0, 0]);
+    let payload_offset = code.len();
+    patch_rel32(code, displacement_index, 0, draw_routine_offset)?;
+    debug_assert_eq!(payload_offset, displacement_index + 4);
     Ok(())
 }
 
