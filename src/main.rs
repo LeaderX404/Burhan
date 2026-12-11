@@ -1,12 +1,11 @@
 //! نقطة تشغيل مترجم برهان.
 //!
-//! مسار الترجمة مستقل عن العتاد:
-//! Lexer -> Parser -> Semantic Analyzer -> IR Generator.
+//! مسار الترجمة:
+//! Lexer -> Parser -> Semantic Analyzer -> Root-based IR Generator.
 
 mod compiler;
 
-use compiler::codegen::generate_ir;
-use compiler::ir::IRInstruction;
+use compiler::codegen::{generate_ir, obfuscate_ir};
 use compiler::lexer::tokenize;
 use compiler::parser::Parser;
 use compiler::semantic::analyze;
@@ -29,23 +28,25 @@ fn main() {
         }
     };
 
-    // المرحلة الثالثة: التحقق من المعنى وصحة أنواع العقد.
+    // المرحلة الثالثة: التحقق الدلالي قبل توليد أي تعليمات.
     if let Err(error) = analyze(&ast) {
         eprintln!("{error}");
         std::process::exit(1);
     }
 
-    // المرحلة الرابعة: توليد التمثيل الوسيط المستقل عن المعالج.
-    let instructions = generate_ir(ast);
+    // المرحلة الرابعة: توليد التمثيل الوسيط الجذري.
+    let debug_ir = generate_ir(ast);
 
-    println!("تعليمات برهان الوسيطة (IR):");
-    for (index, instruction) in instructions.iter().enumerate() {
+    println!("\n=== Debug IR (الأصلي) ===");
+    for (index, instruction) in debug_ir.iter().enumerate() {
         println!("{:02}: {:?}", index + 1, instruction);
     }
 
-    // إبقاء النوع ظاهراً في واجهة main وإظهار نهاية البرنامج بوضوح.
-    if instructions.last() != Some(&IRInstruction::Halt) {
-        eprintln!("خطأ داخلي: لم ينتهِ التمثيل الوسيط بتعليمة Halt.");
-        std::process::exit(1);
+    // تمويه نسخة مستقلة للعرض؛ لا نغير التعليمات الأصلية.
+    let hell_ir = obfuscate_ir(&debug_ir);
+
+    println!("\n=== Hell IR (المموّه) ===");
+    for (index, instruction) in hell_ir.iter().enumerate() {
+        println!("{:02}: {}", index + 1, instruction);
     }
 }
