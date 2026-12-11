@@ -43,6 +43,18 @@ impl VirtualDisk {
         Self { bytes: vec![0; VIRTUAL_DISK_SIZE] }
     }
 
+    /// Initialize the virtual disk from an existing raw image of exactly 10 MiB.
+    pub fn from_image(image: &[u8]) -> Result<Self, String> {
+        if image.len() != VIRTUAL_DISK_SIZE {
+            return Err(format!(
+                "حجم صورة القرص {} بايت؛ المتوقع {} بايت.",
+                image.len(),
+                VIRTUAL_DISK_SIZE
+            ));
+        }
+        Ok(Self { bytes: image.to_vec() })
+    }
+
     pub fn len(&self) -> usize { self.bytes.len() }
 
     pub fn is_empty(&self) -> bool { self.bytes.is_empty() }
@@ -1178,6 +1190,26 @@ pub fn print_screen_preview(vga_memory: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::{BurhanEmulator, StopReason, VGA_BASE};
+
+    #[test]
+    fn virtual_disk_is_ten_megabytes_and_round_trips_bfs_records() {
+        use crate::compiler::bfs::BurhanFileSystem;
+        let mut filesystem = BurhanFileSystem::new(super::VirtualDisk::new()).unwrap();
+        assert_eq!(filesystem.device().len(), super::VIRTUAL_DISK_SIZE);
+        assert_eq!(filesystem.save("احمد", "مرحبا").unwrap(), 4149);
+        assert_eq!(filesystem.open("احمد").unwrap(), "مرحبا");
+    }
+
+    #[test]
+    fn virtual_disk_can_be_seeded_from_the_actual_boot_image() {
+        let code = crate::compiler::mujammi::compile_baremetal_program(
+            crate::compiler::shell::default_kernel_program(),
+        ).unwrap();
+        let image = crate::compiler::boot_sector::build_bootable_image(code);
+        let disk = super::VirtualDisk::from_image(&image).unwrap();
+        assert_eq!(disk.len(), super::VIRTUAL_DISK_SIZE);
+        assert_eq!(disk.read_sector(0).unwrap()[510..512], [0x55, 0xAA]);
+    }
 
     #[test]
     fn executes_mov_add_and_relative_jump_with_x86_register_encoding() {
