@@ -60,7 +60,20 @@ fn run_direct_payload_emulator(scan_codes: &[u8]) {
         Ok(code) => code,
         Err(error) => { eprintln!("فشل توليد الحمولة: {error}"); std::process::exit(2); }
     };
-    let image = build_bootable_image(code.clone());
+    let mut image = build_bootable_image(code.clone());
+
+    // Preserve the BFS data partition when rebuilding the boot payload.
+    if let Ok(previous) = std::fs::read("burhan.img") {
+        let signature_ok = previous.len() == image.len()
+            && previous.get(510..512) == Some(&[0x55, 0xAA][..]);
+        if signature_ok {
+            let data_offset = compiler::bfs::BFS_DATA_LBA_BASE as usize
+                * compiler::boot_sector::SECTOR_SIZE;
+            image[data_offset..].copy_from_slice(&previous[data_offset..]);
+            println!("تم الاحتفاظ ببيانات BFS السابقة في قرص RAM.");
+        }
+    }
+
     if let Err(error) = std::fs::write("burhan.img", &image) {
         eprintln!("تعذرت كتابة burhan.img: {error}"); std::process::exit(1);
     }
@@ -81,6 +94,14 @@ fn run_direct_payload_emulator(scan_codes: &[u8]) {
         virtual_disk,
     );
     println!("توقف المحاكي: {:?} | خطوات: {}", emu.stop_reason, emu.steps);
+
+    // Commit the RAM-disk contents back into the raw image for the next run.
+    if let Err(error) = std::fs::write("burhan.img", emu.virtual_disk.as_bytes()) {
+        eprintln!("تعذرت كتابة تغييرات قرص RAM إلى burhan.img: {error}");
+        std::process::exit(1);
+    }
+    println!("تم حفظ حالة قرص RAM في burhan.img.");
+
     println!("النص المستخرج من VGA:");
     compiler::emulator::print_screen_preview(&emu.vga);
     println!("معاينة البكسلات:");
