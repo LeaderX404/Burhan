@@ -22,7 +22,10 @@ pub const BARE_METAL_KEY_BUFFER_READ_POINTER: u32 = BARE_METAL_KEY_BUFFER_POINTE
 pub const BARE_METAL_CURSOR_X_ADDRESS: u32 = BARE_METAL_KEY_BUFFER_READ_POINTER + 4;
 pub const BARE_METAL_CURSOR_Y_ADDRESS: u32 = BARE_METAL_CURSOR_X_ADDRESS + 4;
 pub const BARE_METAL_CURSOR_START_X: u32 = 312;
-pub const BARE_METAL_CURSOR_START_Y: u32 = 160;
+/// Keyboard Set-1 control keys carried through the same UTF-32 ring.
+pub const KEY_BACKSPACE: char = '\\u{8}';
+pub const KEY_ENTER: char = '\\n';
+pub const BARE_METAL_CURSOR_START_Y: u32 = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyMapEntry {
@@ -67,6 +70,8 @@ pub const KEY_MAP: &[KeyMapEntry] = &[
     KeyMapEntry { scan_code: 0x34, arabic: 'ز' },
     KeyMapEntry { scan_code: 0x35, arabic: 'ظ' },
     KeyMapEntry { scan_code: 0x39, arabic: ' ' },
+    KeyMapEntry { scan_code: 0x0E, arabic: KEY_BACKSPACE },
+    KeyMapEntry { scan_code: 0x1C, arabic: KEY_ENTER },
 ];
 
 const KEY_BUFFER_CAPACITY: usize = 128;
