@@ -12,3 +12,6 @@ name = "burhan_logic_engine"
 path = "src/main.rs"
 test = false
 bench = false
+
+[features]
+unit-tests = []
