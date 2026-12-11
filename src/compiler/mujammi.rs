@@ -5,6 +5,8 @@
 
 use std::collections::HashMap;
 
+use super::encoder::encode_to_bytes;
+
 /// مُجمّع الأوامر العربية إلى مقاطع Assembly.
 #[derive(Debug, Clone)]
 pub struct ArabicAssembler {
@@ -23,6 +25,7 @@ impl ArabicAssembler {
             ("قارن", "CMP"),
             // In x86_64 Linux, SYSCALL is the native system-call instruction.
             ("الشاشة", "syscall"),
+            ("ارجع", "RET"),
         ]);
 
         let registers = HashMap::from([
@@ -106,6 +109,15 @@ impl ArabicAssembler {
                     // The caller must prepare the Linux x86_64 syscall registers first.
                     (*opcode).to_owned()
                 }
+                "ارجع" => {
+                    if tokens.len() != 1 {
+                        return Err(format!(
+                            "السطر {line_number}: أمر «ارجع» لا يقبل معاملات."
+                        ));
+                    }
+
+                    (*opcode).to_owned()
+                }
                 _ => unreachable!("Every command must be represented in the mapping."),
             };
 
@@ -117,6 +129,26 @@ impl ArabicAssembler {
         }
 
         Ok(output.join("\n"))
+    }
+
+    /// ترجمة الأوامر العربية ثم ترميز تعليمات x86_64 إلى بايتات متتابعة.
+    pub fn translate_to_bytes(&self, arabic_code: &str) -> Result<Vec<u8>, String> {
+        let assembly = self.translate(arabic_code)?;
+        let mut bytes = Vec::new();
+
+        for (line_index, instruction) in assembly.lines().enumerate() {
+            let encoded = encode_to_bytes(instruction).map_err(|error| {
+                format!(
+                    "تعذر ترميز تعليمة Assembly رقم {} («{}»): {}",
+                    line_index + 1,
+                    instruction,
+                    error
+                )
+            })?;
+            bytes.extend_from_slice(&encoded);
+        }
+
+        Ok(bytes)
     }
 
     fn register(&self, name: &str, line_number: usize) -> Result<&'static str, String> {
@@ -181,6 +213,11 @@ pub fn translate_to_asm(arabic_code: &str) -> String {
     }
 }
 
+/// ترجمة برنامج عربي مباشرة إلى بايتات x86_64 خام.
+pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
+    ArabicAssembler::new().translate_to_bytes(arabic_code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{translate_to_asm, ArabicAssembler};
@@ -232,6 +269,34 @@ mod tests {
             translate_to_asm(source),
             "CMP RAX, 5\nJMP loop_start\nsyscall"
         );
+    }
+
+    #[test]
+    fn يحول_الامر_العربي_إلى_بايتات_mov_المحددة() {
+        assert_eq!(
+            super::translate_to_bytes("احمل 5 في المسجل_الأول").unwrap(),
+            vec![0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn يجمع_بايتات_عدة_تعليمات_عربية() {
+        assert_eq!(
+            super::translate_to_bytes(
+                "احمل 5 في المسجل_الأول\nاجمع 3 في المسجل_الثاني\nارجع"
+            ).unwrap(),
+            vec![
+                0x48, 0xC7, 0xC0, 0x05, 0x00, 0x00, 0x00,
+                0x48, 0x81, 0xC3, 0x03, 0x00, 0x00, 0x00,
+                0xC3
+            ]
+        );
+    }
+
+    #[test]
+    fn يرفض_الأوامر_العربية_التي_لا_تملك_ترميزاً_ثنائياً_بعد() {
+        assert!(super::translate_to_bytes("اطبخ").is_err());
+        assert!(super::translate_to_bytes("اقفز loop_start").is_err());
     }
 
     #[test]
