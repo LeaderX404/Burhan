@@ -1,12 +1,8 @@
-//! وحدات مترجم ووقت تشغيل لغة برهان.
+//! نواة محرك برهان المنطقي.
+//!
+//! لا تُحمّل هذه الوحدة منظومة VM أو IR القديمة؛
+//! محور التنفيذ هو الرسم الجذري والإعراب والاستدلال.
 
-pub mod lexer;
-pub mod parser;
-pub mod semantic;
-pub mod ir;
-pub mod codegen;
-pub mod morphology;
-pub mod learner;
-pub mod value;
-pub mod memory;
-pub mod vm;
+pub mod shajara;
+pub mod iraab;
+pub mod mantiq;
