@@ -602,8 +602,8 @@ impl BurhanEmulator {
         while self.steps < limit {
             let Some(mut opcode) = self.fetch8() else { self.fail(self.eip() as usize); return; };
 
-            // Prefixes used by the generated kernel. 66 is accepted for PIO
-            // word transfers; device I/O itself remains intentionally absent.
+            // Generated-kernel prefixes: 66 selects 16-bit PIO words and F3
+            // repeats string and ATA data-port transfers.
             repeat = false;
             let mut operand16 = false;
             loop {
@@ -618,9 +618,9 @@ impl BurhanEmulator {
 
             self.steps += 1;
             match opcode {
-                0x90 | 0xFC | 0xFD => {
-                    self.direction_down = opcode == 0xFD;
-                }
+                0x90 => {} // NOP must not change EFLAGS or the direction flag.
+                0xFC => self.direction_down = false,
+                0xFD => self.direction_down = true,
                 0xFA => self.interrupt_enabled = false,
                 0xFB => self.interrupt_enabled = true,
                 0xF4 => {
@@ -645,12 +645,16 @@ impl BurhanEmulator {
                 }
                 0x40..=0x47 => {
                     let index = opcode - 0x40;
+                    let old_carry = self.carry_flag;
                     let result = self.add32(self.reg(index), 1);
+                    self.carry_flag = old_carry; // INC preserves CF.
                     self.set_reg(index, result);
                 }
                 0x48..=0x4F => {
                     let index = opcode - 0x48;
+                    let old_carry = self.carry_flag;
                     let result = self.sub32(self.reg(index), 1);
+                    self.carry_flag = old_carry; // DEC preserves CF.
                     self.set_reg(index, result);
                 }
                 0x50..=0x57 => {
@@ -949,11 +953,13 @@ impl BurhanEmulator {
                     match extension {
                         0 | 1 => {
                             let Some(current) = self.read_operand32(operand) else { self.fail(self.eip() as usize); return; };
+                            let old_carry = self.carry_flag;
                             let result = if extension == 0 {
                                 current.wrapping_add(1)
                             } else {
                                 current.wrapping_sub(1)
                             };
+                            self.carry_flag = old_carry; // INC/DEC preserve CF.
                             self.zero_flag = result == 0;
                             self.sign_flag = result & 0x8000_0000 != 0;
                             if !self.write_operand32(operand, result) { self.fail(self.eip() as usize); return; }
@@ -1284,6 +1290,10 @@ mod tests {
         let sector = emulator.virtual_disk.read_sector(4096 + 53).unwrap();
         assert_eq!(&sector[..4], b"BFS1");
         assert_eq!(u32::from_le_bytes(sector[8..12].try_into().unwrap()), 53);
+        let mut filesystem = crate::compiler::bfs::BurhanFileSystem::new(
+            emulator.virtual_disk.clone(),
+        ).unwrap();
+        assert_eq!(filesystem.open("احمد").unwrap(), "مرحبا");
         let preview = super::screen_text_preview(&emulator.vga);
         assert!(preview.contains("مرحبا"), "screen preview was: {preview:?}");
     }
@@ -1294,6 +1304,12 @@ mod tests {
         let payload = crate::compiler::mujammi::compile_baremetal_program(source).unwrap();
         let keys = scans_for_arabic_input("اقفز هدف\n");
         let emulator = BurhanEmulator::run_kernel_with_scan_codes(&payload, &keys);
+        let line_length = crate::compiler::keyboard::BARE_METAL_SHELL_LENGTH_ADDRESS as usize;
+        assert_eq!(
+            u32::from_le_bytes(emulator.ram[line_length..line_length + 4].try_into().unwrap()),
+            0,
+            "a completed jump command must clear the shell input buffer",
+        );
         let preview = super::screen_text_preview(&emulator.vga);
         assert!(preview.contains("نجاح"), "screen preview was: {preview:?}");
     }
