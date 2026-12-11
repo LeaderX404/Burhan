@@ -1554,10 +1554,10 @@ fn build_live_line_renderer(
     let clear_row_loop = renderer_offset + code.len();
     code.extend_from_slice(&[0x51]); // PUSH ECX
     code.extend_from_slice(&[0xB9]); // MOV ECX, input_start_x
-    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_START_X.to_le_bytes());
+    code.extend_from_slice(&super::keyboard::BARE_METAL_SHELL_INPUT_CLEAR_WIDTH.to_le_bytes());
     code.extend_from_slice(&[0x31, 0xC0, 0xFC, 0xF3, 0xAA]); // Clear this scanline.
     code.extend_from_slice(&[0x83, 0xC7]); // ADD EDI, 320 - input_start_x
-    code.push((320u32 - super::keyboard::BARE_METAL_SHELL_INPUT_START_X) as u8);
+    code.push((320u32 - super::keyboard::BARE_METAL_SHELL_INPUT_CLEAR_WIDTH) as u8);
     code.extend_from_slice(&[0x59, 0xE2, 0x00]); // POP ECX; LOOP clear_row_loop
     let clear_loop_disp = code.len() - 1;
     let clear_disp = i8::try_from(
@@ -2355,7 +2355,7 @@ fn build_shell_dispatcher(
     code.push(0xE9); // Save succeeded: prompt on the next line.
     let save_success_jump = code.len();
     code.extend_from_slice(&[0, 0, 0, 0]);
-    prompt_jumps.push(save_success_jump);
+    open_to_prompt.push(save_success_jump);
 
     let try_open = dispatcher_offset + code.len();
     for displacement in save_to_open {
