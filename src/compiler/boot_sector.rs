@@ -267,7 +267,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
         0xB9, 0x00, 0x01, 0, 0, // MOV ECX, 256
         0xFC,                   // CLD
-        0xF3, 0x6D,             // REP INSW (256 words -> ES:EDI)
+        0x66, 0xF3, 0x6D,       // REP INSW (16-bit words, 32-bit EDI address)
         0x46,                   // INC ESI (next LBA)
         0x4D,                   // DEC EBP (sectors left)
         0x75, 0x00,             // JNZ sector_loop
@@ -327,7 +327,7 @@ mod tests {
         assert_eq!(&stage2[17..21], &maximum_sectors.to_le_bytes());
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF0, 0x01]));
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF7, 0x01]));
-        assert!(stage2.windows(2).any(|w| w == [0xF3, 0x6D]));
+        assert!(stage2.windows(3).any(|w| w == [0x66, 0xF3, 0x6D]));
         assert!(stage2.windows(5).any(|w| w == [0xBF, 0x00, 0x00, 0x10, 0x00]));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x100000);
     }
