@@ -1540,39 +1540,114 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
     let (statements, _, _) = parse_program(source)?;
     let keyboard_isr = build_keyboard_isr();
-    let preamble_len = build_baremetal_preamble(0).len();
+    let draw_routine = build_glyph_draw_routine();
 
-    let mut offsets = Vec::with_capacity(statements.len());
-    let mut code_size = preamble_len;
-
+    // Capture every static text operation and shape it before code generation.
+    let mut draw_specs = Vec::<(String, Vec<[u8; 16]>, u32, u32)>::new();
     for statement in &statements {
-        offsets.push(code_size);
-        code_size = code_size
+        match statement {
+            Statement::PrintLiteral { symbol, bytes } => {
+                let text = std::str::from_utf8(bytes)
+                    .map_err(|_| "نص الطباعة ليس UTF-8 صالحاً.".to_owned())?;
+                let glyphs = super::font::shape_text(text)
+                    .into_iter()
+                    .map(|glyph| glyph.bitmap)
+                    .collect::<Vec<_>>();
+                draw_specs.push((
+                    symbol.clone(),
+                    glyphs,
+                    312,
+                    8,
+                ));
+            }
+            Statement::DrawText { symbol, text, x, y } => {
+                let glyphs = super::font::shape_text(text)
+                    .into_iter()
+                    .map(|glyph| glyph.bitmap)
+                    .collect::<Vec<_>>();
+                if *x < glyphs.len().saturating_sub(1) as u32 * 8 {
+                    return Err(format!(
+                        "النص «{text}» لا يتسع عند x={x}؛ ابدأ من موضع أبعد إلى اليمين."
+                    ));
+                }
+                draw_specs.push((symbol.clone(), glyphs, *x, *y));
+            }
+            _ => {}
+        }
+    }
+
+    let mut statement_offsets = Vec::with_capacity(statements.len());
+    let mut statement_code_size = build_baremetal_preamble(0).len();
+    for statement in &statements {
+        statement_offsets.push(statement_code_size);
+        statement_code_size = statement_code_size
             .checked_add(baremetal_statement_size(statement)?)
             .ok_or_else(|| "حجم كود bare-metal تجاوز المجال.".to_owned())?;
     }
 
-    let keyboard_isr_offset = code_size;
-    code_size = code_size
+    let keyboard_isr_offset = statement_code_size;
+    let draw_routine_offset = keyboard_isr_offset
         .checked_add(keyboard_isr.len())
-        .ok_or_else(|| "حجم معالج لوحة المفاتيح تجاوز المجال.".to_owned())?;
+        .ok_or_else(|| "موضع روتين الرسم تجاوز المجال.".to_owned())?;
+    let consumer_offset = draw_routine_offset
+        .checked_add(draw_routine.len())
+        .ok_or_else(|| "موضع مستهلك لوحة المفاتيح تجاوز المجال.".to_owned())?;
 
-    // Strings are appended after executable code in the same flat payload.
-    let mut inline_data = Vec::new();
-    let mut print_addresses = HashMap::<String, u32>::new();
-    for statement in &statements {
-        if let Statement::PrintLiteral { symbol, bytes } = statement {
-            let address = PAYLOAD_BASE
-                .checked_add(u32::try_from(code_size + inline_data.len())
-                    .map_err(|_| "حجم بيانات VGA تجاوز 32-bit.".to_owned())?)
-                .ok_or_else(|| "عنوان نص VGA تجاوز المجال.".to_owned())?;
-            print_addresses.insert(symbol.clone(), address);
-            inline_data.extend_from_slice(bytes);
-            inline_data.push(0);
+    // Reserve one isolated bitmap for each distinct key character.
+    let mut key_characters = Vec::<char>::new();
+    for entry in super::keyboard::KEY_MAP {
+        if !key_characters.contains(&entry.arabic) {
+            key_characters.push(entry.arabic);
         }
     }
+    let dummy_addresses = key_characters
+        .iter()
+        .copied()
+        .map(|character| (character, 0u32))
+        .collect::<Vec<_>>();
+    let consumer_template =
+        build_keyboard_consumer(&dummy_addresses, consumer_offset, draw_routine_offset)?;
+    let payload_code_size = consumer_offset
+        .checked_add(consumer_template.len())
+        .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
 
-    let idt_offset = code_size
+    // Put pre-shaped static glyphs and the interactive font atlas after executable code.
+    let mut inline_data = Vec::<u8>::new();
+    let mut draw_addresses = HashMap::<String, Vec<u32>>::new();
+    for (symbol, glyphs, _, _) in &draw_specs {
+        let mut addresses = Vec::with_capacity(glyphs.len());
+        for bitmap in glyphs {
+            let offset = payload_code_size
+                .checked_add(inline_data.len())
+                .ok_or_else(|| "إزاحة بيانات الخط تجاوزت المجال.".to_owned())?;
+            let address = PAYLOAD_BASE
+                .checked_add(u32::try_from(offset).map_err(|_| "عنوان الخط تجاوز 32-bit.".to_owned())?)
+                .ok_or_else(|| "عنوان الخط تجاوز 32-bit.".to_owned())?;
+            addresses.push(address);
+            inline_data.extend_from_slice(bitmap);
+        }
+        draw_addresses.insert(symbol.clone(), addresses);
+    }
+
+    let mut key_addresses = Vec::<(char, u32)>::with_capacity(key_characters.len());
+    for character in key_characters {
+        let offset = payload_code_size
+            .checked_add(inline_data.len())
+            .ok_or_else(|| "إزاحة أطلس لوحة المفاتيح تجاوزت المجال.".to_owned())?;
+        let address = PAYLOAD_BASE
+            .checked_add(u32::try_from(offset).map_err(|_| "عنوان أطلس الخط تجاوز 32-bit.".to_owned())?)
+            .ok_or_else(|| "عنوان أطلس الخط تجاوز 32-bit.".to_owned())?;
+        key_addresses.push((character, address));
+        inline_data.extend_from_slice(
+            &super::font::bitmap_for(character, super::font::Form::Isolated),
+        );
+    }
+
+    let keyboard_consumer =
+        build_keyboard_consumer(&key_addresses, consumer_offset, draw_routine_offset)?;
+    debug_assert_eq!(keyboard_consumer.len(), consumer_template.len());
+
+    let idt_offset = payload_code_size
         .checked_add(inline_data.len())
         .ok_or_else(|| "إزاحة IDT تجاوزت المجال.".to_owned())?;
     let idtr_offset = idt_offset
@@ -1586,12 +1661,11 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
 
     let preamble = build_baremetal_preamble(idtr_address);
-    debug_assert_eq!(preamble.len(), preamble_len);
+    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0).len());
 
     let mut code_labels = HashMap::<String, usize>::new();
     let mut function_labels = HashMap::<String, usize>::new();
-
-    for (statement, offset) in statements.iter().zip(offsets.iter()) {
+    for (statement, offset) in statements.iter().zip(statement_offsets.iter()) {
         match statement {
             Statement::Label(name) => {
                 if code_labels.insert(name.clone(), *offset).is_some() {
@@ -1622,20 +1696,37 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    let mut code = Vec::with_capacity(code_size + inline_data.len() + IDT_SIZE + 6);
+    let mut code = Vec::with_capacity(payload_code_size + inline_data.len() + IDT_SIZE + 6);
     code.extend_from_slice(&preamble);
 
     for statement in &statements {
         match statement {
             Statement::Label(_) | Statement::FunctionLabel(_) => {}
-            Statement::PrintLiteral { symbol, .. } => {
-                let address = *print_addresses
+            Statement::PrintLiteral { symbol, .. } | Statement::DrawText { symbol, .. } => {
+                let addresses = draw_addresses
                     .get(symbol)
-                    .ok_or_else(|| format!("عنوان النص «{symbol}» غير موجود."))?;
-                emit_vga_print_pointer(&mut code, address)?;
+                    .ok_or_else(|| format!("صور حروف النص «{symbol}» غير موجودة."))?;
+                let (x, y) = draw_specs
+                    .iter()
+                    .find(|(candidate, _, _, _)| candidate == symbol)
+                    .map(|(_, _, x, y)| (*x, *y))
+                    .ok_or_else(|| format!("إحداثيات النص «{symbol}» غير موجودة."))?;
+                for (index, bitmap_address) in addresses.iter().enumerate() {
+                    let x_position = x
+                        .checked_sub(index as u32 * 8)
+                        .ok_or_else(|| "موضع حرف خرج من حدود الشاشة.".to_owned())?;
+                    emit_draw_glyph(
+                        &mut code,
+                        *bitmap_address,
+                        x_position,
+                        y,
+                        draw_routine_offset,
+                    )?;
+                }
             }
             Statement::Call(name) => {
-                let target = *function_labels.get(name)
+                let target = *function_labels
+                    .get(name)
                     .ok_or_else(|| format!("الدالة «{name}» غير معرّفة."))?;
                 let next = code.len() + 5;
                 let displacement = i32::try_from(target as i64 - next as i64)
@@ -1644,9 +1735,16 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
             Statement::Return => code.push(0xC3),
-            Statement::Exit => code.extend_from_slice(&[0xFB, 0xF4, 0xEB, 0xFD]),
+            Statement::Exit => {
+                code.push(0xE9); // JMP to the live keyboard-buffer consumer.
+                let displacement = i32::try_from(
+                    consumer_offset as i64 - (code.len() as i64 + 4),
+                ).map_err(|_| "قفزة بدء مستهلك لوحة المفاتيح تجاوزت rel32.".to_owned())?;
+                code.extend_from_slice(&displacement.to_le_bytes());
+            }
             Statement::Jump(name) => {
-                let target = *code_labels.get(name)
+                let target = *code_labels
+                    .get(name)
                     .ok_or_else(|| format!("العلامة «{name}» غير معرّفة."))?;
                 let next = code.len() + 5;
                 let displacement = i32::try_from(target as i64 - next as i64)
@@ -1655,7 +1753,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
             Statement::ConditionalJump { mnemonic, label } => {
-                let target = *code_labels.get(label)
+                let target = *code_labels
+                    .get(label)
                     .ok_or_else(|| format!("العلامة «{label}» غير معرّفة."))?;
                 let next = code.len() + 6;
                 let displacement = i32::try_from(target as i64 - next as i64)
@@ -1678,13 +1777,17 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    debug_assert_eq!(code.len(), keyboard_isr_offset);
+    debug_assert_eq!(code.len(), statement_code_size);
     let keyboard_isr_address = PAYLOAD_BASE
         .checked_add(u32::try_from(keyboard_isr_offset)
             .map_err(|_| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان معالج IRQ1 تجاوز المجال.".to_owned())?;
     code.extend_from_slice(&keyboard_isr);
-    debug_assert_eq!(code.len(), code_size);
+    debug_assert_eq!(code.len(), draw_routine_offset);
+    code.extend_from_slice(&draw_routine);
+    debug_assert_eq!(code.len(), consumer_offset);
+    code.extend_from_slice(&keyboard_consumer);
+    debug_assert_eq!(code.len(), payload_code_size);
 
     code.extend_from_slice(&inline_data);
 
@@ -1695,15 +1798,13 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .copy_from_slice(&(keyboard_isr_address as u16).to_le_bytes());
     idt[gate_offset + 2..gate_offset + 4].copy_from_slice(&0x0008u16.to_le_bytes());
     idt[gate_offset + 4] = 0;
-    idt[gate_offset + 5] = 0x8E; // Present, ring 0, 32-bit interrupt gate.
+    idt[gate_offset + 5] = 0x8E;
     idt[gate_offset + 6..gate_offset + 8]
         .copy_from_slice(&((keyboard_isr_address >> 16) as u16).to_le_bytes());
     code.extend_from_slice(&idt);
 
-    // IDTR descriptor: limit followed by the 32-bit IDT base address.
     code.extend_from_slice(&IDT_LIMIT.to_le_bytes());
     code.extend_from_slice(&idt_address.to_le_bytes());
-
     debug_assert_eq!(code.len(), idtr_offset + 6);
     Ok(code)
 }
