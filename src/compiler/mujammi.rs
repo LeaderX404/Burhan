@@ -3440,6 +3440,18 @@ mod tests {
     }
 
     #[test]
+    fn generated_kernel_contains_bfs_abjad_and_ata_pio_save_open_handlers() {
+        let code = super::compile_baremetal_program("اطبع \"برهان> \"").unwrap();
+        let bfs_magic = u32::from_le_bytes(super::super::bfs::BFS_MAGIC).to_le_bytes();
+
+        assert!(code.windows(4).any(|bytes| bytes == bfs_magic));
+        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0x6D])); // REP INSW
+        assert!(code.windows(2).any(|bytes| bytes == [0xF3, 0x6F])); // REP OUTSW
+        assert!(code.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0xE7, 0xEE])); // FLUSH CACHE
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x10, 0x00, 0x00])); // BFS base LBA
+    }
+
+    #[test]
     fn generated_live_font_lookup_contains_contextual_forms_and_command_dispatch() {
         let flags = super::build_live_flags_lookup(&['م', 'ر']);
         assert!(flags.windows(6).any(|bytes| bytes == [0xB8, 0x03, 0x00, 0x00, 0x00, 0xC3]));
