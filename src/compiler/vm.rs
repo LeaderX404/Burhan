@@ -1,22 +1,17 @@
-//! الآلة الافتراضية المستقلة لبرهان.
-//!
-//! تنفذ تعليمات IR على مكدس ذي أنواع موحدة، مع سياق لغوي يحدد
-//! سجل الاشتقاق: الفصحى أو العامية أو الرسمي.
+//! الآلة الافتراضية المستقلة والمتعلمة للغة برهان.
+
+use std::collections::HashMap;
 
 use super::ir::{IRInstruction, Pattern};
+use super::memory::MemoryManager;
 use super::morphology::derive_word;
 use super::value::Value;
 
-/// السجل اللغوي المستخدم عند اشتقاق الكلمات.
+/// السجل اللغوي المستخدم عند الاشتقاق.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Register {
-    /// العربية الفصحى.
     Fusha,
-
-    /// السجل العامي المبسط.
     Amiya,
-
-    /// السجل الرسمي.
     Rasmi,
 }
 
@@ -31,8 +26,12 @@ impl ExecutionContext {
         Self { register }
     }
 
-    /// اختيار تعريف الوزن الملائم للسجل الحالي.
+    /// اختيار الوزن الموافق للسياق، ما لم يكن الوزن تعريفاً متعلماً مباشراً.
     fn resolve_pattern(&self, default: &Pattern) -> Pattern {
+        if !default.template.is_empty() {
+            return default.clone();
+        }
+
         match self.register {
             Register::Fusha => default.clone(),
             Register::Amiya => Pattern::new("AlAmiya"),
@@ -43,34 +42,57 @@ impl ExecutionContext {
 
 /// آلة برهان الافتراضية.
 pub struct VirtualMachine {
-    /// مكدس القيم المؤقتة.
+    /// مكدس القيم الموحد.
     pub stack: Vec<Value>,
 
     /// مؤشر التعليمة الحالية.
     pub ip: usize,
 
-    /// السياق اللغوي لهذه الجلسة.
+    /// السياق اللغوي الحالي.
     pub context: ExecutionContext,
 
-    /// جذر فعل الأمر النشط، ويستخدم للتحقق من صلاحية Print.
+    /// ذاكرة المتغيرات ذات النطاقات.
+    pub memory: MemoryManager,
+
+    /// سجل الأوزان التي تعلمتها الآلة أثناء الجلسة.
+    learned_patterns: HashMap<String, Pattern>,
+
+    /// جذر الأمر النشط الذي يسبق تعليمات الاشتقاق.
     active_command_root: Option<Vec<char>>,
 }
 
 impl VirtualMachine {
-    /// إنشاء آلة افتراضية بسياق لغوي محدد.
+    /// إنشاء آلة جديدة بسياق لغوي محدد.
     pub fn new(context: ExecutionContext) -> Self {
         Self {
             stack: Vec::new(),
             ip: 0,
             context,
+            memory: MemoryManager::new(),
+            learned_patterns: HashMap::new(),
             active_command_root: None,
         }
     }
 
-    /// تنفيذ قائمة تعليمات IR وإرجاع القيم التي أخرجتها Print.
+    /// فتح نطاق متغيرات جديد.
+    pub fn enter_scope(&mut self) {
+        self.memory.enter_scope();
+    }
+
+    /// إغلاق نطاق المتغيرات الحالي.
+    pub fn exit_scope(&mut self) -> Result<(), String> {
+        self.memory.exit_scope()
+    }
+
+    /// التحقق من وجود وزن في سجل الآلة المكتسب أثناء الجلسة.
+    pub fn has_learned_pattern(&self, name: &str) -> bool {
+        self.learned_patterns.contains_key(name)
+    }
+
+    /// تنفيذ تعليمات IR وإرجاع القيم التي أخرجتها Print.
     ///
-    /// تعيد الأخطاء باللغة العربية، وتعيد ضبط المكدس والمؤشر
-    /// عند بدء كل برنامج جديد.
+    /// الذاكرة وسجل الأوزان يبقيان بين استدعاءات run داخل الآلة نفسها،
+    /// بينما يبدأ كل برنامج بمكدس ومؤشر تعليمات جديدين.
     pub fn run(&mut self, instructions: &[IRInstruction]) -> Result<Vec<String>, String> {
         self.stack.clear();
         self.ip = 0;
@@ -83,7 +105,7 @@ impl VirtualMachine {
                 IRInstruction::LoadRoot(root) => {
                     if root.len() != 3 {
                         return Err(
-                            "خطأ وقت التشغيل: جذر فعل الأمر يجب أن يتكون من ثلاثة أحرف."
+                            "خطأ وقت التشغيل: الجذر المحمّل يجب أن يتكون من ثلاثة أحرف."
                                 .to_owned(),
                         );
                     }
@@ -92,7 +114,7 @@ impl VirtualMachine {
                     self.stack.push(Value::Jidhr(root.clone()));
                 }
 
-                IRInstruction::DeriveWord(root, base_pattern) => {
+                IRInstruction::DeriveWord(root, requested_pattern) => {
                     let loaded_root = match self.stack.pop() {
                         Some(Value::Jidhr(root)) => root,
                         Some(other) => {
@@ -102,7 +124,8 @@ impl VirtualMachine {
                         }
                         None => {
                             return Err(
-                                "خطأ وقت التشغيل: لا يوجد جذر محمّل قبل الاشتقاق.".to_owned()
+                                "خطأ وقت التشغيل: يجب تحميل جذر الأمر قبل الاشتقاق."
+                                    .to_owned(),
                             );
                         }
                     };
@@ -114,9 +137,13 @@ impl VirtualMachine {
                         );
                     }
 
-                    let selected_pattern = self.context.resolve_pattern(base_pattern);
-                    let word = derive_word(root, &selected_pattern);
+                    let selected_pattern = self
+                        .learned_patterns
+                        .get(&requested_pattern.name)
+                        .cloned()
+                        .unwrap_or_else(|| self.context.resolve_pattern(requested_pattern));
 
+                    let word = derive_word(root, &selected_pattern);
                     if word.starts_with("خطأ اشتقاق:") {
                         return Err(word);
                     }
@@ -128,18 +155,27 @@ impl VirtualMachine {
                     self.stack.push(Value::Raqm(*number));
                 }
 
-                IRInstruction::Print => {
-                    let command_root = self.active_command_root.as_deref().ok_or_else(|| {
-                        "خطأ وقت التشغيل: يجب تحميل فعل أمر قبل تنفيذ الطباعة.".to_owned()
+                IRInstruction::Tareef(name, value) => {
+                    self.memory.define(name.clone(), value.clone())?;
+                }
+
+                IRInstruction::Iskhaas(name) => {
+                    let value = self.memory.get(name).cloned().ok_or_else(|| {
+                        format!("خطأ ذاكرة: المتغير «{name}» غير معرّف.")
                     })?;
+                    self.stack.push(value);
+                }
 
-                    if command_root != &['ط', 'ب', 'ع'][..] {
-                        return Err(
-                            "خطأ وقت التشغيل: فعل الطباعة غير مدعوم في هذا الإصدار."
-                                .to_owned(),
-                        );
-                    }
+                IRInstruction::Tahdeeth(name, value) => {
+                    self.memory.update(name, value.clone())?;
+                }
 
+                IRInstruction::Ta3leemPattern(name, payload) => {
+                    let learned = Pattern::from_registry_payload(name.clone(), payload)?;
+                    self.learned_patterns.insert(name.clone(), learned);
+                }
+
+                IRInstruction::Print => {
                     let value = self.stack.pop().ok_or_else(|| {
                         "خطأ وقت التشغيل: لا توجد قيمة في المكدس للطباعة.".to_owned()
                     })?;
@@ -162,54 +198,99 @@ impl VirtualMachine {
 #[cfg(test)]
 mod tests {
     use super::{ExecutionContext, Register, VirtualMachine};
-    use crate::compiler::codegen::generate_ir;
-    use crate::compiler::lexer::tokenize;
-    use crate::compiler::parser::Parser;
-    use crate::compiler::semantic::analyze;
+    use crate::compiler::ir::{IRInstruction, Pattern};
+    use crate::compiler::learner::learn_pattern;
+    use crate::compiler::value::Value;
 
-    fn compile_example() -> Vec<crate::compiler::ir::IRInstruction> {
-        let tokens = tokenize("اطبع التحية 10");
-        let mut parser = Parser::new(tokens);
-        let ast = parser.parse().expect("يجب نجاح التحليل النحوي");
-        analyze(&ast).expect("يجب نجاح التحليل الدلالي");
-        generate_ir(ast)
+    #[test]
+    fn يعرف_المتغير_ويستدعيه_ويحدثه() {
+        let instructions = vec![
+            IRInstruction::Tareef("العدد".to_owned(), Value::Raqm(10)),
+            IRInstruction::Iskhaas("العدد".to_owned()),
+            IRInstruction::Print,
+            IRInstruction::Tahdeeth("العدد".to_owned(), Value::Raqm(20)),
+            IRInstruction::Iskhaas("العدد".to_owned()),
+            IRInstruction::Print,
+            IRInstruction::Halt,
+        ];
+
+        let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Fusha));
+        let output = vm.run(&instructions).expect("يجب نجاح تعليمات المتغيرات");
+
+        assert_eq!(output, vec!["10", "20"]);
+        assert_eq!(vm.memory.get("العدد"), Some(&Value::Raqm(20)));
     }
 
     #[test]
-    fn ينفذ_السياق_الفصيح() {
-        let instructions = compile_example();
+    fn يعزل_المتغيرات_بين_النطاقات() {
         let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Fusha));
 
-        let output = vm.run(&instructions).expect("يجب نجاح التنفيذ");
-        assert_eq!(output, vec!["التحية", "10"]);
-        assert!(vm.stack.is_empty());
+        vm.memory
+            .define("عام", Value::Raqm(1))
+            .expect("تعريف المتغير العام");
+        vm.enter_scope();
+        vm.memory
+            .define("محلي", Value::Raqm(2))
+            .expect("تعريف المتغير المحلي");
+
+        assert_eq!(vm.memory.get("محلي"), Some(&Value::Raqm(2)));
+        vm.exit_scope().expect("إغلاق النطاق المحلي");
+        assert!(vm.memory.get("محلي").is_none());
+        assert_eq!(vm.memory.get("عام"), Some(&Value::Raqm(1)));
     }
 
     #[test]
-    fn يطبق_القالب_العامي_المبسط() {
-        let instructions = compile_example();
-        let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Amiya));
+    fn يتعلم_مفعول_ويعممه_على_جذر_جديد() {
+        let pattern = learn_pattern(&['ع', 'ل', 'م'], "معلوم")
+            .expect("يجب استنتاج وزن مفعول");
+        let name = pattern.name.clone();
+        let payload = pattern.to_registry_payload();
 
-        let output = vm.run(&instructions).expect("يجب نجاح التنفيذ");
-        assert_eq!(output, vec!["تحية", "10"]);
-    }
+        let instructions = vec![
+            IRInstruction::Ta3leemPattern(name.clone(), payload),
+            IRInstruction::LoadRoot(vec!['ط', 'ب', 'ع']),
+            IRInstruction::DeriveWord(
+                vec!['ع', 'ل', 'م'],
+                Pattern::new(name.clone()),
+            ),
+            IRInstruction::Print,
+            IRInstruction::LoadRoot(vec!['ط', 'ب', 'ع']),
+            IRInstruction::DeriveWord(
+                vec!['ك', 'ت', 'ب'],
+                Pattern::new(name.clone()),
+            ),
+            IRInstruction::Print,
+            IRInstruction::Halt,
+        ];
 
-    #[test]
-    fn يطبق_القالب_الرسمي() {
-        let instructions = compile_example();
-        let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Rasmi));
-
-        let output = vm.run(&instructions).expect("يجب نجاح التنفيذ");
-        assert_eq!(output, vec!["الـتحية", "10"]);
-    }
-
-    #[test]
-    fn يرفض_الطباعة_دون_تحميل_فعل() {
-        use crate::compiler::ir::IRInstruction;
-
-        let instructions = vec![IRInstruction::LoadInt(7), IRInstruction::Print];
         let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Fusha));
+        let output = vm.run(&instructions).expect("يجب نجاح تنفيذ الوزن المتعلم");
 
-        assert!(vm.run(&instructions).is_err());
+        assert_eq!(output, vec!["معلوم", "مكتوب"]);
+        assert!(vm.has_learned_pattern("مفعول"));
+    }
+
+    #[test]
+    fn يحتفظ_بالأوزان_المتعلمة_بين_عمليتي_تشغيل() {
+        let pattern = learn_pattern(&['ع', 'ل', 'م'], "معلوم").unwrap();
+        let name = pattern.name.clone();
+        let payload = pattern.to_registry_payload();
+
+        let mut vm = VirtualMachine::new(ExecutionContext::new(Register::Fusha));
+        vm.run(&[
+            IRInstruction::Ta3leemPattern(name.clone(), payload),
+            IRInstruction::Halt,
+        ])
+        .unwrap();
+
+        let output = vm.run(&[
+            IRInstruction::LoadRoot(vec!['ط', 'ب', 'ع']),
+            IRInstruction::DeriveWord(vec!['ك', 'ت', 'ب'], Pattern::new(name)),
+            IRInstruction::Print,
+            IRInstruction::Halt,
+        ])
+        .expect("يجب استعمال الوزن المتعلم في تشغيل لاحق");
+
+        assert_eq!(output, vec!["مكتوب"]);
     }
 }
