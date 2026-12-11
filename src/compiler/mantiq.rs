@@ -57,7 +57,7 @@ pub fn istidlal(shajara: &JidhrGraph) -> Natija {
             };
 
             // المقدمة الصغرى: الفرد X عضو في الصنف A.
-            for (subject_index, subject_node) in shajara.nodes.iter().enumerate() {
+            for subject_node in &shajara.nodes {
                 let belongs_to_class = subject_node.relations.iter().any(|edge| {
                     edge.kind == RelationKind::InstanceOf && edge.target == class_index
                 });
