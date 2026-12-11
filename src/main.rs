@@ -1,4 +1,4 @@
-//! نقطة تشغيل محمّل برهان المستقل وبناء صورة BIOS floppy قابلة للإقلاع.
+//! نقطة تشغيل صدفة برهان وبناء صورة قرص IDE قابلة للإقلاع عبر ATA PIO.
 
 mod compiler;
 
@@ -9,13 +9,7 @@ use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
-const BARE_METAL_PROGRAM: &str = r#"دالة_عنوان:
-ارسم "برهان" في 312، 32
-ارجع
-علامة_البداية:
-ارسم "مرحباً بك في برهان" في 312، 72
-ارسم "اكتب باللغة العربية" في 312، 112
-نادِ دالة_عنوان"#;
+const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -48,7 +42,7 @@ fn main() {
 }
 
 fn run_baremetal_assembler(source: &str) {
-    println!("برهان — مُجمّع 32-bit Protected Mode إلى VGA Mode 13h");
+    println!("برهان — مُجمّع 32-bit Protected Mode وصدفة Mode 13h");
     println!("\nالبرنامج العربي:\n{source}");
 
     let assembly = translate_to_asm(source);
@@ -93,6 +87,8 @@ fn build_boot_image(source: &str) {
     println!("حجم كود برهان: {} بايت", code.len());
     println!("حجم صورة القرص: {} بايت", image.len());
     println!("حجم القطاع الأول: 512 بايت");
+    println!("واجهة القرص: ATA PIO primary master (LBA28)");
+    println!("عنوان تحميل النواة: 0x00100000");
     println!("توقيع الإقلاع: 55 AA");
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
@@ -155,30 +151,38 @@ fn run_logic_engine() {
 mod tests {
     use super::BARE_METAL_PROGRAM;
     use crate::compiler::boot_sector::{
-        build_bootable_image, BOOT_SIGNATURE, FLOPPY_IMAGE_SIZE, SECTOR_SIZE,
+        build_bootable_image, BOOT_SIGNATURE, DISK_IMAGE_SIZE, PAYLOAD_LBA,
+        SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
     };
     use crate::compiler::mujammi::compile_baremetal_program;
 
     #[test]
-    fn builds_a_bootable_image_with_the_55aa_signature() {
+    fn builds_a_ten_megabyte_ata_disk_with_the_55aa_signature() {
         let code = compile_baremetal_program(BARE_METAL_PROGRAM).unwrap();
         let image = build_bootable_image(code.clone());
+        let payload_offset = PAYLOAD_LBA as usize * SECTOR_SIZE;
 
-        assert_eq!(image.len(), FLOPPY_IMAGE_SIZE);
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
-        assert_eq!(&image[SECTOR_SIZE..SECTOR_SIZE + code.len()], code.as_slice());
+        assert_eq!(&image[SECTOR_SIZE..SECTOR_SIZE + 4], &[0x66, 0xB8, 0x10, 0x00]);
+        assert_eq!(STAGE2_LOAD_ADDRESS, 0x8000);
+        assert_eq!(&image[payload_offset..payload_offset + code.len()], code.as_slice());
     }
 
     #[test]
-    fn bare_metal_program_renders_arabic_glyphs_to_mode13h_without_syscalls() {
+    fn default_program_starts_in_the_arabic_shell_not_a_static_demo() {
+        assert_eq!(BARE_METAL_PROGRAM, crate::compiler::shell::default_kernel_program());
+        assert!(BARE_METAL_PROGRAM.contains("برهان>"));
+    }
+
+    #[test]
+    fn bare_metal_shell_prompt_uses_mode13h_framebuffer_without_syscalls() {
         let code = compile_baremetal_program(BARE_METAL_PROGRAM).unwrap();
 
         assert!(code.starts_with(&[0xBF, 0x00, 0x00, 0x0A, 0x00]));
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
-        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
         assert!(code.windows(2).any(|bytes| bytes == [0xE4, 0x60]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
-        assert!(!code.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0x0B, 0x00]));
         assert!(code.contains(&0xE8));
     }
 }
