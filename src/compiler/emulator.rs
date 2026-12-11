@@ -267,12 +267,6 @@ impl BurhanEmulator {
         Some(u32::from_le_bytes(bytes.try_into().ok()?))
     }
 
-    fn read_u16(&self, address: u32) -> Option<u16> {
-        let start = address as usize;
-        let bytes = self.ram.get(start..start.checked_add(2)?)?;
-        Some(u16::from_le_bytes(bytes.try_into().ok()?))
-    }
-
     fn write_u16(&mut self, address: u32, value: u16) -> bool {
         let bytes = value.to_le_bytes();
         self.write_u8(address, bytes[0]) && self.write_u8(address.wrapping_add(1), bytes[1])
