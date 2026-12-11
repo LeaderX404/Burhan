@@ -5,8 +5,8 @@
 #   docker run --rm burhan-rust
 # Run the Arabic assembler demo:
 #   docker run --rm burhan-rust cargo run -- asm
-# Write raw machine bytes to program.elf in the current repository folder:
-#   docker run --rm -v "$PWD:/workspace" burhan-rust cargo run -- build "احمل ٥ في المسجل_الأول"
+# Build the Arabic Hello World ELF in the current repository folder:
+#   docker run --rm -v "$PWD:/workspace" burhan-rust cargo run -- build
 
 FROM rust:latest
 
