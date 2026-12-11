@@ -878,9 +878,6 @@ impl BurhanEmulator {
                     let Some(_port) = self.fetch8() else { self.fail(self.eip() as usize); return; };
                     // PIC/video control writes are inert in this direct execution model.
                 }
-                0xEE | 0xEF => {
-                    // OUT DX, AL/EAX.
-                }
                 0xE4 | 0xEC => {
                     let port = if opcode == 0xE4 {
                         match self.fetch8() { Some(p) => p as u16, None => { self.fail(self.eip() as usize); return; } }
@@ -1095,6 +1092,85 @@ impl BurhanEmulator {
     }
 }
 
+
+/// Recover the kernel's own 8x16 glyphs from Mode 13h pixels.
+/// The renderer uses an exact binary foreground mask, so this is template
+/// matching against Burhan's font atlas rather than generic OCR.
+pub fn screen_text_preview(vga_memory: &[u8]) -> String {
+    if vga_memory.len() < VGA_SIZE {
+        return format!("ذاكرة VGA غير مكتملة: {} من {} بايت.", vga_memory.len(), VGA_SIZE);
+    }
+
+    let forms = [
+        super::font::Form::Isolated,
+        super::font::Form::Final,
+        super::font::Form::Initial,
+        super::font::Form::Medial,
+    ];
+    let mut candidates = Vec::<(char, [u8; 16])>::new();
+    for character in super::font::ARABIC_LETTERS.into_iter().chain(['>', '?']) {
+        for form in forms {
+            let bitmap = super::font::bitmap_for(character, form);
+            if !candidates.iter().any(|(_, existing)| *existing == bitmap) {
+                candidates.push((character, bitmap));
+            }
+        }
+    }
+
+    let mut output = String::new();
+    // Burhan's shell starts at scanline 8 and advances in 16-pixel rows.
+    for y in (8..=184).step_by(16) {
+        let mut cells = Vec::<char>::with_capacity(40);
+        for x in (0..320).step_by(8) {
+            let mut observed = [0u8; 16];
+            let mut lit = false;
+            for row in 0..16 {
+                let mut bits = 0u8;
+                for column in 0..8 {
+                    let pixel = vga_memory[(y + row) * 320 + x + column];
+                    if pixel != 0 {
+                        bits |= 0x80 >> column;
+                        lit = true;
+                    }
+                }
+                observed[row] = bits;
+            }
+
+            if !lit {
+                cells.push(' ');
+            } else if let Some((character, _)) =
+                candidates.iter().find(|(_, bitmap)| *bitmap == observed)
+            {
+                cells.push(*character);
+            } else {
+                cells.push('�');
+            }
+        }
+
+        let first = cells.iter().position(|ch| *ch != ' ');
+        let last = cells.iter().rposition(|ch| *ch != ' ');
+        if let (Some(first), Some(last)) = (first, last) {
+            let logical_line: String = cells[first..=last].iter().rev().collect();
+            let logical_line = logical_line.trim();
+            if !logical_line.is_empty() {
+                output.push_str(logical_line);
+                output.push('\n');
+            }
+        }
+    }
+    output
+}
+
+/// Print a readable approximation of the Arabic text drawn by Burhan's VGA renderer.
+pub fn print_screen_preview(vga_memory: &[u8]) {
+    let preview = screen_text_preview(vga_memory);
+    if preview.is_empty() {
+        println!("(لا يوجد نص مرسوم في VGA حتى الآن)");
+    } else {
+        print!("{preview}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BurhanEmulator, StopReason, VGA_BASE};
@@ -1138,6 +1214,16 @@ mod tests {
             emulator.ram[line_start..line_start + 4].try_into().unwrap(),
         );
         assert_eq!(typed, 'ب' as u32);
+    }
+
+    #[test]
+    fn reconstructs_arabic_prompt_from_the_original_vga_glyph_atlas() {
+        let payload = crate::compiler::mujammi::compile_baremetal_program(
+            crate::compiler::shell::default_kernel_program(),
+        ).unwrap();
+        let emulator = BurhanEmulator::run_kernel(&payload);
+        let preview = super::screen_text_preview(&emulator.vga);
+        assert!(preview.contains("برهان"), "preview was: {preview:?}");
     }
 
     #[test]
