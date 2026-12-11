@@ -56,7 +56,26 @@ pub fn validate_graph(graph: &JidhrGraph) -> Result<(), String> {
                         ));
                     }
                 }
-                RelationKind::UniversalPredicate | RelationKind::InstanceOf => {}
+                RelationKind::UniversalPredicate => {
+                    if node.iraab != IraabState::Marfoo
+                        || target.iraab != IraabState::Marfoo
+                    {
+                        return Err(
+                            "خطأ إعراب: طرفا القضية الكلية يجب أن يكونا مرفوعين."
+                                .to_owned()
+                        );
+                    }
+                }
+                RelationKind::InstanceOf => {
+                    if node.iraab != IraabState::Marfoo
+                        || target.iraab != IraabState::Marfoo
+                    {
+                        return Err(
+                            "خطأ إعراب: طرفا علاقة الإسناد والانتماء يجب أن يكونا مرفوعين."
+                                .to_owned()
+                        );
+                    }
+                }
             }
         }
 
