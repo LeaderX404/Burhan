@@ -9,10 +9,15 @@ use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
-const INTERACTIVE_PROGRAM: &str = r#"اطبع "ما هو اسمك؟"
-اقرأ في الاسم
-اطبع "مرحباً بك يا "
-اطبع الاسم"#;
+const FUNCTION_PROGRAM: &str = r#"دالة_تحية:
+اطبع "مرحباً من داخل الدالة!"
+ارجع
+علامة_البداية:
+اجعل مرجع = "سلسلة"
+احمل مرجع في المسجل_الأول
+اطبع "بداية البرنامج."
+نادِ دالة_تحية
+اطبع "انتهى البرنامج.""#;
 
 const COUNTDOWN_PROGRAM: &str = r#"احمل ٣ في المسجل_الثاني
 علامة_الحلقة:
@@ -28,7 +33,7 @@ fn main() {
         Some("asm") | Some("assembler") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                INTERACTIVE_PROGRAM.to_owned()
+                FUNCTION_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
@@ -38,7 +43,7 @@ fn main() {
         Some("build") => {
             let supplied_code: Vec<String> = args.collect();
             let arabic_code = if supplied_code.is_empty() {
-                INTERACTIVE_PROGRAM.to_owned()
+                FUNCTION_PROGRAM.to_owned()
             } else {
                 supplied_code.join(" ")
             };
@@ -161,19 +166,25 @@ fn run_logic_engine() {
 
 #[cfg(test)]
 mod tests {
-    use super::{COUNTDOWN_PROGRAM, INTERACTIVE_PROGRAM};
+    use super::{COUNTDOWN_PROGRAM, FUNCTION_PROGRAM};
     use crate::compiler::mujammi::compile_program;
 
     #[test]
-    fn يبني_البرنامج_التفاعلي_ويحجز_ذاكرة_للاسم() {
-        let program = compile_program(INTERACTIVE_PROGRAM).unwrap();
+    fn يبني_برنامج_الدوال_والمؤشرات_ويحفظ_تدفق_التنفيذ() {
+        let program = compile_program(FUNCTION_PROGRAM).unwrap();
 
         assert_eq!(
             program.data,
-            ["ما هو اسمك؟", "مرحباً بك يا "].concat().as_bytes()
+            [
+                "مرحباً من داخل الدالة!",
+                "بداية البرنامج.",
+                "انتهى البرنامج."
+            ].concat().as_bytes()
         );
-        assert!(program.bss_size >= 72);
-        assert!(program.variables.contains_key("الاسم"));
+        assert!(program.variables.contains_key("مرجع"));
+        assert!(program.bss_size > 0);
+        assert!(program.code.windows(5).any(|bytes| bytes.first() == Some(&0xE8)));
+        assert!(program.code.contains(&0xC3));
         assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
     }
 
