@@ -1225,7 +1225,7 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     code.extend_from_slice(
         &super::keyboard::BARE_METAL_CURSOR_START_X.to_le_bytes(),
     );
-    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], 160
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV [cursor_y], BARE_METAL_CURSOR_START_Y
     code.extend_from_slice(&cursor_y.to_le_bytes());
     code.extend_from_slice(
         &super::keyboard::BARE_METAL_CURSOR_START_Y.to_le_bytes(),
@@ -1240,7 +1240,7 @@ fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
     code.extend_from_slice(&idtr_address.to_le_bytes());
 
     // Remap the 8259 PIC: master IRQs -> 0x20, slave IRQs -> 0x28.
-    // Mask all IRQs except keyboard IRQ1 on the master PIC.
+    // Unmask only PIT IRQ0 and keyboard IRQ1 on the master PIC.
     code.extend_from_slice(&[
         0xB0, 0x11, 0xE6, 0x20, 0xE6, 0xA0,
         0xB0, 0x20, 0xE6, 0x21,
