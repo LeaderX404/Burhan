@@ -5,12 +5,10 @@ edition = "2021"
 
 [dependencies]
 
-# Temporarily exclude the binary's unit-test harness while test diagnostics are
-# being recovered. The #[cfg(test)] modules remain in source and are not deleted.
+# Unit-test modules are opt-in with: cargo test --features unit-tests
 [[bin]]
 name = "burhan_logic_engine"
 path = "src/main.rs"
-test = false
 bench = false
 
 [features]
