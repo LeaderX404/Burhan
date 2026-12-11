@@ -1,6 +1,6 @@
 //! مُرمّز تعليمات محدود لمعمارية x86_64.
 //!
-//! يدعم تعليمات الحساب والتحكم والوصول إلى الذاكرة وSYSCALL.
+//! يدعم تعليمات الحساب والتحكم والوصول إلى الذاكرة؛ لا يرمّز استدعاءات النظام.
 //! لا يعتمد على NASM أو GAS أو GCC.
 
 use std::collections::HashMap;
@@ -68,12 +68,6 @@ const OPCODE_TABLE: &[OpcodeSpec] = &[
     OpcodeSpec {
         mnemonic: "RET",
         opcode: &[0xC3],
-        extension: None,
-        has_immediate: false,
-    },
-    OpcodeSpec {
-        mnemonic: "SYSCALL",
-        opcode: &[0x0F, 0x05],
         extension: None,
         has_immediate: false,
     },
@@ -165,6 +159,10 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         match (destination.as_str(), source.as_str()) {
             ("[RAX]", "RBX") => return Ok(vec![0x48, 0x89, 0x18]),
             ("RBX", "[RAX]") => return Ok(vec![0x48, 0x8B, 0x18]),
+            ("[0XB8000]", "RAX") => {
+                // 64-bit absolute store: MOV qword ptr [0xB8000], RAX.
+                return Ok(vec![0x48, 0x89, 0x04, 0x25, 0x00, 0x80, 0x0B, 0x00]);
+            }
             _ => {}
         }
 
@@ -518,8 +516,12 @@ mod tests {
     }
 
     #[test]
-    fn encodes_syscall() {
-        assert_eq!(encode_to_bytes("SYSCALL").unwrap(), vec![0x0F, 0x05]);
+    fn refuses_syscall_and_encodes_direct_vga_store() {
+        assert!(encode_to_bytes("SYSCALL").is_err());
+        assert_eq!(
+            encode_to_bytes("MOV [0xB8000], RAX").unwrap(),
+            vec![0x48, 0x89, 0x04, 0x25, 0x00, 0x80, 0x0B, 0x00]
+        );
     }
 
     #[test]
