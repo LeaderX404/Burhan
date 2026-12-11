@@ -1054,9 +1054,6 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
             }
             Statement::Return => emit_instruction(&mut code, "RET")?,
             Statement::DrawText { .. } => {
-                return Err("الأمر «ارسم» يتطلب هدف bare-metal الرسومي.".to_owned());
-            }
-            Statement::DrawText { .. } => {
                 return Err("الأمر «ارسم» مخصص لهدف VGA Mode 13h.".to_owned());
             }
             Statement::PrintLiteral { symbol, bytes } => {
@@ -1286,20 +1283,29 @@ fn build_keyboard_isr() -> Vec<u8> {
     let key_buffer_end = key_buffer_base
         + (super::keyboard::BARE_METAL_KEY_BUFFER_CAPACITY as u32 * 4);
 
+    // Compute the next write slot first and drop the newest key when full.
+    let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
     code.extend_from_slice(&[0x8B, 0x3D]);
-    code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
+    code.extend_from_slice(&key_buffer_pointer.to_le_bytes()); // MOV EDI, [write_pointer]
     code.extend_from_slice(&[
-        0x89, 0x07,
-        0x83, 0xC7, 0x04,
-        0x81, 0xFF,
+        0x89, 0xFA,             // MOV EDX, EDI
+        0x83, 0xC2, 0x04,       // ADD EDX, 4
+        0x81, 0xFA,             // CMP EDX, key_buffer_end
     ]);
     code.extend_from_slice(&key_buffer_end.to_le_bytes());
-    code.extend_from_slice(&[0x72, 0x05, 0xBF]);
+    code.extend_from_slice(&[0x72, 0x05, 0xBA]); // JB no_wrap; MOV EDX, base
     code.extend_from_slice(&key_buffer_base.to_le_bytes());
-    code.extend_from_slice(&[0x89, 0x3D]);
+    code.extend_from_slice(&[0x3B, 0x15]); // CMP EDX, [read_pointer]
+    code.extend_from_slice(&read_pointer.to_le_bytes());
+    code.extend_from_slice(&[0x74, 0x00]); // JE eoi (ring full)
+    let full_branch = code.len() - 1;
+    code.extend_from_slice(&[0x89, 0x07, 0x89, 0x15]); // MOV [EDI], EAX; MOV [write_pointer], EDX
     code.extend_from_slice(&key_buffer_pointer.to_le_bytes());
 
     let eoi_label = code.len();
+    let full_disp = i8::try_from(eoi_label as isize - (full_branch + 1) as isize)
+        .expect("full-ring branch fits rel8");
+    code[full_branch] = full_disp as u8;
     code.extend_from_slice(&[
         0xB0, 0x20,
         0xE6, 0x20,
