@@ -1744,7 +1744,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     // Reserve one isolated bitmap for each distinct key character.
     let mut key_characters = Vec::<char>::new();
     for entry in super::keyboard::KEY_MAP {
-        if !key_characters.contains(&entry.arabic) {
+        if !entry.arabic.is_control() && !key_characters.contains(&entry.arabic) {
             key_characters.push(entry.arabic);
         }
     }
