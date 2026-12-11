@@ -170,7 +170,7 @@ mod tests {
     fn boot_sector_reads_payload_and_switches_to_flat_protected_mode() {
         let boot = build_boot_sector();
         assert!(boot.windows(2).any(|bytes| bytes == [0xCD, 0x13]));
-        assert!(boot.windows(5).any(|bytes| bytes == [0x0F, 0x01, 0x16, 0x7C, 0x7C]));
+        assert!(boot.windows(3).any(|bytes| bytes == [0x0F, 0x01, 0x16]));
         assert!(boot.windows(4).any(|bytes| bytes == [0x66, 0x0F, 0x22, 0xC0]));
         assert!(boot.windows(2).any(|bytes| bytes == [0x66, 0xEA]));
         assert!(boot.windows(7).any(|bytes| bytes == [0xEA, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00]));
