@@ -384,9 +384,6 @@ impl FissionEngine {
         generation: u16,
         cause: NeutronCause,
     ) -> Result<(), FissionError> {
-        if self.pending_neutrons.len() >= MAX_PENDING_NEUTRONS {
-            return Err(FissionError::NeutronQueueFull);
-        }
         let task = self.tasks.get_mut(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
         if !task.fissioned {
             return Err(FissionError::InvalidTask);
@@ -396,6 +393,9 @@ impl FissionEngine {
         };
         if fragment.state != FragmentState::Pending {
             return Ok(()); // Duplicate chain/catalyst signal; never execute twice.
+        }
+        if self.pending_neutrons.len() >= MAX_PENDING_NEUTRONS {
+            return Err(FissionError::NeutronQueueFull);
         }
         if generation > MAX_CHAIN_DEPTH
             || task.emitted_neutrons >= MAX_CHAIN_EVENTS_PER_TASK
@@ -530,6 +530,9 @@ impl FissionProgram {
                 }
                 let task = latest_task.as_ref()
                     .ok_or_else(|| format!("السطر {line_number}: عرّف المهمة بأمر «انشطر» قبل المحفز."))?;
+                if program.catalysts.iter().any(|catalyst| catalyst.reaction_id == reaction_id) {
+                    return Err(format!("السطر {line_number}: معرّف التفاعل «{reaction_id}» مكرر."));
+                }
                 let fragment_index = parse_fragment_ordinal(fragment_name)
                     .ok_or_else(|| format!("السطر {line_number}: اسم الشظية غير معروف «{fragment_name}».") )?;
                 if fragment_index >= task.fragment_count {
@@ -560,6 +563,11 @@ impl FissionProgram {
         &self,
         chemistry: &mut ChemicalSystem,
     ) -> Result<(), ChemistryError> {
+        if let Some(spec) = self.catalysts.iter()
+            .find(|spec| chemistry.catalysts.contains_key(&spec.reaction_id))
+        {
+            return Err(ChemistryError::DuplicateReaction(spec.reaction_id.clone()));
+        }
         for spec in &self.catalysts {
             chemistry.register_catalyst(Catalyst {
                 reaction_id: spec.reaction_id.clone(),
