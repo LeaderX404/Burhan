@@ -200,7 +200,6 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
         0x74, 0x00,             // JZ auth_poll (no key available)
     ]);
     let auth_poll_branch = boot.len() - 1;
-    let auth_key_ready = boot.len();
     let poll_rel = i8::try_from(auth_poll as isize - (auth_poll_branch + 1) as isize)
         .expect("BIOS key polling branch fits rel8");
     boot[auth_poll_branch] = poll_rel as u8;
