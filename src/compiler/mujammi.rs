@@ -1658,7 +1658,7 @@ fn build_baremetal_preamble(
         }
     }
 
-    if page_mappings.iter().any(|(_, _, flags)| flags & 0x02 == 0) {
+    if page_mappings.iter().any(|(_, _, flags)| *flags & 0x02 == 0) {
         // CR0.WP makes supervisor writes obey read-only PTEs; reload CR3 to flush the TLB.
         code.extend_from_slice(&[0x0F, 0x20, 0xC0]); // MOV EAX, CR0
         code.extend_from_slice(&[0x0D, 0x00, 0x00, 0x01, 0x00]); // OR EAX, CR0.WP
