@@ -15,6 +15,9 @@ pub const MAX_TASK_BYTES: usize = 1024 * 1024;
 pub const MAX_CHAIN_EVENTS_PER_TASK: u32 = 256;
 pub const MAX_CHAIN_DEPTH: u16 = 64;
 pub const MAX_PENDING_NEUTRONS: usize = 1024;
+pub const MAX_ACTIVE_TASKS: usize = 128;
+pub const MAX_STAGED_BYTES: usize = 8 * 1024 * 1024;
+pub const MAX_FISSIONED_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FragmentState {
@@ -77,6 +80,8 @@ pub struct FissionTask {
 pub enum FissionError {
     InvalidTask,
     DuplicateTask(u64),
+    TooManyTasks,
+    StagingCapacityExceeded,
     UnknownTask(u64),
     InvalidFragmentCount,
     TaskTooLarge,
@@ -160,6 +165,17 @@ impl FissionEngine {
         if self.tasks.contains_key(&task_id) {
             return Err(FissionError::DuplicateTask(task_id));
         }
+        if self.tasks.len() >= MAX_ACTIVE_TASKS {
+            return Err(FissionError::TooManyTasks);
+        }
+        let staged_bytes = self.staging.values().try_fold(0usize, |total, value| {
+            total.checked_add(value.len())
+        }).ok_or(FissionError::StagingCapacityExceeded)?;
+        if staged_bytes.checked_add(payload.len())
+            .is_none_or(|total| total > MAX_STAGED_BYTES)
+        {
+            return Err(FissionError::StagingCapacityExceeded);
+        }
 
         self.tasks.insert(task_id, FissionTask {
             task_id,
@@ -220,6 +236,16 @@ impl FissionEngine {
             .ok_or(FissionError::UnknownTask(task_id))?.len();
         if payload_len < fragment_count {
             return Err(FissionError::InvalidFragmentCount);
+        }
+        let resident_fission_bytes = self.tasks.values().try_fold(0usize, |total, task| {
+            let task_bytes = task.fragments.iter()
+                .try_fold(0usize, |sum, fragment| sum.checked_add(fragment.bytes.len()))?;
+            total.checked_add(task_bytes)
+        }).ok_or(FissionError::TaskTooLarge)?;
+        if resident_fission_bytes.checked_add(payload_len)
+            .is_none_or(|total| total > MAX_FISSIONED_BYTES)
+        {
+            return Err(FissionError::TaskTooLarge);
         }
 
         // Validate all boundaries before consuming the staged payload.
@@ -298,14 +324,15 @@ impl FissionEngine {
         let mut catalyst_effects = Vec::new();
         for reaction_id in reaction_ids {
             if let Some(effect) = chemistry.catalyze(&reaction_id, &trigger)? {
-                if let ChemicalEffect::NeutronRequested { task_id, fragment_index } = effect {
-                    self.emit_neutron(task_id, fragment_index, 0, NeutronCause::Catalyst)?;
-                    catalyst_effects.push(ChemicalEffect::NeutronRequested {
-                        task_id,
-                        fragment_index,
-                    });
-                } else {
-                    catalyst_effects.push(effect);
+                match effect {
+                    ChemicalEffect::NeutronRequested { task_id, fragment_index } => {
+                        self.emit_neutron(task_id, fragment_index, 0, NeutronCause::Catalyst)?;
+                        catalyst_effects.push(ChemicalEffect::NeutronRequested {
+                            task_id,
+                            fragment_index,
+                        });
+                    }
+                    other => catalyst_effects.push(other),
                 }
             }
         }
@@ -765,6 +792,18 @@ mod tests {
         assert!(compile_fission_source(
             "انشطر مهمة إلى 2 شظايا\nحفز تفاعل عند الوصول إلى الشظية_الثالثة"
         ).is_err());
+    }
+
+    #[test]
+    fn fission_engine_enforces_global_staging_and_task_limits() {
+        let mut engine = FissionEngine::new();
+        for task_id in 1..=MAX_ACTIVE_TASKS as u64 {
+            engine.register_task(task_id, "task", vec![1], 1).unwrap();
+        }
+        assert_eq!(
+            engine.register_task(1000, "overflow", vec![1], 1),
+            Err(FissionError::TooManyTasks)
+        );
     }
 
     #[test]
