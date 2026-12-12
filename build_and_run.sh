@@ -95,7 +95,7 @@ ensure_prerequisites
 
 log "Running Rust checks and unit tests..."
 cargo check --all-targets
-cargo test --all-targets
+cargo test --all-targets --features unit-tests
 
 log "Building the bootable ATA PIO image..."
 cargo run --quiet -- build
