@@ -2708,10 +2708,10 @@ fn build_abjad_burn_routine(routine_offset: usize, bss_size: u32) -> Vec<u8> {
     code.extend_from_slice(&(bss_size / 4).to_le_bytes());
     code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
 
-    // The directory plus its four tables occupy 5 * 4 KiB (5120 dwords).
+    // The directory, four identity tables, and Abjad virtual table occupy 6 * 4 KiB.
     code.push(0xBF);
     code.extend_from_slice(&super::boot_sector::PAGE_DIRECTORY_PHYSICAL.to_le_bytes());
-    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x00, 0x14, 0x00, 0x00]);
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x00, 0x18, 0x00, 0x00]);
     code.extend_from_slice(&[0xFC, 0xF3, 0xAB]);
 
     // Clear the Mode 13h framebuffer without touching disk or firmware memory.
