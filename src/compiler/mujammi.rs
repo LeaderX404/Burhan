@@ -914,6 +914,11 @@ fn parse_graphics_coordinates(source: &str, line_number: usize) -> Result<(u32, 
     Ok((x, y))
 }
 
+/// Split a source literal into whitespace-delimited lexical words.
+pub fn lex_arabic_words(input: &str) -> Vec<String> {
+    input.split_whitespace().map(str::to_owned).collect()
+}
+
 fn parse_program(
     source: &str,
 ) -> Result<
@@ -1054,6 +1059,31 @@ fn parse_program(
                     name: name.to_owned(),
                 },
             );
+            continue;
+        }
+
+        if let Some(rest) = line.strip_prefix("قسّم ") {
+            let input = rest.strip_suffix(" إلى كلمات").ok_or_else(|| {
+                format!("السطر {line_number}: الصيغة هي «قسّم \"جملة\" إلى كلمات».")
+            })?;
+            let input = String::from_utf8(parse_quoted_text(input, line_number)?)
+                .map_err(|_| format!("السطر {line_number}: نص التحليل ليس UTF-8 صالحاً."))?;
+            let words = lex_arabic_words(&input);
+            if words.is_empty() {
+                return Err(format!("السطر {line_number}: لا توجد كلمات لتحليلها."));
+            }
+
+            for (word_index, word) in words.into_iter().enumerate() {
+                let bytes = format!("رمز {}: {}\n", word_index + 1, word).into_bytes();
+                let symbol = format!("رمز_{print_index}");
+                print_index += 1;
+                data_items.push(bytes.clone());
+                push_statement(
+                    &mut main_statements,
+                    &mut active_function,
+                    Statement::PrintLiteral { symbol, bytes },
+                );
+            }
             continue;
         }
 
@@ -4424,5 +4454,58 @@ mod fission_frontend_tests {
         assert!(assembly.contains("FISSION TASK"));
         assert!(assembly.contains("CATALYZE REACTION"));
         assert!(assembly.contains("ON_FRAGMENT_REACHED"));
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod bootstrap_frontend_tests {
+    use super::{compile_program, lex_arabic_words};
+    use crate::compiler::elf_builder::build_elf_with_bss;
+
+    #[test]
+    fn lexes_arabic_words_on_whitespace_boundaries() {
+        assert_eq!(
+            lex_arabic_words("اطبع   التحية\nبرهان"),
+            vec!["اطبع", "التحية", "برهان"]
+        );
+    }
+
+    #[test]
+    fn builds_hosted_elf_with_a_function_call_and_return() {
+        let source = concat!(
+            "دالة_التحية:\n",
+            "اطبع \"مرحباً بك في عالم برهان السيادي.\\n\"\n",
+            "ارجع\n",
+            "علامة_البداية:\n",
+            "اطبع \"بداية التنفيذ...\\n\"\n",
+            "نادِ دالة_التحية\n",
+            "اطبع \"انتهى التنفيذ.\\n\"\n",
+        );
+        let compiled = compile_program(source).unwrap();
+
+        assert!(compiled.code.contains(&0xE8), "CALL rel32 must be emitted");
+        assert!(compiled.code.contains(&0xC3), "RET must be emitted");
+        let elf = build_elf_with_bss(compiled.code, compiled.data, compiled.bss_size);
+        assert_eq!(&elf[..4], b"\x7FELF");
+        assert_eq!(elf[4], 2, "ELFCLASS64");
+        assert_eq!(elf[5], 1, "little endian");
+    }
+
+    #[test]
+    fn lowers_the_burhan_lexer_directive_to_separate_token_prints() {
+        let source = concat!(
+            "دالة_المحلل_المعجمي:\n",
+            "قسّم \"اطبع التحية\" إلى كلمات\n",
+            "ارجع\n",
+            "علامة_البداية:\n",
+            "نادِ دالة_المحلل_المعجمي\n",
+        );
+        let compiled = compile_program(source).unwrap();
+
+        assert!(compiled.data.windows("رمز 1: اطبع\n".len())
+            .any(|window| window == "رمز 1: اطبع\n".as_bytes()));
+        assert!(compiled.data.windows("رمز 2: التحية\n".len())
+            .any(|window| window == "رمز 2: التحية\n".as_bytes()));
     }
 }
