@@ -832,7 +832,7 @@ mod tests {
         assert_eq!(result.fragments.len(), 3);
         assert!(result.fragments.iter().all(|fragment| !fragment.bytes.is_empty()));
         assert_eq!(
-            result.fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>(),
+            result.fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>().as_slice(),
             b"ABCDEFGHI"
         );
         assert_eq!(fission.pending_neutron_count(), 1);
