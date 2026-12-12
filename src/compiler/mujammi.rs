@@ -4297,7 +4297,9 @@ mod abjad_kernel_page_table_tests {
 
     #[test]
     fn kernel_shell_burn_disables_paging_before_scrubbing_page_tables() {
-        let code = compile_baremetal_program("اطبع \"جاهز\"").unwrap();
+        let code = compile_baremetal_program(
+            "اجعل أحمد = \"abc\"\nاطبع \"جاهز\"",
+        ).unwrap();
         assert!(code.windows(3).any(|window| window == [0x0F, 0x20, 0xC0])); // Read CR0
         assert!(code.windows(5).any(|window| window == [0x25, 0xFF, 0xFF, 0xFF, 0x7F])); // Clear PG
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xC0])); // Write CR0
@@ -4307,6 +4309,13 @@ mod abjad_kernel_page_table_tests {
         assert!(code.windows(2).any(|window| window == [0x81, 0x25])); // Read-only identity alias
         assert!(code.windows(5).any(|window| window == [0x0D, 0x00, 0x00, 0x01, 0x00])); // CR0.WP
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xDB])); // Reload CR3
+        let weight_pte = [0xC7, 0x05, 0x04, 0x50, 0x07, 0x00, 0x01, 0x10, 0x60, 0x00];
+        assert!(code.windows(weight_pte.len()).any(|window| window == weight_pte));
+        let protected_identity_alias = [
+            0x81, 0x25, 0x04, 0x28, 0x07, 0x00, 0xFD, 0xFF, 0xFF, 0xFF,
+        ];
+        assert!(code.windows(protected_identity_alias.len())
+            .any(|window| window == protected_identity_alias));
         for character in "احرق".chars() {
             let codepoint = (character as u32).to_le_bytes();
             assert!(code.windows(4).any(|window| window == codepoint));
