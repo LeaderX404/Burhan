@@ -37,6 +37,10 @@ pub const X86_PAGE_SIZE: u32 = 4096;
 pub const PAGE_DIRECTORY_PHYSICAL: u32 = 0x0007_0000;
 pub const PAGE_TABLES_PHYSICAL: u32 = 0x0007_1000;
 pub const PAGE_TABLE_COUNT: u32 = 4;
+/// One extra PTE page backs the dedicated 0x40000000 Abjad virtual window.
+pub const ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL: u32 = 0x0007_5000;
+pub const ABJAD_KERNEL_VIRTUAL_BASE: u32 = 0x4000_0000;
+pub const ABJAD_VIRTUAL_PAGE_COUNT: u32 = 1024;
 pub const IDENTITY_MAPPED_BYTES: u32 = X86_PAGE_SIZE * 1024 * PAGE_TABLE_COUNT;
 /// The initial demonstration PIN is intentionally configurable at image-build time.
 pub const DEFAULT_BOOT_PIN: &str = "2048";
@@ -515,12 +519,24 @@ pub fn build_identity_paging_init() -> Vec<u8> {
     let fill_loop_displacement = code.len() - 1;
     patch_rel8(&mut code, fill_loop_displacement, fill_loop);
 
+    // Clear the additional page table reserved for the Abjad virtual window.
+    code.extend_from_slice(&[
+        0xBF, 0x00, 0x50, 0x07, 0x00, // MOV EDI, 0x75000
+        0x31, 0xC0,                   // XOR EAX, EAX
+        0xB9, 0x00, 0x04, 0x00, 0x00, // MOV ECX, 1024
+        0xFC, 0xF3, 0xAB,             // CLD; REP STOSD
+    ]);
+
     for index in 0..PAGE_TABLE_COUNT {
         let directory_entry = PAGE_TABLES_PHYSICAL + index * X86_PAGE_SIZE | 0x03;
         code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [PD + index*4], table | P | RW
         code.extend_from_slice(&(PAGE_DIRECTORY_PHYSICAL + index * 4).to_le_bytes());
         code.extend_from_slice(&directory_entry.to_le_bytes());
     }
+    // PDE[256] maps the 0x40000000..0x403FFFFF Abjad virtual window.
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&(PAGE_DIRECTORY_PHYSICAL + 256 * 4).to_le_bytes());
+    code.extend_from_slice(&(ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL | 0x03).to_le_bytes());
 
     code.extend_from_slice(&[
         0xB8, 0x00, 0x00, 0x07, 0x00, // MOV EAX, page-directory physical address
@@ -655,7 +671,14 @@ mod x86_paging_and_boot_lock_tests {
         assert!(paging.windows(5).any(|bytes| bytes == [0x0D, 0x00, 0x00, 0x00, 0x80])); // CR0.PG
         assert_eq!(PAGE_DIRECTORY_PHYSICAL, 0x70000);
         assert_eq!(PAGE_TABLES_PHYSICAL, 0x71000);
+        assert_eq!(ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL, 0x75000);
+        assert_eq!(ABJAD_KERNEL_VIRTUAL_BASE, 0x4000_0000);
         assert_eq!(IDENTITY_MAPPED_BYTES, 16 * 1024 * 1024);
+        let virtual_directory_entry = PAGE_DIRECTORY_PHYSICAL + 256 * 4;
+        assert!(paging.windows(6).any(|bytes| {
+            bytes[0] == 0xC7 && bytes[1] == 0x05
+                && bytes[2..6] == virtual_directory_entry.to_le_bytes()
+        }));
 
         let stage_two = build_second_stage_loader(8);
         assert!(stage_two.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8]));
