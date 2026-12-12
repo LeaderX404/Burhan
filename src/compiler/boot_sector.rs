@@ -106,7 +106,7 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     let mut image = vec![0u8; DISK_IMAGE_SIZE];
     image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
 
-    let payload_offset = BOOT_BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
+    let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
     image[payload_offset..payload_offset + code_bytes.len()].copy_from_slice(&code_bytes);
     image
 }
