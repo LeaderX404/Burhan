@@ -1,4 +1,4 @@
-//! نقطة تشغيل صدفة برهان وبناء صورة قرص IDE قابلة للإقلاع عبر ATA PIO.
+//! نقطة تشغيل صدفة برهان وبناء صورة قرص IDE قابلة للإقلاع عبر BIOS INT 13h.
 
 use burhan_web::compiler;
 
@@ -117,7 +117,7 @@ fn build_boot_image(_source: &str) {
     println!("حجم نواة Hello World: {} بايت", code.len());
     println!("حجم صورة القرص: {} بايت", image.len());
     println!("المسار: BIOS INT 13h → Real Mode → VGA Text Mode 0xB8000");
-    println!("النواة تكتب الحرف A فقط؛ لا PIN ولا ATA PIO ولا Protected Mode.");
+    println!("النواة تكتب الحرف A فقط؛ لا قفل ولا ATA PIO ولا Protected Mode.");
     println!("تم بناء burhan.img — التشغيل: qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c");
 }
 
@@ -240,7 +240,7 @@ fn compile_source_file_image(
     _input_path: &std::path::Path,
 ) -> Result<Vec<u8>, String> {
     let code = compiler::boot_sector::build_hello_world_kernel();
-    if code.len() > compiler::boot_sector::MAX_PAYLOAD_SIZE {
+    if code.len() > compiler::boot_sector::MAX_BOOT_PAYLOAD_SIZE {
         return Err("نواة Hello World تتجاوز نافذة القطاعات المحمّلة عبر BIOS.".to_owned());
     }
 
@@ -259,7 +259,7 @@ fn compile_source_file_image(
         return Err("صورة الإقلاع لا تحمل توقيع BIOS 0xAA55.".to_owned());
     }
 
-    let payload_offset = compiler::boot_sector::PAYLOAD_LBA as usize
+    let payload_offset = compiler::boot_sector::BOOT_PAYLOAD_LBA as usize
         * compiler::boot_sector::SECTOR_SIZE;
     let payload_end = payload_offset + code.len();
     if image.get(payload_offset..payload_end) != Some(code.as_slice()) {
@@ -329,7 +329,7 @@ mod tests {
     use crate::compiler::boot_sector::{
         build_boot_sector, build_bootable_image, build_hello_world_kernel,
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, DISK_LOAD_SECTOR_COUNT,
-        PAYLOAD_LBA, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
+        BOOT_PAYLOAD_LBA, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
     };
     use std::path::Path;
 
@@ -338,7 +338,7 @@ mod tests {
         let source = include_str!("../examples/hello.burhan");
         let image = compile_source_file_image(source, Path::new("examples/hello.burhan")).unwrap();
         let kernel = build_hello_world_kernel();
-        let payload_offset = PAYLOAD_LBA as usize * SECTOR_SIZE;
+        let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
 
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
