@@ -49,9 +49,15 @@ fn main() {
 }
 
 fn run_direct_payload_emulator() {
-    println!("برهان — محاكي نواة BIOS Real Mode المصغّرة");
+    println!("برهان — محاكي نواة x86-32 في Protected Mode");
 
-    let code = compiler::boot_sector::build_hello_world_kernel();
+    let code = match compile_baremetal_program(BARE_METAL_PROGRAM) {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("تعذرت ترجمة برنامج المحاكاة: {error}");
+            std::process::exit(2);
+        }
+    };
     let mut image = build_bootable_image(code.clone());
 
     // Preserve the existing BFS data area when replacing the boot baseline.
@@ -70,21 +76,13 @@ fn run_direct_payload_emulator() {
         std::process::exit(1);
     }
 
-    println!(
-        "صورة burhan.img بُنيت: {} بايت | قراءة BIOS: القطاعات 2–10 | وجهة النواة: 0000:7E00",
-        image.len()
-    );
+    println!("صورة burhan.img بُنيت: {} بايت", image.len());
+    println!("مسار الإقلاع: BIOS EDD → Stage 2 → A20/GDT → 32-bit → 0x100000");
 
-    // The emulator reports failures to stderr and never clears the host terminal.
-    match compiler::emulator::emulate_real_mode_hello_world(&code) {
-        Ok((character, attribute)) => {
-            println!("VGA Text Mode [0xB8000]: {character} | attribute: 0x{attribute:02X}");
-        }
-        Err(error) => {
-            eprintln!("فشل تنفيذ النواة المصغّرة دون مسح المخرجات: {error}");
-            std::process::exit(1);
-        }
-    }
+    let emulator = compiler::emulator::BurhanEmulator::run_kernel(&code);
+    let lit_pixels = emulator.vga.iter().filter(|pixel| **pixel != 0).count();
+    println!("محاكي x86-32: {} خطوة | بكسلات مضاءة: {} | الحالة: {:?}",
+        emulator.steps, lit_pixels, emulator.stop_reason);
 }
 
 fn run_baremetal_assembler(source: &str) {
@@ -104,20 +102,25 @@ fn run_baremetal_assembler(source: &str) {
     }
 }
 
-fn build_boot_image(_source: &str) {
-    println!("برهان — بناء صورة Hello World للإقلاع");
-
-    let code = compiler::boot_sector::build_hello_world_kernel();
+fn build_boot_image(source: &str) {
+    println!("برهان — بناء صورة إقلاع x86-32");
+    let code = match compile_baremetal_program(source) {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("تعذرت ترجمة برنامج الإقلاع: {error}");
+            std::process::exit(2);
+        }
+    };
     let image = build_bootable_image(code.clone());
     if let Err(error) = std::fs::write("burhan.img", &image) {
         eprintln!("تعذرت كتابة burhan.img: {error}");
         std::process::exit(1);
     }
 
-    println!("حجم نواة Hello World: {} بايت", code.len());
+    println!("حجم كود النواة: {} بايت", code.len());
     println!("حجم صورة القرص: {} بايت", image.len());
-    println!("المسار: BIOS INT 13h → Real Mode → VGA Text Mode 0xB8000");
-    println!("النواة تكتب الحرف A فقط؛ لا قفل ولا ATA PIO ولا Protected Mode.");
+    println!("المسار: BIOS EDD → Protected Mode 32-bit → VGA Mode 13h");
+    println!("نقطة دخول النواة: 0x100000");
     println!("تم بناء burhan.img — التشغيل: qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c");
 }
 
@@ -223,10 +226,10 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
 
     println!("تم بناء {} من {}.", output_path.display(), input_path.display());
-    println!("الهدف: 16-bit Real Mode | VGA Text Mode 0xB8000");
+    println!("الهدف: BIOS EDD → Protected Mode 32-bit → VGA Mode 13h | Kernel 0x100000");
     println!("نوع الصورة: raw IDE disk | الحجم: {} بايت", image.len());
     println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
-    println!("نواة الإقلاع تكتب الحرف A فقط؛ ملف المصدر مقروء لكنه غير مترجم في هذه المرحلة.");
+    println!("مصدر برهان تُرجم إلى حمولة x86-32؛ محمّل BIOS ينقل التنفيذ إلى 0x100000.");
     println!(
         "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\",if=ide,index=0 -boot c" ,
         output_path.display()
@@ -235,13 +238,24 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
 }
 
 /// Compile the source with the native Burhan backend and verify its boot image.
+/// Compile the actual UTF-8 Burhan source into a 32-bit payload and BIOS image.
 fn compile_source_file_image(
-    _source: &str,
-    _input_path: &std::path::Path,
+    source: &str,
+    input_path: &std::path::Path,
 ) -> Result<Vec<u8>, String> {
-    let code = compiler::boot_sector::build_hello_world_kernel();
+    if source.trim().is_empty() {
+        return Err(format!("ملف المصدر {} فارغ.", input_path.display()));
+    }
+    let code = compile_baremetal_program(source)?;
+    if code.is_empty() {
+        return Err("مترجم برهان أنتج حمولة فارغة.".to_owned());
+    }
     if code.len() > compiler::boot_sector::MAX_BOOT_PAYLOAD_SIZE {
-        return Err("نواة Hello World تتجاوز نافذة القطاعات المحمّلة عبر BIOS.".to_owned());
+        return Err(format!(
+            "حمولة {} بايت تتجاوز مخزن BIOS الآمن {} بايت.",
+            code.len(),
+            compiler::boot_sector::MAX_BOOT_PAYLOAD_SIZE
+        ));
     }
 
     let image = build_bootable_image(code.clone());
@@ -259,11 +273,19 @@ fn compile_source_file_image(
         return Err("صورة الإقلاع لا تحمل توقيع BIOS 0xAA55.".to_owned());
     }
 
+    let stage2_start = compiler::boot_sector::STAGE2_LBA as usize
+        * compiler::boot_sector::SECTOR_SIZE;
     let payload_offset = compiler::boot_sector::BOOT_PAYLOAD_LBA as usize
         * compiler::boot_sector::SECTOR_SIZE;
+    if !image.get(stage2_start..payload_offset)
+        .is_some_and(|stage2| stage2.iter().any(|byte| *byte != 0))
+    {
+        return Err("مرحلة Stage 2 غير موجودة في صورة الإقلاع.".to_owned());
+    }
+
     let payload_end = payload_offset + code.len();
     if image.get(payload_offset..payload_end) != Some(code.as_slice()) {
-        return Err("لم تُحفظ نواة Hello World في موضع تحميل BIOS الصحيح.".to_owned());
+        return Err("لم تُحفظ حمولة النواة في موضع القطاعات الذي يتوقعه محمّل BIOS.".to_owned());
     }
 
     Ok(image)
@@ -325,45 +347,50 @@ fn run_logic_engine() {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod tests {
-    use super::compile_source_file_image;
+    use super::{compile_source_file_image, parse_build_options};
     use crate::compiler::boot_sector::{
         build_boot_sector, build_bootable_image, build_hello_world_kernel,
-        BOOT_SIGNATURE, DISK_IMAGE_SIZE, DISK_LOAD_SECTOR_COUNT,
-        BOOT_PAYLOAD_LBA, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
+        BOOT_SIGNATURE, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE,
+        MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
+        STAGE2_SECTOR_COUNT,
     };
+    use crate::compiler::mujammi::compile_baremetal_program;
     use std::path::Path;
 
     #[test]
-    fn source_file_build_emits_the_minimal_real_mode_hello_image() {
+    fn source_file_build_emits_the_compiled_x86_32_payload() {
         let source = include_str!("../examples/hello.burhan");
+        let code = compile_baremetal_program(source).unwrap();
         let image = compile_source_file_image(source, Path::new("examples/hello.burhan")).unwrap();
-        let kernel = build_hello_world_kernel();
         let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
 
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
-        assert_eq!(&image[payload_offset..payload_offset + kernel.len()], kernel.as_slice());
-        assert_eq!(kernel[10], b'A');
-        assert_eq!(STAGE2_LOAD_ADDRESS, 0x7E00);
+        assert_eq!(&image[payload_offset..payload_offset + code.len()], code.as_slice());
+        assert!(code.len() < MAX_BOOT_PAYLOAD_SIZE);
+        assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x0010_0000);
     }
 
     #[test]
-    fn boot_image_has_only_the_bios_stage_and_nine_sector_payload_window() {
-        let kernel = build_hello_world_kernel();
-        let image = build_bootable_image(kernel.clone());
+    fn bios_boot_sector_and_stage2_reservations_match_the_disk_layout() {
         let boot = build_boot_sector();
+        let kernel = build_hello_world_kernel();
+        let image = build_bootable_image(kernel);
+        let stage2_start = SECTOR_SIZE;
+        let payload_start = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
 
-        assert_eq!(boot[16], DISK_LOAD_SECTOR_COUNT);
-        assert_eq!(image.len(), DISK_IMAGE_SIZE);
-        assert_eq!(&image[SECTOR_SIZE..SECTOR_SIZE + kernel.len()], kernel.as_slice());
-        assert_eq!(&boot[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+        assert_eq!(STAGE2_LOAD_ADDRESS, 0x0001_0000);
+        assert_eq!(STAGE2_SECTOR_COUNT, 2);
+        assert_eq!(MIN_PAYLOAD_SECTORS, 98);
+        assert_eq!(&boot[510..512], &BOOT_SIGNATURE);
+        assert!(image[stage2_start..payload_start].iter().any(|byte| *byte != 0));
     }
 
     #[test]
-    fn source_file_path_does_not_change_the_fixed_bootstrap_kernel() {
-        let a = compile_source_file_image("أي مصدر", Path::new("a.burhan")).unwrap();
-        let b = compile_source_file_image("مصدر آخر", Path::new("compiler.burhan")).unwrap();
-        assert_eq!(a, b);
+    fn different_burhan_sources_produce_different_kernel_payloads() {
+        let first = compile_source_file_image("اطبع \\"أول\\"", Path::new("first.burhan")).unwrap();
+        let second = compile_source_file_image("اطبع \\"ثانٍ\\"", Path::new("second.burhan")).unwrap();
+        assert_ne!(first, second);
     }
 
     #[test]
@@ -374,25 +401,16 @@ mod tests {
             "-o".to_owned(),
             "hello.img".to_owned(),
         ];
-        let parsed = super::parse_build_options(&args).unwrap();
+        let parsed = parse_build_options(&args).unwrap();
         assert_eq!(parsed.input_path, Path::new("examples/hello.burhan"));
         assert_eq!(parsed.output_path.as_deref(), Some(Path::new("hello.img")));
     }
 
     #[test]
     fn build_cli_uses_the_hello_source_when_file_flag_is_missing() {
-        let parsed = super::parse_build_options(&[]).unwrap();
+        let parsed = parse_build_options(&[]).unwrap();
         assert_eq!(parsed.input_path, Path::new("examples/hello.burhan"));
         assert!(parsed.output_path.is_none());
         assert!(parsed.used_default_input);
-    }
-
-    #[test]
-    fn minimal_emulator_executes_the_kernel_text_cell_write() {
-        let kernel = build_hello_world_kernel();
-        assert_eq!(
-            crate::compiler::emulator::emulate_real_mode_hello_world(&kernel).unwrap(),
-            ('A', 0x0F)
-        );
     }
 }
