@@ -20,6 +20,10 @@ const MAX_VARIABLE_NAME_CHARS: usize = 64;
 /// حجم صفحة وحدة إدارة الذاكرة الأبجدية.
 pub const ABJAD_PAGE_SIZE: usize = 4096;
 
+/// First physical page reserved for variables in the bare-metal kernel.
+/// The stage-two hardware MMU identity-maps this range before entering the kernel.
+pub const ABJAD_KERNEL_BSS_BASE: u32 = 0x0060_0000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AbjadPageKind {
     Roots,
@@ -148,6 +152,139 @@ impl Default for AbjadMMU {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Physical page-table entry for the kernel's Abjad address space.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AbjadPhysicalPageEntry {
+    pub kind: AbjadPageKind,
+    pub logical_id: u64,
+    pub physical_base: u32,
+    pub page_count: u32,
+    pub owner: String,
+}
+
+/// Kernel-side allocator that maps Abjad identities onto real, identity-mapped
+/// physical pages. x86 paging performs the final linear-to-physical translation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AbjadPageTable {
+    pub entries: Vec<AbjadPhysicalPageEntry>,
+    pub page_size: u32,
+    physical_base: u32,
+    root_page_count: u32,
+    weight_page_count: u32,
+}
+
+impl AbjadPageTable {
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            page_size: ABJAD_PAGE_SIZE as u32,
+            physical_base: ABJAD_KERNEL_BSS_BASE,
+            root_page_count: 0,
+            weight_page_count: 0,
+        }
+    }
+
+    fn pages_for(&self, bytes: usize) -> Result<u32, String> {
+        let rounded = bytes.max(1)
+            .checked_add(self.page_size as usize - 1)
+            .ok_or_else(|| "حجم صفحة Abjad تجاوز المجال.".to_owned())?;
+        u32::try_from(rounded / self.page_size as usize)
+            .map_err(|_| "عدد صفحات Abjad تجاوز 32-bit.".to_owned())
+    }
+
+    fn map_region(
+        &mut self,
+        kind: AbjadPageKind,
+        logical_id: u64,
+        owner: &str,
+        bytes: usize,
+    ) -> Result<u32, String> {
+        if logical_id == 0 {
+            return Err("لا تقبل خريطة Abjad هوية منطقية صفرية.".to_owned());
+        }
+        if self.entries.iter().any(|entry| entry.kind == kind && entry.logical_id == logical_id) {
+            return Err(format!("هوية Abjad «{owner}» مسجلة مسبقاً."));
+        }
+        if kind == AbjadPageKind::Roots && self.weight_page_count != 0 {
+            return Err("يجب إكمال صفحات الجذور قبل صفحات الأوزان.".to_owned());
+        }
+
+        let page_count = self.pages_for(bytes)?;
+        let page_index = match kind {
+            AbjadPageKind::Roots => self.root_page_count,
+            AbjadPageKind::Weights => self.root_page_count
+                .checked_add(self.weight_page_count)
+                .ok_or_else(|| "عدد صفحات Abjad تجاوز المجال.".to_owned())?,
+        };
+        let byte_offset = page_index.checked_mul(self.page_size)
+            .ok_or_else(|| "إزاحة صفحة Abjad تجاوزت المجال.".to_owned())?;
+        let physical_base = self.physical_base.checked_add(byte_offset)
+            .ok_or_else(|| "عنوان صفحة Abjad الفيزيائي تجاوز المجال.".to_owned())?;
+        let next_page = page_index.checked_add(page_count)
+            .ok_or_else(|| "عدد صفحات Abjad تجاوز المجال.".to_owned())?;
+        let physical_end = self.physical_base.checked_add(
+            next_page.checked_mul(self.page_size)
+                .ok_or_else(|| "نهاية صفحات Abjad تجاوزت المجال.".to_owned())?
+        ).ok_or_else(|| "نهاية صفحات Abjad تجاوزت المجال.".to_owned())?;
+        if physical_end > super::boot_sector::IDENTITY_MAPPED_BYTES {
+            return Err("تخصيص Abjad يتجاوز نطاق الذاكرة الذي ربطته جداول x86.".to_owned());
+        }
+
+        self.entries.push(AbjadPhysicalPageEntry {
+            kind,
+            logical_id,
+            physical_base,
+            page_count,
+            owner: owner.to_owned(),
+        });
+        match kind {
+            AbjadPageKind::Roots => self.root_page_count = next_page,
+            AbjadPageKind::Weights => {
+                self.weight_page_count = self.weight_page_count.checked_add(page_count)
+                    .ok_or_else(|| "عدد صفحات الأوزان تجاوز المجال.".to_owned())?;
+            }
+        }
+        Ok(physical_base)
+    }
+
+    pub fn map_root(&mut self, logical_id: u64, name: &str, bytes: usize) -> Result<u32, String> {
+        self.map_region(AbjadPageKind::Roots, logical_id, name, bytes)
+    }
+
+    pub fn map_weight(&mut self, logical_id: u64, pattern: &str, bytes: usize) -> Result<u32, String> {
+        self.map_region(AbjadPageKind::Weights, logical_id, pattern, bytes)
+    }
+
+    pub fn map_weight_pattern(&mut self, pattern: &str, bytes: usize) -> Result<u32, String> {
+        self.map_weight(stable_weight_identity(pattern), pattern, bytes)
+    }
+
+    pub fn translate(
+        &self,
+        kind: AbjadPageKind,
+        logical_id: u64,
+        page_offset: u32,
+    ) -> Option<u32> {
+        let entry = self.entries.iter()
+            .find(|entry| entry.kind == kind && entry.logical_id == logical_id)?;
+        let capacity = entry.page_count.checked_mul(self.page_size)?;
+        if page_offset >= capacity {
+            return None;
+        }
+        entry.physical_base.checked_add(page_offset)
+    }
+
+    pub fn root_pages(&self) -> u32 { self.root_page_count }
+    pub fn weight_pages(&self) -> u32 { self.weight_page_count }
+    pub fn total_bytes(&self) -> u32 {
+        self.root_page_count.saturating_add(self.weight_page_count).saturating_mul(self.page_size)
+    }
+}
+
+impl Default for AbjadPageTable {
+    fn default() -> Self { Self::new() }
 }
 
 fn stable_weight_identity(name: &str) -> u64 {
@@ -1377,24 +1514,65 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
         Statement::Instruction(instruction) => Err(format!(
             "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
         )),
-        Statement::AssignVariable { .. }
-        | Statement::ReadVariable { .. }
-        | Statement::PrintVariable { .. }
-        | Statement::PointerLoad { .. } => Err(
-            "عمليات المتغيرات والمؤشرات تحتاج إلى تخصيص ذاكرة bare-metal؛ لم تُربط بهذا الهدف بعد."
-                .to_owned(),
+        Statement::AssignVariable { bytes, .. } => bytes.len()
+            .checked_mul(7)
+            .and_then(|size| size.checked_add(10))
+            .ok_or_else(|| "تعليمات تهيئة المتغير تجاوزت المجال.".to_owned()),
+        Statement::PointerLoad { .. } => Ok(5),
+        Statement::ReadVariable { .. } | Statement::PrintVariable { .. } => Err(
+            "اقرأ/اطبع المتغير يحتاجان إلى واجهة إدخال وإخراج bare-metal مخصصة؛ المتغيرات الثابتة والمؤشرات مدعومان.".to_owned(),
         ),
     }
 }
 
+/// Initialize the kernel-owned Abjad .bss pages before starting the shell.
+fn emit_baremetal_variable_assignment(
+    code: &mut Vec<u8>,
+    value_address: u32,
+    length_address: u32,
+    bytes: &[u8],
+) {
+    for (offset, byte) in bytes.iter().copied().enumerate() {
+        code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [absolute], immediate
+        code.extend_from_slice(&(value_address + offset as u32).to_le_bytes());
+        code.push(byte);
+    }
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [length], byte length
+    code.extend_from_slice(&length_address.to_le_bytes());
+    code.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+}
+
+/// Load a translated physical pointer into a 32-bit general-purpose register.
+fn emit_baremetal_pointer_load(code: &mut Vec<u8>, address: u32, register: &str) -> Result<(), String> {
+    let opcode = match register {
+        "RAX" => 0xB8,
+        "RCX" => 0xB9,
+        "RDX" => 0xBA,
+        "RBX" => 0xBB,
+        "RSI" => 0xBE,
+        "RDI" => 0xBF,
+        _ => return Err(format!("مسجل المؤشر غير مدعوم bare-metal: {register}")),
+    };
+    code.push(opcode);
+    code.extend_from_slice(&address.to_le_bytes());
+    Ok(())
+}
+
 /// Build a protected-mode preamble for the 320x200x256 Mode 13h framebuffer.
-fn build_baremetal_preamble(idtr_address: u32) -> Vec<u8> {
+fn build_baremetal_preamble(idtr_address: u32, bss_size: u32) -> Vec<u8> {
     let mut code = Vec::new();
     let key_buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
     let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
     let read_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER;
     let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
     let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
+
+    // Clear only the allocator-owned .bss window; page tables live below 0x75000.
+    code.extend_from_slice(&[0xBF]);
+    code.extend_from_slice(&ABJAD_KERNEL_BSS_BASE.to_le_bytes()); // MOV EDI, .bss base
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9]);
+    code.extend_from_slice(&(bss_size / 4).to_le_bytes()); // MOV ECX, .bss dword count
+    code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
 
     code.extend_from_slice(&[
         0xBF, 0x00, 0x00, 0x0A, 0x00, // MOV EDI, 0xA0000
@@ -2821,7 +2999,34 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     const IDT_SIZE: usize = 256 * 8;
     const IDT_LIMIT: u16 = (IDT_SIZE - 1) as u16;
 
-    let (statements, _, _) = parse_program(source)?;
+    let (statements, _, variables) = parse_program(source)?;
+    let mut abjad_pages = AbjadPageTable::new();
+    let mut variable_addresses = HashMap::<String, (u32, u32, u64)>::new();
+
+    let mut variable_order: Vec<(String, u64, usize)> = variables.iter()
+        .map(|(name, layout)| (name.clone(), layout.resolved_address, layout.capacity))
+        .collect();
+    variable_order.sort_by_key(|(name, identity, _)| (*identity, name.clone()));
+
+    for (name, identity, capacity) in variable_order {
+        let aligned_capacity = capacity.checked_add(3)
+            .map(|size| size & !3)
+            .ok_or_else(|| format!("سعة المتغير «{name}» تجاوزت المجال."))?;
+        let allocation_size = aligned_capacity.checked_add(4)
+            .ok_or_else(|| format!("حجز المتغير «{name}» تجاوز المجال."))?;
+        let physical_base = abjad_pages.map_root(identity, &name, allocation_size)?;
+        let length_address = physical_base.checked_add(aligned_capacity as u32)
+            .ok_or_else(|| format!("عنوان طول المتغير «{name}» تجاوز المجال."))?;
+        variable_addresses.insert(name, (physical_base, length_address, identity));
+    }
+
+    if !variables.is_empty() {
+        for pattern in ["AlTaf3ila", "AlAmiya", "AlRasmi"] {
+            abjad_pages.map_weight_pattern(pattern, 128)?;
+        }
+    }
+    let kernel_bss_size = abjad_pages.total_bytes();
+
     let keyboard_isr = build_keyboard_isr();
     let timer_isr = build_cursor_timer_isr();
     let draw_routine = build_glyph_draw_routine();
@@ -2856,7 +3061,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     let mut statement_offsets = Vec::with_capacity(statements.len());
-    let mut statement_code_size = build_baremetal_preamble(0).len();
+    let mut statement_code_size = build_baremetal_preamble(0, kernel_bss_size).len();
     for statement in &statements {
         statement_offsets.push(statement_code_size);
         statement_code_size = statement_code_size
@@ -3105,7 +3310,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(u32::try_from(idtr_offset).map_err(|_| "عنوان IDTR تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
 
-    let preamble = build_baremetal_preamble(idtr_address);
+    let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size);
     debug_assert_eq!(preamble.len(), build_baremetal_preamble(0).len());
 
     let mut code_labels = HashMap::<String, usize>::new();
@@ -3196,6 +3401,28 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                     .map_err(|_| format!("مسافة JMP إلى «{name}» تجاوزت rel32."))?;
                 code.push(0xE9);
                 code.extend_from_slice(&displacement.to_le_bytes());
+            }
+            Statement::AssignVariable { name, bytes } => {
+                let (value_address, length_address, logical_id) = variable_addresses
+                    .get(name)
+                    .copied()
+                    .ok_or_else(|| format!("المتغير «{name}» غير موجود في جدول AbjadPageTable."))?;
+                let translated = abjad_pages.translate(AbjadPageKind::Roots, logical_id, 0)
+                    .ok_or_else(|| format!("تعذر ترجمة الهوية الأبجدية للمتغير «{name}»."))?;
+                if translated != value_address {
+                    return Err(format!("عدم تطابق عنوان الترجمة الأبجدية للمتغير «{name}»."));
+                }
+                emit_baremetal_variable_assignment(&mut code, value_address, length_address, bytes);
+            }
+            Statement::PointerLoad { name, register } => {
+                let (value_address, _, logical_id) = variable_addresses
+                    .get(name)
+                    .copied()
+                    .ok_or_else(|| format!("المتغير «{name}» غير موجود في جدول AbjadPageTable."))?;
+                let translated = abjad_pages.translate(AbjadPageKind::Roots, logical_id, 0)
+                    .ok_or_else(|| format!("تعذر ترجمة المؤشر الأبجدي للمتغير «{name}»."))?;
+                emit_baremetal_pointer_load(&mut code, translated, register)?;
+                debug_assert_eq!(translated, value_address);
             }
             Statement::ConditionalJump { mnemonic, label } => {
                 let target = *code_labels
