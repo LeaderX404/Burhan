@@ -4808,12 +4808,12 @@ mod bootstrap_frontend_tests {
         )).unwrap();
 
         assert_eq!(assembly, concat!(
-            "MOV EAX, [ESI]\n",
-            "MOV [EDI], EAX\n",
-            "AND EAX, 255\n",
-            "SHL ECX, 8\n",
-            "OR EAX, ECX\n",
-            "INC EBX",
+            "MOV RAX, [RSI]\n",
+            "MOV [RDI], RAX\n",
+            "AND RAX, 255\n",
+            "SHL RCX, 8\n",
+            "OR RAX, RCX\n",
+            "INC RBX",
         ));
         assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
         assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
