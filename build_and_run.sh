@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Install prerequisites, test Burhan, build the ATA disk image, and launch QEMU.
+# Install prerequisites, test Burhan, build the BIOS real-mode Hello World image, and launch QEMU.
 #
 # Native Linux/macOS:
 #   sh build_and_run.sh
@@ -97,7 +97,7 @@ log "Running Rust checks and unit tests..."
 cargo check --all-targets
 cargo test --all-targets --features unit-tests
 
-log "Building the bootable ATA PIO image..."
+log "Building the minimal BIOS Hello World image..."
 cargo run --quiet -- build
 
 [ -f burhan.img ] || fail "The build did not create burhan.img."
@@ -109,7 +109,7 @@ BOOT_SIGNATURE="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \n')"
 [ "$BOOT_SIGNATURE" = "55aa" ] || fail "Invalid BIOS boot signature: $BOOT_SIGNATURE."
 
 log "Image verification passed: 10 MiB, boot signature 55 AA."
-log "Kernel image: $ROOT_DIR/burhan.img"
+log "Boot image: $ROOT_DIR/burhan.img"
 
 if [ "${BURHAN_BUILD_ONLY:-0}" = "1" ]; then
     log "BURHAN_BUILD_ONLY=1; QEMU launch skipped."
