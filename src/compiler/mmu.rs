@@ -434,7 +434,8 @@ impl AbjadPageFaultHandler {
             payload,
             fragment_count,
         ).map_err(|_| PageFaultError::InvalidBackingPage)?;
-        let fragments = match fission.fission_task(task_id) {
+        // The selected morphology pattern supplies a bounded scheduler weight profile.
+        let fragments = match fission.fission_task_with_pattern(task_id, &binding.selected_pattern) {
             Ok(fragments) => fragments,
             Err(_) => {
                 fission.discard_task(task_id);
