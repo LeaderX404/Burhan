@@ -1617,7 +1617,7 @@ fn build_baremetal_preamble(
     let cursor_x = super::keyboard::BARE_METAL_CURSOR_X_ADDRESS;
     let cursor_y = super::keyboard::BARE_METAL_CURSOR_Y_ADDRESS;
 
-    // Clear only the allocator-owned .bss window; page tables live below 0x75000.
+    // Clear only the allocator-owned .bss window; paging structures live below 0x76000.
     code.extend_from_slice(&[0xBF]);
     code.extend_from_slice(&ABJAD_KERNEL_BSS_BASE.to_le_bytes()); // MOV EDI, .bss base
     code.extend_from_slice(&[0x31, 0xC0, 0xB9]);
@@ -1636,7 +1636,7 @@ fn build_baremetal_preamble(
 
     // Materialize Abjad virtual -> physical mappings in the dedicated hardware PTE page.
     for (virtual_base, physical_base, flags) in page_mappings {
-        let virtual_page = virtual_base
+        let virtual_page = (*virtual_base)
             .checked_sub(super::boot_sector::ABJAD_KERNEL_VIRTUAL_BASE)
             .expect("Abjad virtual page is inside its reserved window")
             / super::boot_sector::X86_PAGE_SIZE;
@@ -1645,9 +1645,9 @@ fn build_baremetal_preamble(
             .expect("Abjad virtual PTE address fits");
         code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [virtual PTE], physical frame | flags
         code.extend_from_slice(&pte_address.to_le_bytes());
-        code.extend_from_slice(&(physical_base | flags).to_le_bytes());
+        code.extend_from_slice(&(*physical_base | *flags).to_le_bytes());
 
-        if flags & 0x02 == 0 {
+        if *flags & 0x02 == 0 {
             // Also remove the writable identity alias to enforce frame immutability.
             let identity_pte = super::boot_sector::PAGE_TABLES_PHYSICAL
                 .checked_add((*physical_base / super::boot_sector::X86_PAGE_SIZE) * 4)
