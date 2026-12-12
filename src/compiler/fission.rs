@@ -443,6 +443,16 @@ impl FissionEngine {
         self.pending_neutrons.len()
     }
 
+    /// Release a completed task's retained fragments and queue entries.
+    pub fn reap_completed_task(&mut self, task_id: u64) -> Result<bool, FissionError> {
+        let task = self.tasks.get(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
+        if !task.fissioned || task.completed_fragments != task.fragment_count {
+            return Ok(false);
+        }
+        self.discard_task(task_id);
+        Ok(true)
+    }
+
     pub fn discard_task(&mut self, task_id: u64) {
         self.tasks.remove(&task_id);
         self.staging.remove(&task_id);
@@ -734,6 +744,8 @@ mod tests {
         }
         assert_eq!(engine.dispatch_next().unwrap(), None);
         assert_eq!(engine.task(11).unwrap().completed_fragments, 3);
+        assert!(engine.reap_completed_task(11).unwrap());
+        assert!(engine.task(11).is_none());
     }
 
     #[test]
