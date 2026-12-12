@@ -12,11 +12,12 @@ use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    // Parse the executable command before interpreting any remaining arguments.
+    let cli_args: Vec<String> = std::env::args().skip(1).collect();
 
-    match args.next().as_deref() {
+    match cli_args.first().map(String::as_str) {
         Some("asm") | Some("assembler") => {
-            let supplied_code: Vec<String> = args.collect();
+            let supplied_code = &cli_args[1..];
             let source = if supplied_code.is_empty() {
                 BARE_METAL_PROGRAM.to_owned()
             } else {
@@ -25,8 +26,8 @@ fn main() {
             run_baremetal_assembler(&source);
         }
         Some("emulate") => {
-            let emulator_args: Vec<String> = args.collect();
-            let scan_codes = match parse_scan_codes(&emulator_args) {
+            let emulator_args = &cli_args[1..];
+            let scan_codes = match parse_scan_codes(emulator_args) {
                 Ok(codes) => codes,
                 Err(error) => {
                     eprintln!("{error}");
@@ -35,22 +36,13 @@ fn main() {
                 }
             };
             run_direct_payload_emulator(&scan_codes);
-        },
+        }
         Some("logic") => run_logic_engine(),
         Some("build") => {
-            let build_args: Vec<String> = args.collect();
-            if build_args.iter().any(|arg| arg == "-f" || arg == "--file") {
-                if let Err(error) = build_source_file(&build_args) {
-                    eprintln!("{error}");
-                    std::process::exit(2);
-                }
-            } else {
-                let source = if build_args.is_empty() {
-                    BARE_METAL_PROGRAM.to_owned()
-                } else {
-                    build_args.join(" ")
-                };
-                build_boot_image(&source);
+            // All build flags are consumed here; only file contents reach the compiler.
+            if let Err(error) = build_source_file(&cli_args[1..]) {
+                eprintln!("{error}");
+                std::process::exit(2);
             }
         }
         None => build_boot_image(BARE_METAL_PROGRAM),
@@ -60,7 +52,6 @@ fn main() {
         }
     }
 }
-
 
 fn run_direct_payload_emulator(scan_codes: &[u8]) {
     println!("برهان — المحاكي المباشر للحمولة (x86-32 subset)");
@@ -206,8 +197,13 @@ fn build_boot_image(source: &str) {
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
 
-/// Compile a Burhan source file into a raw, bootable x86 disk image.
-fn build_source_file(args: &[String]) -> Result<(), String> {
+/// Parsed build CLI options. Paths are kept separate from source text.
+struct BuildOptions {
+    input_path: std::path::PathBuf,
+    output_path: Option<std::path::PathBuf>,
+}
+
+fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
     let mut input_path: Option<std::path::PathBuf> = None;
     let mut output_path: Option<std::path::PathBuf> = None;
     let mut index = 0;
@@ -216,35 +212,58 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         match args[index].as_str() {
             "-f" | "--file" => {
                 index += 1;
-                let value = args.get(index)
-                    .ok_or_else(|| "الخيار -f يحتاج إلى مسار ملف.".to_owned())?;
+                let value = args
+                    .get(index)
+                    .filter(|value| !value.starts_with('-'))
+                    .ok_or_else(|| "الخيار -f يحتاج إلى مسار ملف مصدر.".to_owned())?;
+
                 if input_path.replace(std::path::PathBuf::from(value)).is_some() {
-                    return Err("يمكن تحديد ملف مصدر واحد فقط.".to_owned());
+                    return Err("يمكن تحديد ملف مصدر واحد فقط باستخدام -f.".to_owned());
                 }
             }
             "-o" | "--output" => {
                 index += 1;
-                let value = args.get(index)
-                    .ok_or_else(|| "الخيار -o يحتاج إلى مسار إخراج.".to_owned())?;
-                output_path = Some(std::path::PathBuf::from(value));
+                let value = args
+                    .get(index)
+                    .filter(|value| !value.starts_with('-'))
+                    .ok_or_else(|| "الخيار -o يحتاج إلى مسار صورة الإخراج.".to_owned())?;
+                if output_path.replace(std::path::PathBuf::from(value)).is_some() {
+                    return Err("يمكن تحديد مسار إخراج واحد فقط باستخدام -o.".to_owned());
+                }
             }
             other => {
                 return Err(format!(
-                    "خيار بناء غير معروف «{other}». الاستخدام: cargo run -- build -f source.burhan [-o output.img]"
+                    "خيار build غير معروف «{other}». الاستخدام: cargo run -- build [-f examples/hello.burhan] [-o hello.img]"
                 ));
             }
         }
         index += 1;
     }
 
-    let input_path = input_path
-        .ok_or_else(|| "لم يُحدّد ملف مصدر؛ استخدم -f examples/hello.burhan.".to_owned())?;
+    Ok(BuildOptions {
+        // The default source is the same program used in the documented quick-start command.
+        input_path: input_path.unwrap_or_else(|| {
+            std::path::PathBuf::from("examples/hello.burhan")
+        }),
+        output_path,
+    })
+}
+
+/// Compile a Burhan source file into a raw, bootable x86 disk image.
+fn build_source_file(args: &[String]) -> Result<(), String> {
+    let options = parse_build_options(args)?;
+    let input_path = options.input_path;
+
+    // Read the file before invoking the compiler. CLI flags never enter this string.
     let source = std::fs::read_to_string(&input_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
-    let default_output_name = input_path.file_stem()
+    println!("جاري بناء {}...", input_path.display());
+
+    let default_output_name = input_path
+        .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("burhan");
-    let output_path = output_path.unwrap_or_else(|| {
+    let output_path = options.output_path.unwrap_or_else(|| {
         std::path::PathBuf::from(format!("{default_output_name}.img"))
     });
 
@@ -255,6 +274,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         return Err("هدف برهان هنا Bare-Metal؛ استخدم امتداد .img بدلاً من .elf.".to_owned());
     }
 
+    // This function receives source contents, never -f, -o, or their path values.
     let image = compile_source_file_image(&source, &input_path)?;
 
     if let Some(parent) = output_path.parent() {
@@ -452,4 +472,26 @@ mod tests {
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
         assert!(code.contains(&0xE8));
     }
+
+    #[test]
+    fn build_cli_extracts_file_flag_without_mixing_flags_into_source() {
+        let args = vec![
+            "-f".to_owned(),
+            "examples/hello.burhan".to_owned(),
+            "-o".to_owned(),
+            "hello.img".to_owned(),
+        ];
+
+        let parsed = super::parse_build_options(&args).unwrap();
+        assert_eq!(parsed.input_path, Path::new("examples/hello.burhan"));
+        assert_eq!(parsed.output_path.as_deref(), Some(Path::new("hello.img")));
+    }
+
+    #[test]
+    fn build_cli_uses_hello_source_when_file_flag_is_missing() {
+        let parsed = super::parse_build_options(&[]).unwrap();
+        assert_eq!(parsed.input_path, Path::new("examples/hello.burhan"));
+        assert!(parsed.output_path.is_none());
+    }
+
 }
