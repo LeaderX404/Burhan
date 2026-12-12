@@ -511,7 +511,8 @@ pub fn build_identity_paging_init() -> Vec<u8> {
         0x83, 0xC7, 0x04,             // ADD EDI, 4
         0xE2, 0x00,                   // LOOP fill_loop
     ]);
-    patch_rel8(&mut code, code.len() - 1, fill_loop);
+    let fill_loop_displacement = code.len() - 1;
+    patch_rel8(&mut code, fill_loop_displacement, fill_loop);
 
     for index in 0..PAGE_TABLE_COUNT {
         let directory_entry = PAGE_TABLES_PHYSICAL + index * X86_PAGE_SIZE | 0x03;
