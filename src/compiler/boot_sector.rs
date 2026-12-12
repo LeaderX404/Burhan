@@ -660,6 +660,7 @@ mod x86_paging_and_boot_lock_tests {
     use super::{
         build_boot_sector, build_boot_sector_with_pin, build_identity_paging_init,
         build_second_stage_loader, BOOT_SIGNATURE, DEFAULT_BOOT_PIN, IDENTITY_MAPPED_BYTES,
+        ABJAD_KERNEL_VIRTUAL_BASE, ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL,
         PAGE_DIRECTORY_PHYSICAL, PAGE_TABLES_PHYSICAL, SECTOR_SIZE,
     };
 
@@ -679,6 +680,9 @@ mod x86_paging_and_boot_lock_tests {
             bytes[0] == 0xC7 && bytes[1] == 0x05
                 && bytes[2..6] == virtual_directory_entry.to_le_bytes()
         }));
+        let virtual_pde_value = (ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL | 0x03).to_le_bytes();
+        assert!(paging.windows(4).any(|bytes| bytes == virtual_pde_value));
+        assert!(paging.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x50, 0x07, 0x00]));
 
         let stage_two = build_second_stage_loader(8);
         assert!(stage_two.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8]));
