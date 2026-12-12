@@ -6,7 +6,7 @@ use compiler::athar::ProofStatus;
 use compiler::boot_sector::build_bootable_image;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
-use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
+use compiler::mujammi::{compile_baremetal_program, compile_bootstrap_compiler, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
@@ -37,15 +37,23 @@ fn main() {
             run_direct_payload_emulator(&scan_codes);
         },
         Some("logic") => run_logic_engine(),
-        Some("build") | None => {
-            let supplied_code: Vec<String> = args.collect();
-            let source = if supplied_code.is_empty() {
-                BARE_METAL_PROGRAM.to_owned()
+        Some("build") => {
+            let build_args: Vec<String> = args.collect();
+            if build_args.iter().any(|arg| arg == "-f" || arg == "--file") {
+                if let Err(error) = build_source_file(&build_args) {
+                    eprintln!("{error}");
+                    std::process::exit(2);
+                }
             } else {
-                supplied_code.join(" ")
-            };
-            build_boot_image(&source);
+                let source = if build_args.is_empty() {
+                    BARE_METAL_PROGRAM.to_owned()
+                } else {
+                    build_args.join(" ")
+                };
+                build_boot_image(&source);
+            }
         }
+        None => build_boot_image(BARE_METAL_PROGRAM),
         Some(other) => {
             eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
             std::process::exit(2);
@@ -194,8 +202,126 @@ fn build_boot_image(source: &str) {
     println!("حجم القطاع الأول: 512 بايت");
     println!("واجهة القرص: ATA PIO primary master (LBA28)");
     println!("عنوان تحميل النواة: 0x00100000");
-    println!("توقيع الإقلاع: 55 AA");
+    println!("توقيع الإقلاع: 0xAA55 (البايتات على القرص: 55 AA)");
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
+}
+
+/// Compile a Burhan source file into a raw, bootable x86 disk image.
+fn build_source_file(args: &[String]) -> Result<(), String> {
+    let mut input_path: Option<std::path::PathBuf> = None;
+    let mut output_path: Option<std::path::PathBuf> = None;
+    let mut index = 0;
+
+    while index < args.len() {
+        match args[index].as_str() {
+            "-f" | "--file" => {
+                index += 1;
+                let value = args.get(index)
+                    .ok_or_else(|| "الخيار -f يحتاج إلى مسار ملف.".to_owned())?;
+                if input_path.replace(std::path::PathBuf::from(value)).is_some() {
+                    return Err("يمكن تحديد ملف مصدر واحد فقط.".to_owned());
+                }
+            }
+            "-o" | "--output" => {
+                index += 1;
+                let value = args.get(index)
+                    .ok_or_else(|| "الخيار -o يحتاج إلى مسار إخراج.".to_owned())?;
+                output_path = Some(std::path::PathBuf::from(value));
+            }
+            other => {
+                return Err(format!(
+                    "خيار بناء غير معروف «{other}». الاستخدام: cargo run -- build -f source.burhan [-o output.img]"
+                ));
+            }
+        }
+        index += 1;
+    }
+
+    let input_path = input_path
+        .ok_or_else(|| "لم يُحدّد ملف مصدر؛ استخدم -f examples/hello.burhan.".to_owned())?;
+    let source = std::fs::read_to_string(&input_path)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
+    let default_output_name = input_path.file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("burhan");
+    let output_path = output_path.unwrap_or_else(|| {
+        std::path::PathBuf::from(format!("{default_output_name}.img"))
+    });
+
+    if output_path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("elf"))
+    {
+        return Err("هدف برهان هنا Bare-Metal؛ استخدم امتداد .img بدلاً من .elf.".to_owned());
+    }
+
+    let image = compile_source_file_image(&source, &input_path)?;
+
+    if let Some(parent) = output_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("تعذر إنشاء مجلد {}: {error}", parent.display()))?;
+        }
+    }
+    std::fs::write(&output_path, &image)
+        .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
+
+    println!("تم بناء {} من {}.", output_path.display(), input_path.display());
+    println!("الهدف: x86 32-bit Bare-Metal | VGA Mode 13h | framebuffer 0xA0000");
+    println!("نوع الصورة: raw IDE disk | الحجم: {} بايت", image.len());
+    println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
+    println!(
+        "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\"" ,
+        output_path.display()
+    );
+    Ok(())
+}
+
+/// Compile the source with the native Burhan backend and verify its boot image.
+fn compile_source_file_image(
+    source: &str,
+    input_path: &std::path::Path,
+) -> Result<Vec<u8>, String> {
+    let is_bootstrap_compiler = input_path.file_name()
+        .and_then(|name| name.to_str()) == Some("compiler.burhan");
+
+    let code = if is_bootstrap_compiler {
+        compile_bootstrap_compiler(source)?
+    } else {
+        compiler::mujammi::compile_bootstrap_baremetal(source)?
+    };
+
+    if code.len() > compiler::boot_sector::MAX_PAYLOAD_SIZE {
+        return Err(format!(
+            "حجم الحمولة {} بايت يتجاوز السعة المتاحة {} بايت.",
+            code.len(),
+            compiler::boot_sector::MAX_PAYLOAD_SIZE
+        ));
+    }
+
+    let image = build_bootable_image(code.clone());
+    if image.len() != compiler::boot_sector::DISK_IMAGE_SIZE {
+        return Err(format!(
+            "حجم صورة الإقلاع غير صحيح: {} بدلاً من {} بايت.",
+            image.len(),
+            compiler::boot_sector::DISK_IMAGE_SIZE
+        ));
+    }
+
+    let signature_range = compiler::boot_sector::SECTOR_SIZE - 2
+        ..compiler::boot_sector::SECTOR_SIZE;
+    if image.get(signature_range) != Some(&compiler::boot_sector::BOOT_SIGNATURE[..]) {
+        return Err("صورة الإقلاع لا تحمل توقيع BIOS ‏0xAA55.".to_owned());
+    }
+
+    let payload_offset = compiler::boot_sector::PAYLOAD_LBA as usize
+        * compiler::boot_sector::SECTOR_SIZE;
+    let payload_end = payload_offset + code.len();
+    if image.get(payload_offset..payload_end) != Some(code.as_slice()) {
+        return Err("لم تُحفظ حمولة النواة في موضعها الصحيح داخل صورة القرص.".to_owned());
+    }
+
+    Ok(image)
 }
 
 fn run_logic_engine() {
@@ -260,6 +386,34 @@ mod tests {
         SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
     };
     use crate::compiler::mujammi::compile_baremetal_program;
+    use std::path::Path;
+
+    #[test]
+    fn source_file_build_emits_a_vga_bare_metal_image_with_boot_signature() {
+        let source = include_str!("../examples/hello.burhan");
+        let image = super::compile_source_file_image(source, Path::new("examples/hello.burhan"))
+            .unwrap();
+        let code = compile_baremetal_program(source).unwrap();
+        let payload_offset = PAYLOAD_LBA as usize * SECTOR_SIZE;
+
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
+        assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
+        assert_eq!(
+            &image[payload_offset..payload_offset + code.len()],
+            code.as_slice()
+        );
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
+        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn compiler_burhan_builds_as_a_bootable_stage_zero_lexer_seed() {
+        let source = include_str!("../compiler.burhan");
+        let image = super::compile_source_file_image(source, Path::new("compiler.burhan")).unwrap();
+
+        assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
+    }
 
     #[test]
     fn parses_arabic_text_into_set1_scan_codes_for_emulation() {
