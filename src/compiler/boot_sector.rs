@@ -494,9 +494,9 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     code
 }
 
-/// Generate 32-bit protected-mode code that creates four 4 KiB page tables,
-/// identity maps 0..16 MiB as supervisor read/write pages, loads CR3 and sets CR0.PG.
-/// Reserved physical range: 0x70000..0x74FFF (one directory plus four tables).
+/// Generate 32-bit protected-mode code that creates four identity tables and
+/// one dedicated Abjad virtual table, maps 0..16 MiB identity, then enables CR0.PG.
+/// Reserved physical range: 0x70000..0x75FFF (directory + four identity tables + Abjad table).
 pub fn build_identity_paging_init() -> Vec<u8> {
     let mut code = Vec::with_capacity(112);
 
