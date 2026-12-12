@@ -84,6 +84,7 @@ pub fn build_boot_sector() -> Vec<u8> {
         0xEA, 0x00, 0x7E, 0x00, 0x00, // JMP FAR 0000:7E00
         0xB4, 0x0E,                   // disk_error: MOV AH, 0Eh
         0xB0, b'E',                   // MOV AL, 'E'
+        0x31, 0xDB,                   // XOR BX, BX: select BIOS text page zero
         0xCD, 0x10,                   // INT 10h: display BIOS disk-read error
         0xFA, 0xF4, 0xEB, 0xFD,       // CLI; HLT; JMP $
     ];
