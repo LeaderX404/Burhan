@@ -380,6 +380,8 @@ enum Statement {
     Return,
     Exit,
     Instruction(String),
+    FissionTask { task_name: String, task_id: u64, fragment_count: usize },
+    CatalyzeAt { trigger: String, reaction_id: u64 },
 }
 
 #[derive(Debug, Clone)]
@@ -941,6 +943,47 @@ fn parse_program(
             continue;
         }
 
+        if let Some(rest) = line.strip_prefix("انشطر ") {
+            let (task_name, count_clause) = rest.split_once(" إلى ")
+                .ok_or_else(|| format!("السطر {line_number}: الصيغة «انشطر اسم_المهمة إلى عدد شظايا». "))?;
+            let task_name = task_name.trim();
+            let count_text = count_clause.strip_suffix(" شظايا")
+                .ok_or_else(|| format!("السطر {line_number}: يجب أن تنتهي الصيغة بكلمة «شظايا». "))?;
+            if !ArabicAssembler::is_valid_identifier(task_name) {
+                return Err(format!("السطر {line_number}: اسم المهمة غير صالح «{task_name}»."));
+            }
+            let fragment_count = parse_arabic_number(count_text.trim())
+                .and_then(|value| usize::try_from(value).ok())
+                .filter(|count| (1..=super::fission::MAX_FRAGMENTS_PER_TASK).contains(count))
+                .ok_or_else(|| format!("السطر {line_number}: عدد الشظايا يجب أن يكون بين 1 و{}.", super::fission::MAX_FRAGMENTS_PER_TASK))?;
+            push_statement(
+                &mut main_statements,
+                &mut active_function,
+                Statement::FissionTask {
+                    task_name: task_name.to_owned(),
+                    task_id: calculate_abjad(task_name),
+                    fragment_count,
+                },
+            );
+            continue;
+        }
+
+        if let Some(trigger) = line.strip_prefix("حفز التفاعل عند الوصول إلى ") {
+            let trigger = trigger.trim();
+            if !ArabicAssembler::is_valid_identifier(trigger) {
+                return Err(format!("السطر {line_number}: معرف المحفز غير صالح «{trigger}»."));
+            }
+            push_statement(
+                &mut main_statements,
+                &mut active_function,
+                Statement::CatalyzeAt {
+                    trigger: trigger.to_owned(),
+                    reaction_id: calculate_abjad(trigger),
+                },
+            );
+            continue;
+        }
+
         if let Some(parsed_name) = parse_function_declaration(line) {
             if let Some((current_name, _)) = active_function.as_ref() {
                 return Err(format!(
@@ -1226,6 +1269,8 @@ fn statement_size(
         Statement::Return => Ok(1),
         Statement::Exit => Ok(16),
         Statement::Instruction(instruction) => Ok(encode_to_bytes(instruction)?.len()),
+        Statement::FissionTask { .. } => Ok(16), // MOV RAX,id; MOV RBX,count; INT 0x98
+        Statement::CatalyzeAt { .. } => Ok(9), // MOV RAX,reaction_id; INT 0x97
     }
 }
 
@@ -1417,6 +1462,15 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
         match statement {
             Statement::Label(_) | Statement::FunctionLabel(_) => {}
             Statement::Instruction(instruction) => emit_instruction(&mut code, instruction)?,
+            Statement::FissionTask { task_id, fragment_count, .. } => {
+                emit_instruction(&mut code, &format!("MOV RAX, {task_id}"))?;
+                emit_instruction(&mut code, &format!("MOV RBX, {fragment_count}"))?;
+                emit_instruction(&mut code, "INT 0x98")?;
+            }
+            Statement::CatalyzeAt { reaction_id, .. } => {
+                emit_instruction(&mut code, &format!("MOV RAX, {reaction_id}"))?;
+                emit_instruction(&mut code, "INT 0x97")?;
+            }
             Statement::Exit => {
                 emit_instruction(&mut code, "MOV RAX, 60")?;
                 emit_instruction(&mut code, "MOV RDI, 0")?;
@@ -1559,6 +1613,9 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
         Statement::Instruction(instruction) => Err(format!(
             "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
         )),
+        Statement::FissionTask { .. } | Statement::CatalyzeAt { .. } => Err(
+            "توجيهات Fission/Catalyze تُترجم إلى ABI hosted (INT 0x98/0x97)؛ ربط بواباتها العتادية في bare-metal ما زال مرحلة منفصلة.".to_owned()
+        ),
         Statement::AssignVariable { bytes, .. } => bytes.len()
             .checked_mul(7)
             .and_then(|size| size.checked_add(10))
@@ -3737,6 +3794,17 @@ fn render_assembly(source: &str) -> Result<String, String> {
                 lines.push("JMP burhan_keyboard_consumer".to_owned());
             }
             Statement::Instruction(instruction) => lines.push(instruction),
+            Statement::FissionTask { task_name, task_id, fragment_count } => {
+                lines.push(format!("; Fission task {task_name} (Abjad ID {task_id}) into {fragment_count} fragments"));
+                lines.push(format!("MOV RAX, {task_id}"));
+                lines.push(format!("MOV RBX, {fragment_count}"));
+                lines.push("INT 0x98 ; BURHAN_FISSION_TASK".to_owned());
+            }
+            Statement::CatalyzeAt { trigger, reaction_id } => {
+                lines.push(format!("; Catalyze reaction at trigger {trigger} (reaction ID {reaction_id})"));
+                lines.push(format!("MOV RAX, {reaction_id}"));
+                lines.push("INT 0x97 ; BURHAN_CATALYZE".to_owned());
+            }
             Statement::PrintLiteral { .. } => {
                 print_index += 1;
                 lines.push("; shape UTF-8 text into Arabic glyph forms".to_owned());
