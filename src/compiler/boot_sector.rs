@@ -144,6 +144,9 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
         "Boot PIN must contain 4 to 8 ASCII digits."
     );
     let mut boot = Vec::<u8>::with_capacity(SECTOR_SIZE);
+    let physical = |offset: usize| -> u16 {
+        u16::try_from(0x7C00usize + offset).expect("stage-one labels fit in real mode")
+    };
 
     // Real-mode entry and a known stack/segment layout.
     boot.extend_from_slice(&[
@@ -294,11 +297,12 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     ]);
     let data_wait_busy_displacement = boot.len() - 1;
     patch_rel8(&mut boot, data_wait_busy_displacement, data_wait);
+    // A local failure trampoline keeps the conditional branch within rel8 range.
     boot.extend_from_slice(&[
         0xA8, 0x21,             // TEST AL, ERR | DF
-        0x75, 0x00,             // JNZ disk_error
+        0x74, 0x04,             // JZ continue_when_healthy
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ (device error)
     ]);
-    let disk_error_branch = boot.len() - 1;
     boot.extend_from_slice(&[
         0xA8, 0x08,             // TEST AL, DRQ
         0x74, 0x00,             // JZ data_wait
@@ -375,23 +379,12 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     boot.extend_from_slice(BOOT_LOCK_MESSAGE);
     let pin_offset = boot.len();
     boot.extend_from_slice(pin.as_bytes());
-    let physical = |offset: usize| -> u16 {
-        u16::try_from(0x7C00usize + offset).expect("stage-one labels fit in real mode")
-    };
     boot[pin_pointer_operand..pin_pointer_operand + 2]
         .copy_from_slice(&physical(pin_offset).to_le_bytes());
     boot[lock_message_operand..lock_message_operand + 2]
         .copy_from_slice(&physical(lock_message_offset).to_le_bytes());
 
-    // The disk error target is a short, terminal loop appended after the GDT.
-    let disk_error_offset = boot.len();
-    boot.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]);
-    let branch_next = disk_error_branch + 1;
-    let rel = i8::try_from(disk_error_offset as isize - branch_next as isize)
-        .expect("disk error branch fits rel8");
-    boot[disk_error_branch] = rel as u8;
-
-    assert!(boot.len() <= SECTOR_SIZE - 2, "ATA boot sector exceeds 510 bytes");
+remove distant error stub    assert!(boot.len() <= SECTOR_SIZE - 2, "ATA boot sector exceeds 510 bytes");
     boot.resize(SECTOR_SIZE - 2, 0);
     boot.extend_from_slice(&BOOT_SIGNATURE);
     boot
