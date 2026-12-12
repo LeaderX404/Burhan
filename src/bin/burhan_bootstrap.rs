@@ -84,11 +84,12 @@ fn compile_source_to_image(source_path: &Path, output_path: &Path) -> Result<usi
     Ok(payload.len())
 }
 
-/// Derive hello.img from examples/hello.burhan using the same Rust stage-0 API.
+/// Build hello.img through Stage 0 from examples/hello.burhan.
 ///
-/// This is a stage-0 compile, not execution of compiler.img as a runtime compiler.
-/// The current compiler.burhan is a lexer bootstrap demonstration, not yet a
-/// self-hosting compiler that can compile arbitrary source files by itself.
+/// compiler.burhan now contains a narrow runtime compiler for one embedded
+/// ASCII "اطبع" literal. This command remains the independent Stage-0 path
+/// for compiling the separate hello.burhan file; it does not feed that file
+/// through compiler.img or imply general self-hosting.
 fn compile_hello_example() -> Result<(), String> {
     compile_source_to_image(
         Path::new("examples/hello.burhan"),
@@ -150,7 +151,7 @@ fn run() -> Result<(), String> {
             println!("      compiler.burhan -> compiler.img");
             println!("  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
-            println!("The current compiler.burhan lexer fixture is not yet a self-hosted runtime compiler.");
+            println!("Stage 1 currently translates one embedded اطبع \"ASCII\" literal into x86-32 VGA pixel stores.");
             Ok(())
         }
         Some(other) => Err(format!(
@@ -176,7 +177,7 @@ mod tests {
     };
 
     #[test]
-    fn compiler_image_payload_runs_in_the_32_bit_payload_interpreter() {
+    fn compiler_image_contains_the_stage_one_runtime_payload() {
         let compiler_source = include_str!("../../compiler.burhan");
         let compiler_payload = compile_bootstrap_compiler(compiler_source).unwrap();
         let image = burhan_web::compiler::boot_sector::build_bootable_image(
