@@ -150,6 +150,7 @@ pub fn build_vga_smoke_test_boot_sector() -> Vec<u8> {
         0x8E, 0xC0,             // MOV ES, AX
         0x8E, 0xD0,             // MOV SS, AX
         0xBC, 0x00, 0x7C,       // MOV SP, 7C00h
+        0xFB,                   // STI before the BIOS video-mode call
         0xB8, 0x13, 0x00,       // MOV AX, 0013h
         0xCD, 0x10,             // INT 10h: VGA Mode 13h
         0xB8, 0x00, 0xA0,       // MOV AX, 0A000h
