@@ -135,6 +135,71 @@ pub fn build_bootable_image_with_pin(code_bytes: Vec<u8>, pin: &str) -> Vec<u8> 
     image
 }
 
+/// Build a tiny VGA-only diagnostic boot sector. BIOS loads this single sector,
+/// switches to Mode 13h, draws a white 5x7 'A', and halts. It deliberately avoids
+/// ATA PIO and protected mode so it isolates BIOS boot + VGA initialization.
+pub fn build_vga_smoke_test_boot_sector() -> Vec<u8> {
+    let mut boot = Vec::<u8>::with_capacity(SECTOR_SIZE);
+
+    boot.extend_from_slice(&[
+        0xFA,                   // CLI
+        0x31, 0xC0,             // XOR AX, AX
+        0x8E, 0xD8,             // MOV DS, AX
+        0x8E, 0xC0,             // MOV ES, AX
+        0x8E, 0xD0,             // MOV SS, AX
+        0xBC, 0x00, 0x7C,       // MOV SP, 7C00h
+        0xB8, 0x13, 0x00,       // MOV AX, 0013h
+        0xCD, 0x10,             // INT 10h: VGA Mode 13h
+        0xB8, 0x00, 0xA0,       // MOV AX, 0A000h
+        0x8E, 0xC0,             // MOV ES, AX
+    ]);
+
+    // A centered 5x7 glyph. A one-byte pixel write is enough to validate the
+    // BIOS video-mode switch and the 0xA0000 VGA framebuffer.
+    const GLYPH_A: [[u8; 5]; 7] = [
+        [0, 1, 1, 1, 0],
+        [1, 0, 0, 0, 1],
+        [1, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1],
+        [1, 0, 0, 0, 1],
+        [1, 0, 0, 0, 1],
+        [1, 0, 0, 0, 1],
+    ];
+    let origin_x = 158usize;
+    let origin_y = 96usize;
+    for (row, pixels) in GLYPH_A.iter().enumerate() {
+        for (column, pixel) in pixels.iter().enumerate() {
+            if *pixel == 0 {
+                continue;
+            }
+            let offset = (origin_y + row) * SCREEN_WIDTH + origin_x + column;
+            let offset = u16::try_from(offset).expect("VGA smoke-test pixel fits DI");
+            boot.extend_from_slice(&[
+                0xBF, // MOV DI, imm16
+                offset as u8,
+                (offset >> 8) as u8,
+                0x26, 0xC6, 0x05, 0x0F, // MOV BYTE ES:[DI], 0Fh (bright white)
+            ]);
+        }
+    }
+
+    boot.extend_from_slice(&[
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ (leave the diagnostic on screen)
+    ]);
+    assert!(boot.len() <= SECTOR_SIZE - 2, "VGA smoke-test boot sector exceeds 510 bytes");
+    boot.resize(SECTOR_SIZE - 2, 0);
+    boot.extend_from_slice(&BOOT_SIGNATURE);
+    boot
+}
+
+/// Build a raw disk image containing only the VGA smoke-test boot sector.
+pub fn build_vga_smoke_test_image() -> Vec<u8> {
+    let boot_sector = build_vga_smoke_test_boot_sector();
+    let mut image = vec![0u8; DISK_IMAGE_SIZE];
+    image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
+    image
+}
+
 /// Build the real-mode first stage with the development PIN.
 pub fn build_boot_sector() -> Vec<u8> {
     build_boot_sector_with_pin(DEFAULT_BOOT_PIN)
@@ -267,52 +332,68 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
         .expect("authentication success branch fits rel8");
     boot[auth_success_branch] = success_rel as u8;
 
-    // Wait for the primary ATA device to leave BSY.
+    // BIOS keyboard services may alter ES/DI; restore the stage-two transfer target.
     boot.extend_from_slice(&[
+        0x31, 0xC0,             // XOR AX, AX
+        0x8E, 0xC0,             // MOV ES, AX
+        0xBF, 0x00, 0x80,       // MOV DI, 8000h
+    ]);
+
+    // Select primary master first, then wait for that selected device to become ready.
+    boot.extend_from_slice(&[
+        0xBA, 0xF6, 0x01, 0xB0, 0xE0, 0xEE, // drive/head = E0h
+        0xBA, 0xF6, 0x03, 0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
         0xBA, 0xF7, 0x01,       // MOV DX, 1F7h
+        0xB9, 0x00, 0x00,       // MOV CX, 0 (65536 bounded status polls)
     ]);
     let first_wait = boot.len();
     boot.extend_from_slice(&[
         0xEC,                   // IN AL, DX
-        0xA8, 0x80,             // TEST AL, 80h
-        0x75, 0x00,             // JNZ wait
+        0xA8, 0x80,             // TEST AL, BSY
+        0x74, 0x00,             // JZ device_ready
+        0xE2, 0x00,             // LOOP first_wait
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout
     ]);
-    let first_wait_displacement = boot.len() - 1;
-    patch_rel8(&mut boot, first_wait_displacement, first_wait);
+    let first_ready_displacement = first_wait + 4;
+    patch_rel8(&mut boot, first_ready_displacement, boot.len());
+    let first_timeout_loop_displacement = first_wait + 6;
+    patch_rel8(&mut boot, first_timeout_loop_displacement, first_wait);
 
-    // Select primary master, LBA 1, one sector, READ SECTORS.
+    // LBA 1, one sector, READ SECTORS.
     boot.extend_from_slice(&[
-        0xBA, 0xF6, 0x01, 0xB0, 0xE0, 0xEE, // drive/head = E0h
-        0xBA, 0xF6, 0x03, 0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
         0xBA, 0xF2, 0x01, 0xB0, 0x01, 0xEE, // sector count = 1
         0xBA, 0xF3, 0x01, 0xB0, 0x01, 0xEE, // LBA low = 1
         0xBA, 0xF4, 0x01, 0x30, 0xC0, 0xEE, // LBA mid = 0
         0xBA, 0xF5, 0x01, 0x30, 0xC0, 0xEE, // LBA high = 0
         0xBA, 0xF7, 0x01, 0xB0, 0x20, 0xEE, // command = READ SECTORS
+        0xB9, 0x00, 0x00,       // MOV CX, 0 (bounded DRQ wait)
     ]);
 
-    // Wait for DRQ; stop on ERR/DF instead of executing an invalid stage two.
+    // Poll status until !BSY && DRQ, and stop on ERR/DF or timeout.
     let data_wait = boot.len();
     boot.extend_from_slice(&[
         0xBA, 0xF7, 0x01,       // MOV DX, 1F7h
         0xEC,                   // IN AL, DX
         0xA8, 0x80,             // TEST AL, BSY
-        0x75, 0x00,             // JNZ data_wait
-    ]);
-    let data_wait_busy_displacement = boot.len() - 1;
-    patch_rel8(&mut boot, data_wait_busy_displacement, data_wait);
-    // A local failure trampoline keeps the conditional branch within rel8 range.
-    boot.extend_from_slice(&[
+        0x75, 0x00,             // JNZ retry_status
         0xA8, 0x21,             // TEST AL, ERR | DF
-        0x74, 0x04,             // JZ continue_when_healthy
-        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ (device error)
-    ]);
-    boot.extend_from_slice(&[
+        0x75, 0x00,             // JNZ device_error
         0xA8, 0x08,             // TEST AL, DRQ
-        0x74, 0x00,             // JZ data_wait
+        0x75, 0x00,             // JNZ data_ready
+        0xE2, 0x00,             // LOOP data_wait
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout/error
     ]);
-    let data_wait_drq_displacement = boot.len() - 1;
-    patch_rel8(&mut boot, data_wait_drq_displacement, data_wait);
+    let retry_status_displacement = data_wait + 7;
+    let device_error_displacement = data_wait + 11;
+    let data_ready_displacement = data_wait + 15;
+    let data_wait_loop_displacement = data_wait + 17;
+    let retry_status = data_wait + 18;
+    let device_error = data_wait + 20;
+    let data_ready = data_wait + 24;
+    patch_rel8(&mut boot, retry_status_displacement, retry_status);
+    patch_rel8(&mut boot, device_error_displacement, device_error);
+    patch_rel8(&mut boot, data_ready_displacement, data_ready);
+    patch_rel8(&mut boot, data_wait_loop_displacement, data_wait);
     boot.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
         0xBF, 0x00, 0x80,       // MOV DI, 8000h
@@ -335,7 +416,8 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
         0xE4, 0x92,             // IN AL, 92h
         0x24, 0xFE,             // AND AL, FEh
         0x0C, 0x02,             // OR AL, 02h
-        0xE6, 0x92,             // OUT 92h, AL
+        0xE6, 0x92,             // OUT 92h, AL (enable A20)
+        0xE4, 0x80, 0xE4, 0x80, // I/O wait after changing the A20 gate
         0xFA,                   // CLI
         0x0F, 0x01, 0x16, 0, 0, // LGDT [gdtr] (patched)
     ]);
@@ -409,19 +491,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     code[17..21].copy_from_slice(&sectors.to_le_bytes());
 
     let sector_loop = code.len();
-    code.extend_from_slice(&[
-        0xBA, 0xF7, 0x01,       // MOV DX, 1F7h
-    ]);
-    let busy_wait = code.len();
-    code.extend_from_slice(&[
-        0xEC,                   // IN AL, DX
-        0xA8, 0x80,             // TEST AL, BSY
-        0x75, 0x00,             // JNZ busy_wait
-    ]);
-    let busy_wait_displacement = code.len() - 1;
-    patch_rel8(&mut code, busy_wait_displacement, busy_wait);
 
-    // Select LBA28 from the current ESI address.
+    // Select LBA28 from the current ESI address before polling this device.
     code.extend_from_slice(&[
         0x89, 0xF0,             // MOV EAX, ESI
         0xC1, 0xE8, 0x18,       // SHR EAX, 24
@@ -431,6 +502,21 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xEE,                   // OUT DX, AL
         0xBA, 0xF6, 0x03,       // MOV DX, alternate status/control (3F6h)
         0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
+        0xB9, 0x00, 0x00, 0x00, 0x00, // MOV ECX, 0 (bounded !BSY wait)
+    ]);
+    let busy_wait = code.len();
+    code.extend_from_slice(&[
+        0xBA, 0xF7, 0x01,       // MOV DX, 1F7h
+        0xEC,                   // IN AL, DX
+        0xA8, 0x80,             // TEST AL, BSY
+        0x74, 0x00,             // JZ device_ready
+        0xE2, 0x00,             // LOOP busy_wait
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout
+    ]);
+    patch_rel8(&mut code, busy_wait + 7, code.len());
+    patch_rel8(&mut code, busy_wait + 9, busy_wait);
+
+    code.extend_from_slice(&[
         0xBA, 0xF2, 0x01,       // MOV DX, 1F2h
         0xB0, 0x01,             // MOV AL, 1 sector
         0xEE,
@@ -445,25 +531,28 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xB0, 0x20, 0xEE,       // READ SECTORS
     ]);
 
+    code.extend_from_slice(&[
+        0xB9, 0x00, 0x00, 0x00, 0x00, // MOV ECX, 0 (bounded DRQ wait)
+    ]);
     let drq_wait = code.len();
     code.extend_from_slice(&[
-        0xEC,                   // IN AL, DX
-        0xA8, 0x80,             // TEST BSY
-        0x75, 0x00,             // JNZ drq_wait
+        0xEC,                   // IN AL, DX (DX remains 1F7h after READ command)
+        0xA8, 0x80,             // TEST AL, BSY
+        0x75, 0x00,             // JNZ retry_status
+        0xA8, 0x21,             // TEST AL, ERR | DF
+        0x75, 0x00,             // JNZ device_error
+        0xA8, 0x08,             // TEST AL, DRQ
+        0x75, 0x00,             // JNZ data_ready
+        0xE2, 0x00,             // LOOP drq_wait
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout/error
     ]);
-    let drq_wait_busy_displacement = code.len() - 1;
-    patch_rel8(&mut code, drq_wait_busy_displacement, drq_wait);
-    code.extend_from_slice(&[
-        0xA8, 0x21,             // TEST ERR | DF before waiting for DRQ
-        0x75, 0x00,             // JNZ disk_error
-    ]);
-    let error_branch = code.len() - 1;
-    code.extend_from_slice(&[
-        0xA8, 0x08,             // TEST DRQ
-        0x74, 0x00,             // JZ drq_wait
-    ]);
-    let drq_wait_drq_displacement = code.len() - 1;
-    patch_rel8(&mut code, drq_wait_drq_displacement, drq_wait);
+    let retry_status = drq_wait + 13;
+    let device_error = drq_wait + 15;
+    let data_ready = drq_wait + 19;
+    patch_rel8(&mut code, drq_wait + 4, retry_status);
+    patch_rel8(&mut code, drq_wait + 8, device_error);
+    patch_rel8(&mut code, drq_wait + 12, data_ready);
+    patch_rel8(&mut code, drq_wait + 14, drq_wait);
 
     code.extend_from_slice(&[
         0xBA, 0xF0, 0x01,       // MOV DX, 1F0h
@@ -483,12 +572,6 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 00100000h
         0xFF, 0xE0,                   // JMP EAX
     ]);
-    let error_label = code.len();
-    code.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]);
-    let rel = i8::try_from(error_label as isize - (error_branch + 1) as isize)
-        .expect("second-stage disk error branch fits rel8");
-    code[error_branch] = rel as u8;
-
     assert!(code.len() <= STAGE2_BYTES, "ATA second stage exceeds one sector");
     code.resize(STAGE2_BYTES, 0);
     code
@@ -559,6 +642,7 @@ fn patch_rel8(code: &mut [u8], displacement_index: usize, target_offset: usize) 
 mod tests {
     use super::{
         build_boot_sector, build_bootable_image, build_second_stage_loader,
+        build_vga_smoke_test_boot_sector, build_vga_smoke_test_image,
         ATA_DATA_PORT, ATA_ERROR_FEATURES_PORT, ATA_DRIVE_HEAD_PORT, ATA_LBA_HIGH_PORT, ATA_LBA_LOW_PORT,
         ATA_LBA_MID_PORT, ATA_SECTOR_COUNT_PORT, ATA_STATUS_COMMAND_PORT,
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS,
@@ -614,8 +698,59 @@ mod tests {
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF0, 0x01]));
         assert!(stage2.windows(3).any(|w| w == [0xBA, 0xF7, 0x01]));
         assert!(stage2.windows(3).any(|w| w == [0x66, 0xF3, 0x6D]));
+        let select = stage2.windows(3).position(|w| w == [0xBA, 0xF6, 0x01]).unwrap();
+        let status = stage2.windows(3).position(|w| w == [0xBA, 0xF7, 0x01]).unwrap();
+        assert!(select < status, "Stage 2 must select the disk before polling its status");
+        assert!(stage2.windows(2).any(|w| w == [0xA8, 0x80]));
+        assert!(stage2.windows(2).any(|w| w == [0xA8, 0x21]));
+        assert!(stage2.windows(2).any(|w| w == [0xA8, 0x08]));
         assert!(stage2.windows(5).any(|w| w == [0xBF, 0x00, 0x00, 0x10, 0x00]));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x100000);
+    }
+
+    #[test]
+    fn stage_one_selects_the_ata_device_before_waiting_for_bsy_and_reloads_es_di() {
+        let boot = build_boot_sector();
+        let select = boot.windows(6)
+            .position(|bytes| bytes == [0xBA, 0xF6, 0x01, 0xB0, 0xE0, 0xEE])
+            .unwrap();
+        let status = boot.windows(3)
+            .position(|bytes| bytes == [0xBA, 0xF7, 0x01])
+            .unwrap();
+        assert!(select < status);
+        assert!(boot.windows(4).any(|bytes| bytes == [0x31, 0xC0, 0x8E, 0xC0]));
+        assert!(boot.windows(8).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0xBA, 0xF7, 0x01, 0xB9, 0x00]));
+    }
+
+    #[test]
+    fn stage_one_waits_for_drq_and_has_a_bounded_timeout() {
+        let boot = build_boot_sector();
+        assert!(boot.windows(2).any(|bytes| bytes == [0xA8, 0x80]));
+        assert!(boot.windows(2).any(|bytes| bytes == [0xA8, 0x21]));
+        assert!(boot.windows(2).any(|bytes| bytes == [0xA8, 0x08]));
+        assert!(boot.windows(2).any(|bytes| bytes == [0xE2, 0xEE]));
+    }
+
+    #[test]
+    fn a20_gate_has_io_delay_before_loading_the_gdt() {
+        let boot = build_boot_sector();
+        let enable = boot.windows(2).position(|bytes| bytes == [0xE6, 0x92]).unwrap();
+        assert_eq!(&boot[enable + 2..enable + 6], &[0xE4, 0x80, 0xE4, 0x80]);
+        assert!(boot[enable + 6..].windows(3).any(|bytes| bytes == [0x0F, 0x01, 0x16]));
+    }
+
+    #[test]
+    fn diagnostic_sector_draws_a_white_a_in_mode_13h_without_ata_or_protected_mode() {
+        let boot = build_vga_smoke_test_boot_sector();
+        let image = build_vga_smoke_test_image();
+        assert_eq!(boot.len(), SECTOR_SIZE);
+        assert_eq!(&boot[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
+        assert_eq!(&image[..SECTOR_SIZE], boot.as_slice());
+        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x13, 0x00, 0xCD, 0x10]));
+        assert!(boot.windows(5).any(|bytes| bytes == [0xB8, 0x00, 0xA0, 0x8E, 0xC0]));
+        assert_eq!(boot.windows(4).filter(|bytes| *bytes == [0x26, 0xC6, 0x05, 0x0F]).count(), 18);
+        assert!(image[SECTOR_SIZE..].iter().all(|byte| *byte == 0));
     }
 
     #[test]
