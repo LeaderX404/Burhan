@@ -34,7 +34,7 @@ fn main() {
         }
         Some("logic") => run_logic_engine(),
         Some("build") => {
-            // Parse build paths; the bootstrap target emits a fixed A-only kernel.
+            // Parse build paths; each requested .burhan file is compiled into its own kernel payload.
             if let Err(error) = build_source_file(&cli_args[1..]) {
                 eprintln!("{error}");
                 std::process::exit(2);
@@ -179,7 +179,7 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
     })
 }
 
-/// Build the fixed A-only BIOS bootstrap image for a source-build request.
+/// Build a BIOS image from the supplied Burhan source file.
 fn build_source_file(args: &[String]) -> Result<(), String> {
     let options = parse_build_options(args)?;
     let BuildOptions {
@@ -188,7 +188,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         used_default_input,
     } = options;
 
-    // Validate the requested source path exists; the bootstrap kernel is deliberately fixed.
+    // Read and compile the exact source path requested by the caller.
     let source = std::fs::read_to_string(&input_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
     println!("جاري بناء {}...", input_path.display());
@@ -237,7 +237,6 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Compile the source with the native Burhan backend and verify its boot image.
 /// Compile the actual UTF-8 Burhan source into a 32-bit payload and BIOS image.
 fn compile_source_file_image(
     source: &str,
@@ -388,8 +387,8 @@ mod tests {
 
     #[test]
     fn different_burhan_sources_produce_different_kernel_payloads() {
-        let first = compile_source_file_image("اطبع \\"أول\\"", Path::new("first.burhan")).unwrap();
-        let second = compile_source_file_image("اطبع \\"ثانٍ\\"", Path::new("second.burhan")).unwrap();
+        let first = compile_source_file_image(r#"اطبع "أول""#, Path::new("first.burhan")).unwrap();
+        let second = compile_source_file_image(r#"اطبع "ثانٍ""#, Path::new("second.burhan")).unwrap();
         assert_ne!(first, second);
     }
 
