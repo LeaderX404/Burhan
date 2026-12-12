@@ -321,6 +321,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     println!("الهدف: x86 32-bit Bare-Metal | VGA Mode 13h | framebuffer 0xA0000");
     println!("نوع الصورة: raw IDE disk | الحجم: {} بايت", image.len());
     println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
+    println!("رمز الإقلاع الافتراضي لصورة التطوير: {}", compiler::boot_sector::DEFAULT_BOOT_PIN);
     println!(
         "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\"" ,
         output_path.display()
