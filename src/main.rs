@@ -6,7 +6,8 @@ use compiler::athar::ProofStatus;
 use compiler::boot_sector::build_bootable_image;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
-use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
+use compiler::elf_builder::build_elf_with_bss;
+use compiler::mujammi::{compile_baremetal_program, compile_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
@@ -37,15 +38,23 @@ fn main() {
             run_direct_payload_emulator(&scan_codes);
         },
         Some("logic") => run_logic_engine(),
-        Some("build") | None => {
-            let supplied_code: Vec<String> = args.collect();
-            let source = if supplied_code.is_empty() {
-                BARE_METAL_PROGRAM.to_owned()
+        Some("build") => {
+            let build_args: Vec<String> = args.collect();
+            if build_args.iter().any(|arg| arg == "-f" || arg == "--file") {
+                if let Err(error) = build_source_file(&build_args) {
+                    eprintln!("{error}");
+                    std::process::exit(2);
+                }
             } else {
-                supplied_code.join(" ")
-            };
-            build_boot_image(&source);
+                let source = if build_args.is_empty() {
+                    BARE_METAL_PROGRAM.to_owned()
+                } else {
+                    build_args.join(" ")
+                };
+                build_boot_image(&source);
+            }
         }
+        None => build_boot_image(BARE_METAL_PROGRAM),
         Some(other) => {
             eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
             std::process::exit(2);
@@ -196,6 +205,78 @@ fn build_boot_image(source: &str) {
     println!("عنوان تحميل النواة: 0x00100000");
     println!("توقيع الإقلاع: 55 AA");
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
+}
+
+/// Compile a UTF-8 Burhan source file into a hosted Linux x86-64 ELF executable.
+fn build_source_file(args: &[String]) -> Result<(), String> {
+    let mut input_path: Option<std::path::PathBuf> = None;
+    let mut output_path: Option<std::path::PathBuf> = None;
+    let mut index = 0;
+
+    while index < args.len() {
+        match args[index].as_str() {
+            "-f" | "--file" => {
+                index += 1;
+                let value = args.get(index)
+                    .ok_or_else(|| "الخيار -f يحتاج إلى مسار ملف.".to_owned())?;
+                if input_path.replace(std::path::PathBuf::from(value)).is_some() {
+                    return Err("يمكن تحديد ملف مصدر واحد فقط.".to_owned());
+                }
+            }
+            "-o" | "--output" => {
+                index += 1;
+                let value = args.get(index)
+                    .ok_or_else(|| "الخيار -o يحتاج إلى مسار إخراج.".to_owned())?;
+                output_path = Some(std::path::PathBuf::from(value));
+            }
+            other => {
+                return Err(format!(
+                    "خيار بناء غير معروف «{other}». الاستخدام: cargo run -- build -f source.burhan [-o output.elf]"
+                ));
+            }
+        }
+        index += 1;
+    }
+
+    let input_path = input_path
+        .ok_or_else(|| "لم يُحدّد ملف مصدر؛ استخدم -f examples/hello.burhan.".to_owned())?;
+    let source = std::fs::read_to_string(&input_path)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
+
+    let output_path = output_path.unwrap_or_else(|| input_path.with_extension("elf"));
+    let compiled = compile_program(&source)
+        .map_err(|error| format!("فشل تحليل/ترجمة {}: {error}", input_path.display()))?;
+    let elf = build_elf_with_bss(compiled.code, compiled.data, compiled.bss_size);
+
+    if elf.get(0..4) != Some(b"\x7FELF") {
+        return Err("المترجم أنتج ملفاً لا يحمل ترويسة ELF صحيحة.".to_owned());
+    }
+
+    if let Some(parent) = output_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("تعذر إنشاء مجلد {}: {error}", parent.display()))?;
+        }
+    }
+    std::fs::write(&output_path, &elf)
+        .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
+
+    // Mark hosted ELF output executable on Unix-like systems.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(&output_path)
+            .map_err(|error| format!("تعذر فحص صلاحيات {}: {error}", output_path.display()))?
+            .permissions();
+        permissions.set_mode(0o755);
+        std::fs::set_permissions(&output_path, permissions)
+            .map_err(|error| format!("تعذر ضبط صلاحيات {}: {error}", output_path.display()))?;
+    }
+
+    println!("تم بناء {} من {}.", output_path.display(), input_path.display());
+    println!("الهدف: Linux x86-64 ELF | الحجم: {} بايت", elf.len());
+    println!("التشغيل: {}", output_path.display());
+    Ok(())
 }
 
 fn run_logic_engine() {
