@@ -4302,6 +4302,7 @@ mod abjad_kernel_page_table_tests {
         assert!(code.windows(5).any(|window| window == [0x25, 0xFF, 0xFF, 0xFF, 0x7F])); // Clear PG
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xC0])); // Write CR0
         assert!(code.windows(5).any(|window| window == [0xBF, 0x00, 0x00, 0x07, 0x00])); // Page directory
+        assert!(code.windows(7).any(|window| window == [0x31, 0xC0, 0xB9, 0x00, 0x18, 0x00, 0x00])); // Six paging structures
         assert!(code.windows(3).any(|window| window == [0xFC, 0xF3, 0xAB])); // Bounded scrub
         assert!(code.windows(2).any(|window| window == [0x81, 0x25])); // Read-only identity alias
         assert!(code.windows(5).any(|window| window == [0x0D, 0x00, 0x00, 0x01, 0x00])); // CR0.WP
