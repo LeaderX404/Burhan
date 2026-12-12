@@ -26,8 +26,8 @@ if command -v cargo >/dev/null 2>&1; then
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo test --all-targets --features unit-tests
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run --quiet -- build
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust test --all-targets --features unit-tests
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
     echo "Install Rust, then run: sh run_tests.sh" >&2
