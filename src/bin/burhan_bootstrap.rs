@@ -34,7 +34,7 @@ fn compile_source_to_image(source_path: &Path, output_path: &Path) -> Result<usi
     // build_bootable_image panics for payloads outside the nine-sector BIOS window.
     if payload.len() > MAX_BOOT_PAYLOAD_SIZE {
         return Err(format!(
-            "الحمولة {} بايت تتجاوز نافذة محمّل BIOS الحالية ({} بايت / {} قطاعات).              لن تُقتطع الحمولة؛ يلزم توسيع مسار التحميل قبل إنشاء صورة قابلة للإقلاع.",
+            "الحمولة {} بايت تتجاوز نافذة محمّل BIOS الحالية ({} بايت / {} قطاعات). لن تُقتطع الحمولة؛ يلزم توسيع مسار التحميل قبل إنشاء صورة قابلة للإقلاع.",
             payload.len(),
             MAX_BOOT_PAYLOAD_SIZE,
             MAX_BOOT_PAYLOAD_SIZE / SECTOR_SIZE,
