@@ -106,7 +106,7 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     let mut image = vec![0u8; DISK_IMAGE_SIZE];
     image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
 
-    let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
+    let payload_offset = BOOT_BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
     image[payload_offset..payload_offset + code_bytes.len()].copy_from_slice(&code_bytes);
     image
 }
@@ -157,7 +157,7 @@ mod tests {
     fn image_places_kernel_in_the_bios_loaded_sector_window() {
         let kernel = build_hello_world_kernel();
         let image = build_bootable_image(kernel.clone());
-        let payload_offset = PAYLOAD_LBA as usize * SECTOR_SIZE;
+        let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
 
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
