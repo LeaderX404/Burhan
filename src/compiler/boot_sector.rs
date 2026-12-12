@@ -106,7 +106,7 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     let mut image = vec![0u8; DISK_IMAGE_SIZE];
     image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
 
-    let payload_offset = PAYLOAD_LBA as usize * SECTOR_SIZE;
+    let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
     image[payload_offset..payload_offset + code_bytes.len()].copy_from_slice(&code_bytes);
     image
 }
@@ -116,7 +116,7 @@ mod tests {
     use super::{
         build_boot_sector, build_bootable_image, build_hello_world_kernel,
         BIOS_TOTAL_BOOT_SECTORS, BOOT_SIGNATURE, DISK_IMAGE_SIZE, DISK_LOAD_SECTOR_COUNT,
-        MAX_BOOT_PAYLOAD_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE,
+        BOOT_PAYLOAD_LBA, MAX_BOOT_PAYLOAD_SIZE, SECTOR_SIZE,
         STAGE2_LOAD_ADDRESS,
     };
 
@@ -169,7 +169,7 @@ mod tests {
         assert!(image[payload_offset + kernel.len()..BIOS_TOTAL_BOOT_SECTORS * SECTOR_SIZE]
             .iter()
             .all(|byte| *byte == 0));
-        assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x7E00);
+        assert_eq!(BOOT_PAYLOAD_LBA, 1);
         assert_eq!(MAX_BOOT_PAYLOAD_SIZE, 9 * SECTOR_SIZE);
     }
 
