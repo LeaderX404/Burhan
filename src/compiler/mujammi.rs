@@ -4790,6 +4790,7 @@ mod bootstrap_frontend_tests {
         assert!(contains(&[0x09, 0xC8])); // OR EAX, ECX
         assert!(contains(&[0x89, 0x07])); // MOV [EDI], EAX
         assert!(contains(&[0x89, 0x1F])); // MOV [EDI], EBX
+        assert!(contains(&[0x81, 0xF8, 0x22, 0x00, 0x00, 0x00])); // CMP EAX, quote
         assert!(contains(&[0xB8, 0xF4, 0x00, 0x00, 0x00])); // MOV EAX, HLT
         assert!(contains(&[0x43])); // INC EBX (next VGA pixel)
         assert!(contains(&[0x46])); // INC ESI (next source byte)
