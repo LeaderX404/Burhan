@@ -5,7 +5,14 @@ edition = "2021"
 
 [dependencies]
 
-# Unit-test modules are opt-in with: cargo test --features unit-tests
+[lib]
+name = "burhan_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+
 [[bin]]
 name = "burhan_logic_engine"
 path = "src/main.rs"

@@ -1,6 +1,6 @@
 //! نقطة تشغيل صدفة برهان وبناء صورة قرص IDE قابلة للإقلاع عبر ATA PIO.
 
-mod compiler;
+use burhan_web::compiler;
 
 use compiler::athar::ProofStatus;
 use compiler::boot_sector::build_bootable_image;

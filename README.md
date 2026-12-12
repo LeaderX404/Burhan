@@ -106,3 +106,34 @@ cargo test --all-targets --features unit-tests
 cargo run -- build
 qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c
 ```
+
+
+## تطبيق الويب (WebAssembly)
+
+يمكن تشغيل مترجم برهان والمحاكي داخل المتصفح دون تثبيت برنامج على جهاز المستخدم. يعتمد تطبيق الويب على مكتبة Rust المسماة `burhan_web`، ويصدّر واجهتين إلى JavaScript عبر `wasm-bindgen`:
+
+- `compile_arabic(source)`: تجميع البرنامج العربي وإرجاع تقرير التجميع وAssembly.
+- `run_emulator(source, typed_input)`: تشغيل الحمولة في محاكي x86-32 وإرجاع مخزن VGA ‏320×200 ومعاينة النص وعدد الخطوات وسبب التوقف.
+
+### الإعداد الأول مرة واحدة
+
+يتطلب جهاز التطوير Rust stable، وهدف WebAssembly، وأداة Trunk:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install trunk --locked
+```
+
+### التشغيل
+
+من جذر المستودع:
+
+```sh
+trunk serve
+```
+
+ثم افتح العنوان المحلي الذي يطبعه Trunk. يتولى Trunk بناء WebAssembly وربط واجهة JavaScript وتقديم `index.html` وإعادة البناء عند تغيير الملفات.
+
+### حدود نسخة المتصفح
+
+المتصفح يشغّل مترجم برهان والمحاكي الافتراضي؛ ولا يحاول تنفيذ تعليمات منافذ ATA أو الوصول إلى BIOS/VGA حقيقيين من JavaScript. شاشة Canvas تعرض مخزن الإطار الافتراضي الناتج عن محاكاة Mode 13h. مدخلات لوحة المفاتيح المحاكية محدودة بخريطة Arabic Set-1 الموجودة في المشروع.

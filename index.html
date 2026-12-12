@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="برهان — مترجم عربي ومحاكي x86-32 يعملان داخل المتصفح باستخدام WebAssembly.">
+  <title>برهان | بيئة البرمجة العربية</title>
+  <link data-trunk rel="rust" href="Cargo.toml"
+        data-target-name="burhan_web"
+        data-wasm-import-name="burhan">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #0b1020;
+      color: #e7edf8;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background:
+      radial-gradient(ellipse at 85% 0%, #172747 0, transparent 42%),
+      #0b1020; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 48px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: .02em; }
+    .subtitle { margin: 8px 0 0; color: #9eabc2; }
+    .tag { border: 1px solid #29466f; color: #8fc6ff; border-radius: 999px; padding: 7px 12px; font-size: .82rem; white-space: nowrap; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); gap: 18px; align-items: start; }
+    .panel { background: rgba(16, 25, 44, .92); border: 1px solid #25334d; border-radius: 16px; padding: 18px; box-shadow: 0 16px 48px rgba(0,0,0,.18); }
+    .panel h2 { margin: 0 0 14px; font-size: 1.02rem; color: #dce8fb; }
+    label { display: block; margin: 14px 0 8px; color: #aebbd0; font-size: .9rem; }
+    textarea { width: 100%; border: 1px solid #344765; border-radius: 10px; background: #080e1b; color: #eaf2ff; padding: 14px; font: 15px/1.8 "Cascadia Code", Consolas, monospace; resize: vertical; outline: none; }
+    textarea:focus { border-color: #5c9ee9; box-shadow: 0 0 0 3px rgba(92,158,233,.13); }
+    #source { min-height: 230px; }
+    #typed-input { min-height: 82px; }
+    .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+    button { border: 0; border-radius: 10px; background: linear-gradient(135deg, #2376cf, #3c9be8); color: white; padding: 11px 23px; font-weight: 700; font-size: .95rem; cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .55; }
+    #status { color: #9eabc2; font-size: .88rem; }
+    .result { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 100px; max-height: 300px; overflow: auto; border: 1px solid #25334d; background: #080e1b; color: #c8d8ed; border-radius: 10px; padding: 13px; font: 13px/1.7 "Cascadia Code", Consolas, monospace; }
+    .screen-wrap { border: 1px solid #344765; border-radius: 12px; background: #03060c; padding: 10px; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; image-rendering: pixelated; background: #000; border-radius: 5px; }
+    .screen-meta { display: flex; justify-content: space-between; gap: 12px; color: #8fa1bb; font-size: .78rem; margin: 10px 2px 0; }
+    .notice { color: #8798b2; font-size: .82rem; line-height: 1.7; margin: 18px 2px 0; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>بُرهان</h1>
+        <p class="subtitle">مترجم عربي ومحاكي x86-32 داخل المتصفح</p>
+      </div>
+      <span class="tag">WebAssembly · بلا خادم خلفي</span>
+    </header>
+
+    <section class="layout">
+      <div class="panel">
+        <h2>محرر البرنامج العربي</h2>
+        <label for="source">الشيفرة المصدرية</label>
+        <textarea id="source" spellcheck="false" dir="auto">اطبع "برهان> "</textarea>
+
+        <label for="typed-input">مدخلات لوحة المفاتيح المحاكية — اختيارية</label>
+        <textarea id="typed-input" spellcheck="false" dir="auto" placeholder="مثال: اطبع مرحباً ثم Enter"></textarea>
+
+        <div class="actions">
+          <button id="run" type="button" disabled>تشغيل</button>
+          <span id="status" role="status">جارٍ تحميل WebAssembly…</span>
+        </div>
+        <p class="notice">يُنفّذ التجميع والمحاكاة محلياً داخل المتصفح. مدخلات لوحة المفاتيح تستخدم خريطة Arabic Set-1 المتاحة في برهان؛ وقد تُرفض المحارف التي لا تملك مفتاحاً مقابلاً.</p>
+      </div>
+
+      <div class="panel">
+        <h2>نتيجة التجميع</h2>
+        <pre id="compile-result" class="result">بانتظار التشغيل…</pre>
+
+        <h2 style="margin-top:22px">شاشة VGA Mode 13h</h2>
+        <div class="screen-wrap">
+          <canvas id="vga" width="320" height="200" aria-label="شاشة VGA افتراضية بدقة 320×200"></canvas>
+        </div>
+        <div class="screen-meta">
+          <span id="screen-text">معاينة النص ستظهر هنا</span>
+          <span id="emulator-meta">320×200</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const runButton = document.getElementById("run");
+      const sourceField = document.getElementById("source");
+      const inputField = document.getElementById("typed-input");
+      const status = document.getElementById("status");
+      const compileResult = document.getElementById("compile-result");
+      const screenText = document.getElementById("screen-text");
+      const emulatorMeta = document.getElementById("emulator-meta");
+      const canvas = document.getElementById("vga");
+      const context = canvas.getContext("2d", { alpha: false });
+
+      const vgaPalette = [
+        [0,0,0], [0,0,170], [0,170,0], [0,170,170],
+        [170,0,0], [170,0,170], [170,85,0], [170,170,170],
+        [85,85,85], [85,85,255], [85,255,85], [85,255,255],
+        [255,85,85], [255,85,255], [255,255,85], [255,255,255]
+      ];
+
+      function api() {
+        return window.burhan || window.wasmBindings || null;
+      }
+
+      function drawVga(snapshot) {
+        const indices = snapshot.screen;
+        if (!indices || indices.length !== canvas.width * canvas.height) {
+          throw new Error("حجم مخزن VGA غير متوقع.");
+        }
+
+        const image = context.createImageData(canvas.width, canvas.height);
+        const rgba = image.data;
+        for (let i = 0; i < indices.length; i++) {
+          const paletteIndex = indices[i];
+          const rgb = vgaPalette[paletteIndex] || [paletteIndex, paletteIndex, paletteIndex];
+          const offset = i * 4;
+          rgba[offset] = rgb[0];
+          rgba[offset + 1] = rgb[1];
+          rgba[offset + 2] = rgb[2];
+          rgba[offset + 3] = 255;
+        }
+        context.putImageData(image, 0, 0);
+      }
+
+      function markReady() {
+        const bindings = api();
+        if (!bindings || typeof bindings.compile_arabic !== "function" ||
+            typeof bindings.run_emulator !== "function") {
+          status.textContent = "تعذر العثور على واجهة Rust المصدّرة.";
+          return;
+        }
+        runButton.disabled = false;
+        status.textContent = "جاهز — يعمل المترجم والمحاكي داخل المتصفح.";
+      }
+
+      runButton.addEventListener("click", () => {
+        const bindings = api();
+        if (!bindings) {
+          status.textContent = "لم يكتمل تحميل WebAssembly.";
+          return;
+        }
+
+        runButton.disabled = true;
+        status.textContent = "جارٍ التجميع والمحاكاة…";
+        try {
+          const source = sourceField.value;
+          const compilation = bindings.compile_arabic(source);
+          const snapshot = bindings.run_emulator(source, inputField.value);
+
+          compileResult.textContent = compilation;
+          drawVga(snapshot);
+          screenText.textContent = snapshot.text_preview || "لا يوجد نص مستخرج.";
+          emulatorMeta.textContent = snapshot.screen_width + "×" +
+            snapshot.screen_height + " · " + snapshot.steps +
+            " خطوة · " + snapshot.stop_reason;
+          status.textContent = "اكتمل التشغيل.";
+        } catch (error) {
+          compileResult.textContent = String(error);
+          status.textContent = "تعذر إكمال التشغيل؛ راجع رسالة الخطأ.";
+        } finally {
+          runButton.disabled = false;
+        }
+      });
+
+      window.addEventListener("TrunkApplicationStarted", markReady);
+      if (api()) markReady();
+    })();
+  </script>
+</body>
+</html>
