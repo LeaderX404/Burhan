@@ -6,7 +6,6 @@ use compiler::athar::ProofStatus;
 use compiler::boot_sector::build_bootable_image;
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
-use compiler::elf_builder::build_elf_with_bss;
 use compiler::mujammi::{compile_baremetal_program, compile_program, translate_to_asm};
 use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
@@ -207,7 +206,7 @@ fn build_boot_image(source: &str) {
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
 
-/// Compile a UTF-8 Burhan source file into a hosted Linux x86-64 ELF executable.
+/// Compile a UTF-8 Burhan source file into a bootable bare-metal IDE image.
 fn build_source_file(args: &[String]) -> Result<(), String> {
     let mut input_path: Option<std::path::PathBuf> = None;
     let mut output_path: Option<std::path::PathBuf> = None;
@@ -229,11 +228,9 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
                     .ok_or_else(|| "الخيار -o يحتاج إلى مسار إخراج.".to_owned())?;
                 output_path = Some(std::path::PathBuf::from(value));
             }
-            other => {
-                return Err(format!(
-                    "خيار بناء غير معروف «{other}». الاستخدام: cargo run -- build -f source.burhan [-o output.elf]"
-                ));
-            }
+            other => return Err(format!(
+                "خيار بناء غير معروف «{other}». الاستخدام: cargo run -- build -f source.burhan [-o output.img]"
+            )),
         }
         index += 1;
     }
@@ -243,13 +240,15 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     let source = std::fs::read_to_string(&input_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
 
-    let output_path = output_path.unwrap_or_else(|| input_path.with_extension("elf"));
-    let compiled = compile_program(&source)
-        .map_err(|error| format!("فشل تحليل/ترجمة {}: {error}", input_path.display()))?;
-    let elf = build_elf_with_bss(compiled.code, compiled.data, compiled.bss_size);
+    let output_path = output_path.unwrap_or_else(|| input_path.with_extension("img"));
+    let code = compiler::mujammi::compile_bootstrap_baremetal(&source)
+        .map_err(|error| format!("فشل ترجمة {} إلى نواة bare-metal: {error}", input_path.display()))?;
+    let image = build_bootable_image(code);
 
-    if elf.get(0..4) != Some(b"\x7FELF") {
-        return Err("المترجم أنتج ملفاً لا يحمل ترويسة ELF صحيحة.".to_owned());
+    if image.len() != compiler::boot_sector::DISK_IMAGE_SIZE
+        || image.get(510..512) != Some(&compiler::boot_sector::BOOT_SIGNATURE[..])
+    {
+        return Err("صورة الإقلاع غير صالحة: الحجم أو توقيع 0xAA55 غير مطابق.".to_owned());
     }
 
     if let Some(parent) = output_path.parent() {
@@ -258,24 +257,13 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
                 .map_err(|error| format!("تعذر إنشاء مجلد {}: {error}", parent.display()))?;
         }
     }
-    std::fs::write(&output_path, &elf)
+    std::fs::write(&output_path, &image)
         .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
 
-    // Mark hosted ELF output executable on Unix-like systems.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut permissions = std::fs::metadata(&output_path)
-            .map_err(|error| format!("تعذر فحص صلاحيات {}: {error}", output_path.display()))?
-            .permissions();
-        permissions.set_mode(0o755);
-        std::fs::set_permissions(&output_path, permissions)
-            .map_err(|error| format!("تعذر ضبط صلاحيات {}: {error}", output_path.display()))?;
-    }
-
     println!("تم بناء {} من {}.", output_path.display(), input_path.display());
-    println!("الهدف: Linux x86-64 ELF | الحجم: {} بايت", elf.len());
-    println!("التشغيل: {}", output_path.display());
+    println!("الهدف: Bare-Metal x86-32 | صورة ATA IDE خام: {} bytes", image.len());
+    println!("توقيع الإقلاع عند 0x1FE: 0xAA55 | VGA Mode 13h framebuffer: 0xA0000");
+    println!("التشغيل على QEMU: qemu-system-i386 -drive format=raw,file={}", output_path.display());
     Ok(())
 }
 
