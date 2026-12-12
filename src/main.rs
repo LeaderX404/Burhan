@@ -48,7 +48,7 @@ fn main() {
         Some("boot-smoke-test") => build_vga_smoke_test_image(),
         None => build_boot_image(BARE_METAL_PROGRAM),
         Some(other) => {
-            eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
+            eprintln!("أمر غير معروف «{other}». استخدم build أو boot-smoke-test أو emulate أو asm أو logic.");
             std::process::exit(2);
         }
     }
@@ -212,6 +212,7 @@ fn build_boot_image(source: &str) {
     println!("واجهة القرص: ATA PIO primary master (LBA28)");
     println!("عنوان تحميل النواة: 0x00100000");
     println!("توقيع الإقلاع: 0xAA55 (البايتات على القرص: 55 AA)");
+    println!("رمز الإقلاع الافتراضي لصورة التطوير: {}", compiler::boot_sector::DEFAULT_BOOT_PIN);
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
 
