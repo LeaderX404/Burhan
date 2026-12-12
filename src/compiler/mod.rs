@@ -6,6 +6,8 @@ pub mod iraab;
 pub mod mantiq;
 pub mod mujammi;
 pub mod mmu;
+pub mod chemistry;
+pub mod fission;
 pub mod morphology;
 pub mod encoder;
 pub mod elf_builder;
