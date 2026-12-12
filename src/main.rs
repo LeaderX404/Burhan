@@ -201,6 +201,7 @@ fn build_boot_image(source: &str) {
 struct BuildOptions {
     input_path: std::path::PathBuf,
     output_path: Option<std::path::PathBuf>,
+    used_default_input: bool,
 }
 
 fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
@@ -240,12 +241,14 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
         index += 1;
     }
 
+    let used_default_input = input_path.is_none();
     Ok(BuildOptions {
         // The default source is the same program used in the documented quick-start command.
         input_path: input_path.unwrap_or_else(|| {
             std::path::PathBuf::from("examples/hello.burhan")
         }),
         output_path,
+        used_default_input,
     })
 }
 
@@ -264,7 +267,12 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         .and_then(|stem| stem.to_str())
         .unwrap_or("burhan");
     let output_path = options.output_path.unwrap_or_else(|| {
-        std::path::PathBuf::from(format!("{default_output_name}.img"))
+        if options.used_default_input {
+            // Preserve build_and_run.sh's existing default artifact contract.
+            std::path::PathBuf::from("burhan.img")
+        } else {
+            std::path::PathBuf::from(format!("{default_output_name}.img"))
+        }
     });
 
     if output_path.extension()
@@ -492,6 +500,7 @@ mod tests {
         let parsed = super::parse_build_options(&[]).unwrap();
         assert_eq!(parsed.input_path, Path::new("examples/hello.burhan"));
         assert!(parsed.output_path.is_none());
+        assert!(parsed.used_default_input);
     }
 
 }
