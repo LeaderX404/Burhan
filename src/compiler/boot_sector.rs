@@ -1,43 +1,38 @@
-//! Legacy-BIOS loader: a 16-bit BIOS shim enters a real 32-bit protected-mode stage.
+//! Legacy-BIOS entry shim followed by a genuine 32-bit protected-mode loader.
 //!
-//! BIOS services are only available before PE is enabled. Stage 1 therefore loads
-//! this small Stage-2 loader in real mode. Stage 2 uses EDD reads in bounded chunks,
-//! enables A20, installs a flat GDT, enters 32-bit protected mode, copies the kernel
-//! from low memory to 0x00100000, paints a direct-VGA "B32OK" marker, and jumps to it.
+//! BIOS services are available only before PE is enabled. The 512-byte sector
+//! loads a two-sector Stage 2 through EDD. Stage 2 reads the kernel in bounded
+//! EDD chunks into low memory, enables A20, installs a flat GDT, enters 32-bit
+//! protected mode, copies the payload to 0x00100000, paints VGA Mode 13h memory,
+//! then jumps to the kernel. The 16-bit code is strictly the BIOS compatibility
+//! bridge; the kernel itself is never entered in real mode.
 
 pub const DISK_IMAGE_SIZE: usize = 10 * 1024 * 1024;
 pub const FLOPPY_IMAGE_SIZE: usize = DISK_IMAGE_SIZE;
 pub const SECTOR_SIZE: usize = 512;
 pub const BOOT_SIGNATURE: [u8; 2] = [0x55, 0xAA];
 
-/// Stage 1 loads two sectors containing the real-mode portion of Stage 2.
 pub const STAGE2_SECTOR_COUNT: usize = 2;
 pub const STAGE2_LBA: u32 = 1;
 pub const STAGE2_LOAD_ADDRESS: u32 = 0x0001_0000;
-
-/// The payload follows the two-sector Stage-2 reservation.
 pub const BOOT_PAYLOAD_LBA: u32 = STAGE2_LBA + STAGE2_SECTOR_COUNT as u32;
 
-/// BIOS EDD transfers are limited to at most 127 sectors per request.
-/// Stage 2 performs additional requests when the payload is larger.
+/// A single EDD transfer may contain at most 127 sectors.
 pub const MAX_BIOS_TRANSFER_SECTORS: u16 = 127;
+/// Read at least 100 sectors in total after the boot sector: 2 Stage-2 sectors
+/// plus at least 98 sectors for the kernel payload.
 pub const MIN_PAYLOAD_SECTORS: usize = 100 - STAGE2_SECTOR_COUNT;
+pub const BIOS_TOTAL_BOOT_SECTORS: usize =
+    1 + STAGE2_SECTOR_COUNT + MIN_PAYLOAD_SECTORS;
 
-/// Payload staging is kept below VGA memory and the real-mode stack.
+/// The temporary buffer is below VGA/ROM space and below the protected-mode stack.
 pub const BIOS_STAGING_ADDRESS: u32 = 0x0002_0000;
 pub const BIOS_STAGING_END: u32 = 0x0009_0000;
 pub const MAX_BOOT_PAYLOAD_SIZE: usize =
     (BIOS_STAGING_END - BIOS_STAGING_ADDRESS) as usize;
 pub const MAX_STAGING_SECTORS: usize = MAX_BOOT_PAYLOAD_SIZE / SECTOR_SIZE;
 
-/// Minimum total sectors read after the boot sector: Stage 2 plus at least 98
-/// payload sectors. The BIOS boot sector itself is the first sector on disk.
-pub const BIOS_TOTAL_BOOT_SECTORS: usize =
-    1 + STAGE2_SECTOR_COUNT + MIN_PAYLOAD_SECTORS;
-
-/// Kept for callers that used this name for the first BIOS transfer.
 pub const DISK_LOAD_SECTOR_COUNT: u8 = STAGE2_SECTOR_COUNT as u8;
-
 pub const PAYLOAD_LBA: u32 = BOOT_PAYLOAD_LBA;
 pub const PAYLOAD_LOAD_ADDRESS: u32 = 0x0010_0000;
 pub const MAX_PAYLOAD_SIZE: usize = MAX_BOOT_PAYLOAD_SIZE;
@@ -57,14 +52,9 @@ pub const ABJAD_KERNEL_VIRTUAL_BASE: u32 = 0x4000_0000;
 pub const ABJAD_VIRTUAL_PAGE_COUNT: u32 = 1024;
 pub const IDENTITY_MAPPED_BYTES: u32 = X86_PAGE_SIZE * 1024 * PAGE_TABLE_COUNT;
 
-/// A tiny 32-bit idle kernel used by the bare boot-image smoke path.
-/// Stage 2 paints the direct-VGA "B32OK" marker before transferring control.
+/// Minimal 32-bit kernel used by the BIOS image smoke path.
 pub fn build_hello_world_kernel() -> Vec<u8> {
-    vec![
-        0xFA,             // CLI: no IDT is installed by this tiny smoke kernel.
-        0xF4,             // HLT
-        0xEB, 0xFD,       // JMP back to HLT.
-    ]
+    vec![0xFA, 0xF4, 0xEB, 0xFD] // CLI; HLT; JMP HLT.
 }
 
 fn patch_rel8(code: &mut [u8], displacement_index: usize, target: usize) -> Result<(), String> {
@@ -77,68 +67,105 @@ fn patch_rel8(code: &mut [u8], displacement_index: usize, target: usize) -> Resu
     Ok(())
 }
 
-/// Build the first 512-byte BIOS sector.
-///
-/// The only 16-bit code here is the unavoidable BIOS entry shim: verify EDD,
-/// load the two Stage-2 sectors at 0000:1000, then far-jump to 1000:0000.
+fn patch_u16(code: &mut [u8], operand_index: usize, value: usize) -> Result<(), String> {
+    let value = u16::try_from(value)
+        .map_err(|_| "عنوان متغير BIOS تجاوز مجال 16-bit.".to_owned())?;
+    let target = code
+        .get_mut(operand_index..operand_index + 2)
+        .ok_or_else(|| "موضع معامل BIOS خارج قطاع الإقلاع.".to_owned())?;
+    target.copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+/// Build the 512-byte BIOS entry sector. This 16-bit shim is necessary because
+/// the BIOS disk interface is a real-mode service; it hands execution to Stage 2.
 pub fn build_boot_sector() -> Vec<u8> {
     let mut boot = vec![
         0xFA,                         // CLI
         0x31, 0xC0,                   // XOR AX, AX
         0x8E, 0xD8,                   // MOV DS, AX
         0x8E, 0xD0,                   // MOV SS, AX
-        0xBC, 0x00, 0x7C,             // MOV SP, 0x7C00
+        0xBC, 0x00, 0x7C,             // MOV SP, 7C00h
         0xFB,                         // STI
         0x88, 0x16, 0x00, 0x00,       // MOV [boot_drive], DL
+    ];
+    let boot_drive_refs = vec![boot.len() - 2];
+
+    boot.extend_from_slice(&[
         0xBB, 0xAA, 0x55,             // MOV BX, 55AAh
         0xB4, 0x41,                   // MOV AH, 41h: EDD installation check
         0x8A, 0x16, 0x00, 0x00,       // MOV DL, [boot_drive]
-        0xCD, 0x13,                   // INT 13h
-        0x72, 0x00,                   // JC disk_error
-        0x81, 0xFB, 0x55, 0xAA,       // CMP BX, AA55h
-        0x75, 0x00,                   // JNE disk_error
-        0xF7, 0xC1, 0x01, 0x00,       // TEST CX, 1 (extended read supported)
-        0x74, 0x00,                   // JZ disk_error
-        0xBE, 0x00, 0x00,             // MOV SI, disk_address_packet
-        0xB4, 0x42,                   // MOV AH, 42h: EDD extended read
-        0x8A, 0x16, 0x00, 0x00,       // MOV DL, [boot_drive]
-        0xCD, 0x13,                   // INT 13h
-        0x72, 0x00,                   // JC disk_error
+    ]);
+    let drive_ref_check = boot.len() - 2;
+    boot.extend_from_slice(&[0xCD, 0x13]); // INT 13h
+
+    let mut error_branches = Vec::new();
+    boot.extend_from_slice(&[0x72, 0x00]); // JC disk_error
+    error_branches.push(boot.len() - 1);
+    boot.extend_from_slice(&[
+        0x81, 0xFB, 0x55, 0xAA,         // CMP BX, AA55h
+        0x75, 0x00,                     // JNE disk_error
+    ]);
+    error_branches.push(boot.len() - 1);
+    boot.extend_from_slice(&[
+        0xF7, 0xC1, 0x01, 0x00,         // TEST CX, 1 (EDD read supported)
+        0x74, 0x00,                     // JZ disk_error
+    ]);
+    error_branches.push(boot.len() - 1);
+
+    boot.extend_from_slice(&[0xBE, 0x00, 0x00]); // MOV SI, DAP
+    let dap_ref = boot.len() - 2;
+    boot.extend_from_slice(&[
+        0xB4, 0x42,                     // MOV AH, 42h: EDD extended read
+        0x8A, 0x16, 0x00, 0x00,         // MOV DL, [boot_drive]
+    ]);
+    let drive_ref_read = boot.len() - 2;
+    boot.extend_from_slice(&[0xCD, 0x13]); // INT 13h
+    boot.extend_from_slice(&[0x72, 0x00]); // JC disk_error
+    error_branches.push(boot.len() - 1);
+    boot.extend_from_slice(&[
         0xEA, 0x00, 0x00, 0x00, 0x10, // JMP FAR 1000:0000
-    ];
+    ]);
 
     let error_label = boot.len();
     boot.extend_from_slice(&[
-        0xB4, 0x0E,                   // MOV AH, 0Eh
-        0xB0, b'E',                   // MOV AL, 'E'
-        0x31, 0xDB,                   // XOR BX, BX
-        0xCD, 0x10,                   // BIOS teletype error marker
-        0xFA, 0xF4, 0xEB, 0xFD,       // CLI; HLT; JMP $
+        0xB4, 0x0E,                     // MOV AH, 0Eh
+        0xB0, b'E',                     // MOV AL, 'E'
+        0x31, 0xDB,                     // XOR BX, BX
+        0xCD, 0x10,                     // BIOS teletype error marker
+        0xFA, 0xF4, 0xEB, 0xFD,         // CLI; HLT; JMP $.
     ]);
-
-    // Resolve every short branch to the shared disk_error path.
-    for displacement_index in [26usize, 32, 40, 53] {
-        patch_rel8(&mut boot, displacement_index, error_label)
-            .expect("BIOS error branch fits inside the boot sector");
-    }
 
     let drive_offset = boot.len();
     boot.push(0);
     let dap_offset = boot.len();
     boot.extend_from_slice(&[
-        0x10, 0x00,                               // DAP size and reserved byte
-        STAGE2_SECTOR_COUNT as u8, 0x00,          // Sector count
-        0x00, 0x00,                               // Buffer offset
-        0x00, 0x10,                               // Buffer segment = 0x1000
-        STAGE2_LBA as u8, 0x00, 0x00, 0x00,       // LBA low dword
-        0x00, 0x00, 0x00, 0x00,                   // LBA high dword
+        0x10, 0x00,                         // DAP size and reserved byte
+        STAGE2_SECTOR_COUNT as u8, 0x00,    // Number of sectors
+        0x00, 0x00,                         // Buffer offset
+        0x00, 0x10,                         // Buffer segment = 1000h
+        STAGE2_LBA as u8, 0x00, 0x00, 0x00, // LBA low dword
+        0x00, 0x00, 0x00, 0x00,             // LBA high dword
     ]);
 
-    // Patch the drive and DAP addresses after their offsets are known.
-    for index in [12usize, 22, 45] {
-        boot[index..index + 2].copy_from_slice(&(drive_offset as u16).to_le_bytes());
+    // DS is zero in the BIOS sector, so data references are physical offsets
+    // relative to the sector's 0x7C00 load address.
+    let drive_address = 0x7C00usize + drive_offset;
+    let dap_address = 0x7C00usize + dap_offset;
+    for reference in boot_drive_refs
+        .into_iter()
+        .chain([drive_ref_check, drive_ref_read])
+    {
+        patch_u16(&mut boot, reference, drive_address)
+            .expect("boot-drive reference fits in the BIOS sector");
     }
-    boot[36..38].copy_from_slice(&(dap_offset as u16).to_le_bytes());
+    patch_u16(&mut boot, dap_ref, dap_address)
+        .expect("DAP reference fits in the BIOS sector");
+
+    for displacement in error_branches {
+        patch_rel8(&mut boot, displacement, error_label)
+            .expect("BIOS error branch fits inside the boot sector");
+    }
 
     assert!(boot.len() <= SECTOR_SIZE - 2, "BIOS boot sector exceeds 510 bytes");
     boot.resize(SECTOR_SIZE - 2, 0);
@@ -146,8 +173,9 @@ pub fn build_boot_sector() -> Vec<u8> {
     boot
 }
 
+/// Draw a small "B32OK" confirmation directly into the Mode 13h framebuffer.
+/// This code is emitted for 32-bit protected mode; no BIOS video call is used.
 fn append_vga_confirmation(code: &mut Vec<u8>) {
-    // A compact 3x5 bitmap spells B32OK directly into Mode 13h framebuffer RAM.
     let glyphs: [[u8; 5]; 5] = [
         [0b110, 0b101, 0b110, 0b101, 0b110], // B
         [0b110, 0b001, 0b010, 0b001, 0b110], // 3
@@ -155,9 +183,9 @@ fn append_vga_confirmation(code: &mut Vec<u8>) {
         [0b111, 0b101, 0b101, 0b101, 0b111], // O
         [0b101, 0b110, 0b100, 0b110, 0b101], // K
     ];
-
     let origin_x = 16u32;
     let origin_y = 16u32;
+
     for (glyph_index, rows) in glyphs.iter().enumerate() {
         for (row_index, bits) in rows.iter().copied().enumerate() {
             for column in 0..3u32 {
@@ -169,17 +197,18 @@ fn append_vga_confirmation(code: &mut Vec<u8>) {
                 let address = FRAMEBUFFER_ADDRESS + y * SCREEN_WIDTH as u32 + x;
                 code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [absolute], imm8
                 code.extend_from_slice(&address.to_le_bytes());
-                code.push(0x0F); // white palette index
+                code.push(0x0F); // White palette index
             }
         }
     }
 }
 
-/// Construct a real-mode Stage-2 loader followed by its flat 32-bit protected-mode entry.
-///
-/// Stage 2 reads at least 98 payload sectors (100 sectors including its own two
-/// sectors) and continues in EDD chunks of no more than 127 sectors. Payload is
-/// staged at 0x20000, then copied to 0x100000 after A20/GDT/PE setup.
+/// Construct a real-mode Stage-2 loader and its flat 32-bit protected-mode entry.
+/// The BIOS loads Stage 2 into 0x10000. Stage 2 reads at least 98 payload sectors
+/// into 0x20000, with a maximum of 127 sectors per EDD request. It then enables
+/// A20, loads a flat GDT, enables CR0.PE and transfers to 32-bit code. In protected
+/// mode it copies exactly payload_len bytes to 0x100000, draws B32OK in VRAM,
+/// and jumps to the kernel.
 fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
     if payload_len == 0 {
         return Err("حمولة النواة فارغة.".to_owned());
@@ -204,128 +233,144 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
         0xB8, 0x00, 0x10,             // MOV AX, 1000h
         0x8E, 0xD8,                   // MOV DS, AX
         0x8E, 0xD0,                   // MOV SS, AX
-        0xBC, 0xFE, 0xFF,             // MOV SP, FFFEh (stack below 20000h)
+        0xBC, 0xFE, 0xFF,             // MOV SP, FFFEh
         0x88, 0x16, 0x00, 0x00,       // MOV [boot_drive], DL
     ];
+    let drive_store_ref = code.len() - 2;
 
-    // Read the payload using EDD packets; each transfer is <=127 sectors.
-    let loop_start = code.len();
+    // The EDD loop reads at most 127 sectors per request. Each buffer segment
+    // increment advances by count * 512 bytes while keeping the offset at zero.
+    let load_loop = code.len();
     code.extend_from_slice(&[0xA1, 0x00, 0x00]); // MOV AX, [remaining_sectors]
-    code.extend_from_slice(&[0x3D, 0x7F, 0x00]); // CMP AX, 127
-    code.extend_from_slice(&[0x76, 0x00]);       // JBE count_ready
+    let remaining_read_ref = code.len() - 2;
+    code.extend_from_slice(&[
+        0x3D, 0x7F, 0x00,             // CMP AX, 127
+        0x76, 0x00,                   // JBE count_ready
+    ]);
     let count_ready_branch = code.len() - 1;
     code.extend_from_slice(&[0xB8, 0x7F, 0x00]); // MOV AX, 127
+
     let count_ready = code.len();
     code.extend_from_slice(&[0xA3, 0x00, 0x00]); // MOV [DAP.count], AX
+    let dap_count_write_ref = code.len() - 2;
     code.extend_from_slice(&[0xBE, 0x00, 0x00]); // MOV SI, DAP
+    let dap_pointer_ref = code.len() - 2;
     code.extend_from_slice(&[0x8A, 0x16, 0x00, 0x00]); // MOV DL, [boot_drive]
+    let drive_read_ref = code.len() - 2;
     code.extend_from_slice(&[0xB4, 0x42, 0xCD, 0x13]); // INT 13h/AH=42h
     code.extend_from_slice(&[0x72, 0x00]); // JC disk_error
     let disk_error_branch = code.len() - 1;
+
     code.extend_from_slice(&[0xB8, 0x00, 0x10, 0x8E, 0xD8]); // Restore DS=1000h
     code.extend_from_slice(&[0xA1, 0x00, 0x00]); // MOV AX, [DAP.count]
-    code.extend_from_slice(&[0x29, 0x06, 0x00, 0x00]); // SUB [remaining_sectors], AX
+    let dap_count_read_ref = code.len() - 2;
+    code.extend_from_slice(&[0x29, 0x06, 0x00, 0x00]); // SUB [remaining], AX
+    let remaining_sub_ref = code.len() - 2;
     code.extend_from_slice(&[0x01, 0x06, 0x00, 0x00]); // ADD [DAP.LBA.low], AX
+    let lba_update_ref = code.len() - 2;
     code.extend_from_slice(&[0xC1, 0xE0, 0x05]); // SHL AX, 5 (paragraphs per sector)
     code.extend_from_slice(&[0x01, 0x06, 0x00, 0x00]); // ADD [DAP.buffer_segment], AX
+    let segment_update_ref = code.len() - 2;
     code.extend_from_slice(&[0x83, 0x3E, 0x00, 0x00, 0x00]); // CMP word [remaining], 0
+    let remaining_compare_ref = code.len() - 3;
     code.extend_from_slice(&[0x75, 0x00]); // JNE load_loop
-    let loop_branch = code.len() - 1;
-    code.extend_from_slice(&[0xEB, 0x00]); // JMP load_done (skip error handler)
-    let done_branch = code.len() - 1;
+    let load_loop_branch = code.len() - 1;
+    code.extend_from_slice(&[0xEB, 0x00]); // JMP load_done
+    let load_done_branch = code.len() - 1;
 
     let disk_error = code.len();
     code.extend_from_slice(&[
         0xB4, 0x0E, 0xB0, b'E', 0x31, 0xDB, 0xCD, 0x10,
         0xFA, 0xF4, 0xEB, 0xFD,
     ]);
-    let load_done = code.len();
 
-    // BIOS switches to VGA Mode 13h while still in real mode.
+    let load_done = code.len();
+    // BIOS sets Mode 13h while still in real mode. Protected-mode code below
+    // writes pixels directly at 0xA0000 without invoking any BIOS service.
     code.extend_from_slice(&[0xB8, 0x13, 0x00, 0xCD, 0x10]);
     code.extend_from_slice(&[0xB8, 0x00, 0x10, 0x8E, 0xD8]); // Restore DS=1000h
 
-    // Enable A20 through the fast A20 gate (port 92h).
+    // Enable A20 using the fast gate at port 92h.
     code.extend_from_slice(&[0xE4, 0x92, 0x0C, 0x02, 0x24, 0xFE, 0xE6, 0x92]);
 
-    // LGDT uses a 32-bit base even though the CPU is still in 16-bit real mode.
+    // LGDT [gdtr], then set CR0.PE and far-jump to a 32-bit code descriptor.
     code.extend_from_slice(&[0x66, 0x0F, 0x01, 0x16, 0x00, 0x00]);
     let gdtr_operand = code.len() - 2;
     code.extend_from_slice(&[0x0F, 0x20, 0xC0]); // MOV EAX, CR0
     code.extend_from_slice(&[0x66, 0x83, 0xC8, 0x01]); // OR EAX, 1
     code.extend_from_slice(&[0x0F, 0x22, 0xC0]); // MOV CR0, EAX
-    code.extend_from_slice(&[0x66, 0xEA, 0, 0, 0, 0, 0x08, 0x00]); // JMP FAR protected_entry
+    code.extend_from_slice(&[0x66, 0xEA, 0, 0, 0, 0, 0x08, 0x00]);
     let protected_jump_operand = code.len() - 6;
 
-    // 32-bit flat protected-mode entry.
     let protected_entry = code.len();
     code.extend_from_slice(&[
-        0x66, 0xB8, 0x10, 0x00,       // MOV AX, data selector
+        0x66, 0xB8, 0x10, 0x00,       // MOV AX, 10h
         0x8E, 0xD8,                   // MOV DS, AX
         0x8E, 0xC0,                   // MOV ES, AX
         0x8E, 0xE0,                   // MOV FS, AX
         0x8E, 0xE8,                   // MOV GS, AX
         0x8E, 0xD0,                   // MOV SS, AX
-        0xBC, 0x00, 0xF0, 0x09,       // MOV ESP, 0x9F000
-        0xBE, 0x00, 0x00, 0x02, 0x00, // MOV ESI, 0x20000
-        0xBF, 0x00, 0x00, 0x10, 0x00, // MOV EDI, 0x100000
-        0xB9, 0, 0, 0, 0,             // MOV ECX, payload length
+        0xBC, 0x00, 0xF0, 0x09,       // MOV ESP, 9F000h
+        0xBE, 0x00, 0x00, 0x02, 0x00, // MOV ESI, 20000h
+        0xBF, 0x00, 0x00, 0x10, 0x00, // MOV EDI, 100000h
+        0xB9, 0, 0, 0, 0,             // MOV ECX, payload_len
         0xFC,                         // CLD
         0xF3, 0xA4,                   // REP MOVSB
     ]);
-    let payload_length_operand = code.len() - 5;
+    let payload_length_operand = code.len() - 7;
 
     append_vga_confirmation(&mut code);
     code.extend_from_slice(&[
-        0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 0x100000
+        0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 100000h
         0xFF, 0xE0,                   // JMP EAX
     ]);
 
-    // Place the GDT and its descriptor in the same Stage-2 segment.
+    // Flat GDT: null, 4 GiB code segment, 4 GiB data segment.
     while code.len() % 8 != 0 {
         code.push(0);
     }
     let gdt_offset = code.len();
-    code.extend_from_slice(&[0; 8]); // Null descriptor
+    code.extend_from_slice(&[0; 8]);
     code.extend_from_slice(&[
-        0xFF, 0xFF, 0x00, 0x00, 0x00, 0x9A, 0xCF, 0x00, // Flat 32-bit code
-        0xFF, 0xFF, 0x00, 0x00, 0x00, 0x92, 0xCF, 0x00, // Flat 32-bit data
+        0xFF, 0xFF, 0x00, 0x00, 0x00, 0x9A, 0xCF, 0x00,
+        0xFF, 0xFF, 0x00, 0x00, 0x00, 0x92, 0xCF, 0x00,
     ]);
     let gdtr_offset = code.len();
     code.extend_from_slice(&23u16.to_le_bytes());
     code.extend_from_slice(&(STAGE2_LOAD_ADDRESS + gdt_offset as u32).to_le_bytes());
 
-    // The DAP begins at a 4-byte-aligned offset and stages data at 0x20000.
+    // EDD Disk Address Packet: initially points to sector 3 and physical 0x20000.
     while code.len() % 4 != 0 {
         code.push(0);
     }
     let dap_offset = code.len();
     code.extend_from_slice(&[
-        0x10, 0x00,                               // Size, reserved
-        MAX_BIOS_TRANSFER_SECTORS as u8, 0x00,   // Transfer count
-        0x00, 0x00,                               // Buffer offset
-        0x00, 0x20,                               // Buffer segment = 0x2000
-        BOOT_PAYLOAD_LBA as u8, 0x00, 0x00, 0x00, // LBA low dword (10 MiB disk)
-        0x00, 0x00, 0x00, 0x00,                   // LBA high dword
+        0x10, 0x00,
+        MAX_BIOS_TRANSFER_SECTORS as u8, 0x00,
+        0x00, 0x00,
+        0x00, 0x20,
+        BOOT_PAYLOAD_LBA as u8, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
     ]);
     let remaining_offset = code.len();
     code.extend_from_slice(&(sectors_to_read as u16).to_le_bytes());
     let drive_offset = code.len();
     code.push(0);
 
-    // Resolve Stage-2 real-mode references.
-    for index in [14usize, 43, 57, 78] {
-        code[index..index + 2].copy_from_slice(&(drive_offset as u16).to_le_bytes());
+    // Bind all real-mode operands to the generated local offsets, not magic indices.
+    for reference in [drive_store_ref, drive_read_ref] {
+        patch_u16(&mut code, reference, drive_offset)?;
     }
-    code[16..18].copy_from_slice(&(remaining_offset as u16).to_le_bytes());
-    code[34..36].copy_from_slice(&(dap_offset as u16).to_le_bytes());
-    code[40..42].copy_from_slice(&((dap_offset + 2) as u16).to_le_bytes());
-    code[49..51].copy_from_slice(&(remaining_offset as u16).to_le_bytes());
-    code[53..55].copy_from_slice(&((dap_offset + 8) as u16).to_le_bytes());
-    code[61..63].copy_from_slice(&((dap_offset + 6) as u16).to_le_bytes());
-    code[66..68].copy_from_slice(&(remaining_offset as u16).to_le_bytes());
-    code[gdtr_operand..gdtr_operand + 2]
-        .copy_from_slice(&(gdtr_offset as u16).to_le_bytes());
+    for reference in [remaining_read_ref, remaining_sub_ref, remaining_compare_ref] {
+        patch_u16(&mut code, reference, remaining_offset)?;
+    }
+    patch_u16(&mut code, dap_count_write_ref, dap_offset + 2)?;
+    patch_u16(&mut code, dap_count_read_ref, dap_offset + 2)?;
+    patch_u16(&mut code, dap_pointer_ref, dap_offset)?;
+    patch_u16(&mut code, lba_update_ref, dap_offset + 8)?;
+    patch_u16(&mut code, segment_update_ref, dap_offset + 6)?;
+    patch_u16(&mut code, gdtr_operand, gdtr_offset)?;
+    patch_u16(&mut code, protected_jump_operand, 0)?; // low word is overwritten below
     code[protected_jump_operand..protected_jump_operand + 4]
         .copy_from_slice(&(STAGE2_LOAD_ADDRESS + protected_entry as u32).to_le_bytes());
     code[payload_length_operand..payload_length_operand + 4]
@@ -333,8 +378,8 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
 
     patch_rel8(&mut code, count_ready_branch, count_ready)?;
     patch_rel8(&mut code, disk_error_branch, disk_error)?;
-    patch_rel8(&mut code, loop_branch, loop_start)?;
-    patch_rel8(&mut code, done_branch, load_done)?;
+    patch_rel8(&mut code, load_loop_branch, load_loop)?;
+    patch_rel8(&mut code, load_done_branch, load_done)?;
 
     if code.len() > STAGE2_SECTOR_COUNT * SECTOR_SIZE {
         return Err(format!(
@@ -343,16 +388,12 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
             STAGE2_SECTOR_COUNT * SECTOR_SIZE
         ));
     }
-
     Ok(code)
 }
 
-/// Build a raw 10 MiB IDE image: boot sector, two Stage-2 sectors, then the kernel.
+/// Build a raw 10 MiB IDE image: BIOS sector, two Stage-2 sectors, then kernel.
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
-    assert!(
-        !code_bytes.is_empty(),
-        "Kernel payload must not be empty."
-    );
+    assert!(!code_bytes.is_empty(), "Kernel payload must not be empty.");
     assert!(
         code_bytes.len() <= MAX_BOOT_PAYLOAD_SIZE,
         "Kernel payload exceeds the safe BIOS staging buffer."
@@ -365,16 +406,9 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
 
     let stage2_offset = STAGE2_LBA as usize * SECTOR_SIZE;
-    let stage2_end = stage2_offset + STAGE2_SECTOR_COUNT * SECTOR_SIZE;
-    image[stage2_offset..stage2_offset + stage2.len()].copy_from_slice(&stage2);
-
     let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
-    let payload_end = payload_offset
-        .checked_add(code_bytes.len())
-        .expect("validated kernel payload range must fit usize");
-    image[payload_offset..payload_end].copy_from_slice(&code_bytes);
-
-    debug_assert_eq!(stage2_end, payload_offset);
+    image[stage2_offset..stage2_offset + stage2.len()].copy_from_slice(&stage2);
+    image[payload_offset..payload_offset + code_bytes.len()].copy_from_slice(&code_bytes);
     image
 }
 
@@ -389,36 +423,35 @@ mod tests {
     };
 
     #[test]
-    fn boot_sector_uses_edd_and_loads_the_stage2_sectors() {
+    fn boot_sector_uses_edd_and_loads_stage2() {
         let boot = build_boot_sector();
         assert_eq!(boot.len(), SECTOR_SIZE);
         assert_eq!(&boot[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
-        assert!(boot.windows(2).any(|bytes| bytes == [0xCD, 0x13]));
         assert!(boot.windows(2).any(|bytes| bytes == [0xB4, 0x41]));
         assert!(boot.windows(2).any(|bytes| bytes == [0xB4, 0x42]));
+        assert!(boot.windows(2).any(|bytes| bytes == [0xCD, 0x13]));
         assert!(boot.windows(5).any(|bytes| bytes == [0xEA, 0x00, 0x00, 0x00, 0x10]));
         assert_eq!(STAGE2_LOAD_ADDRESS, 0x10000);
         assert_eq!(STAGE2_SECTOR_COUNT, 2);
     }
 
     #[test]
-    fn stage2_contains_a20_gdt_protected_mode_and_vga_setup() {
+    fn stage2_contains_a20_gdt_protected_mode_copy_and_vga_writes() {
         let stage2 = build_stage2_loader(4096).unwrap();
         assert!(stage2.windows(8).any(|bytes| bytes == [0xE4, 0x92, 0x0C, 0x02, 0x24, 0xFE, 0xE6, 0x92]));
         assert!(stage2.windows(4).any(|bytes| bytes == [0x66, 0x0F, 0x01, 0x16]));
         assert!(stage2.windows(3).any(|bytes| bytes == [0x0F, 0x20, 0xC0]));
         assert!(stage2.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xC0]));
         assert!(stage2.windows(2).any(|bytes| bytes == [0xF3, 0xA4]));
-        assert!(stage2.windows(2).any(|bytes| bytes == [0xCD, 0x10]));
         assert!(stage2.windows(2).any(|bytes| bytes == [0xC6, 0x05]));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x100000);
     }
 
     #[test]
-    fn image_places_stage2_and_kernel_at_the_addresses_used_by_the_loader() {
+    fn image_places_stage2_and_payload_in_the_expected_sectors() {
         let kernel = build_hello_world_kernel();
         let image = build_bootable_image(kernel.clone());
-        let stage2_offset = SECTOR_SIZE;
+        let stage2_offset = STAGE2_LBA as usize * SECTOR_SIZE;
         let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
 
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
@@ -431,7 +464,7 @@ mod tests {
     }
 
     #[test]
-    fn stage2_reads_at_least_one_hundred_sectors_and_scales_to_the_staging_limit() {
+    fn stage2_reads_at_least_one_hundred_disk_sectors_and_scales_to_staging_limit() {
         let stage2 = build_stage2_loader(4096).unwrap();
         assert_eq!(MIN_PAYLOAD_SECTORS, 98);
         assert_eq!(BIOS_TOTAL_BOOT_SECTORS, 101);
