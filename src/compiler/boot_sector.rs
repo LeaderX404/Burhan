@@ -98,7 +98,7 @@ pub fn build_boot_sector() -> Vec<u8> {
 /// loaded directly to 0000:7E00 by the first-stage BIOS read.
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     assert!(
-        code_bytes.len() <= MAX_PAYLOAD_SIZE,
+        code_bytes.len() <= MAX_BOOT_PAYLOAD_SIZE,
         "Kernel payload exceeds the nine sectors loaded by the BIOS boot stage."
     );
 
@@ -116,7 +116,7 @@ mod tests {
     use super::{
         build_boot_sector, build_bootable_image, build_hello_world_kernel,
         BIOS_TOTAL_BOOT_SECTORS, BOOT_SIGNATURE, DISK_IMAGE_SIZE, DISK_LOAD_SECTOR_COUNT,
-        MAX_PAYLOAD_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE,
+        MAX_BOOT_PAYLOAD_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE,
         STAGE2_LOAD_ADDRESS,
     };
 
@@ -170,12 +170,12 @@ mod tests {
             .iter()
             .all(|byte| *byte == 0));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x7E00);
-        assert_eq!(MAX_PAYLOAD_SIZE, 9 * SECTOR_SIZE);
+        assert_eq!(MAX_BOOT_PAYLOAD_SIZE, 9 * SECTOR_SIZE);
     }
 
     #[test]
     fn rejects_payloads_larger_than_the_nine_bios_read_sectors() {
-        let oversized = vec![0x90; MAX_PAYLOAD_SIZE + 1];
+        let oversized = vec![0x90; MAX_BOOT_PAYLOAD_SIZE + 1];
         assert!(std::panic::catch_unwind(|| build_bootable_image(oversized)).is_err());
     }
 }
