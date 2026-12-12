@@ -32,6 +32,20 @@ pub const BFS_RESERVED_BASE_LBA: usize = super::bfs::BFS_DATA_LBA_BASE as usize;
 pub const MAX_PAYLOAD_SIZE: usize = (BFS_RESERVED_BASE_LBA - PAYLOAD_LBA as usize) * SECTOR_SIZE;
 pub const MAX_LBA28_SECTORS: usize = 0x0FFF_FFFF;
 
+/// Bootstrap paging: 16 MiB identity-mapped with 4 KiB supervisor pages.
+pub const X86_PAGE_SIZE: u32 = 4096;
+pub const PAGE_DIRECTORY_PHYSICAL: u32 = 0x0007_0000;
+pub const PAGE_TABLES_PHYSICAL: u32 = 0x0007_1000;
+pub const PAGE_TABLE_COUNT: u32 = 4;
+/// One extra PTE page backs the dedicated 0x40000000 Abjad virtual window.
+pub const ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL: u32 = 0x0007_5000;
+pub const ABJAD_KERNEL_VIRTUAL_BASE: u32 = 0x4000_0000;
+pub const ABJAD_VIRTUAL_PAGE_COUNT: u32 = 1024;
+pub const IDENTITY_MAPPED_BYTES: u32 = X86_PAGE_SIZE * 1024 * PAGE_TABLE_COUNT;
+/// The initial demonstration PIN is intentionally configurable at image-build time.
+pub const DEFAULT_BOOT_PIN: &str = "2048";
+const BOOT_LOCK_MESSAGE: &[u8] = b"BURHAN PROTECTED\0";
+
 const STAGE2_BYTES: usize = 512;
 
 
@@ -93,8 +107,13 @@ impl BootAuthenticationGate {
     }
 }
 
-/// Build a 10 MiB raw IDE disk image: boot sector, ATA loader, then kernel.
+/// Build a 10 MiB raw IDE disk image with the development PIN.
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
+    build_bootable_image_with_pin(code_bytes, DEFAULT_BOOT_PIN)
+}
+
+/// Build a disk image with a caller-selected numeric boot PIN.
+pub fn build_bootable_image_with_pin(code_bytes: Vec<u8>, pin: &str) -> Vec<u8> {
     assert!(
         code_bytes.len() <= MAX_PAYLOAD_SIZE,
         "Kernel payload overlaps the reserved BFS data partition or exceeds the image capacity."
@@ -106,7 +125,7 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
         "Kernel payload exceeds the ATA LBA28 address range."
     );
 
-    let boot_sector = build_boot_sector();
+    let boot_sector = build_boot_sector_with_pin(pin);
     let stage2 = build_second_stage_loader(payload_sectors as u32);
     let mut image = vec![0u8; DISK_IMAGE_SIZE];
     image[..SECTOR_SIZE].copy_from_slice(&boot_sector);
@@ -116,9 +135,22 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     image
 }
 
-/// Build the real-mode first stage. It always addresses primary-master ATA.
+/// Build the real-mode first stage with the development PIN.
 pub fn build_boot_sector() -> Vec<u8> {
+    build_boot_sector_with_pin(DEFAULT_BOOT_PIN)
+}
+
+/// Build stage one with a non-destructive BIOS keyboard lock.
+/// The PIN is embedded in the image; this gate is a boot deterrent, not disk encryption.
+pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
+    assert!(
+        (4..=8).contains(&pin.len()) && pin.bytes().all(|byte| byte.is_ascii_digit()),
+        "Boot PIN must contain 4 to 8 ASCII digits."
+    );
     let mut boot = Vec::<u8>::with_capacity(SECTOR_SIZE);
+    let physical = |offset: usize| -> u16 {
+        u16::try_from(0x7C00usize + offset).expect("stage-one labels fit in real mode")
+    };
 
     // Real-mode entry and a known stack/segment layout.
     boot.extend_from_slice(&[
@@ -129,6 +161,111 @@ pub fn build_boot_sector() -> Vec<u8> {
         0x8E, 0xD0,             // MOV SS, AX
         0xBC, 0x00, 0x7C,       // MOV SP, 7C00h
     ]);
+
+    // BIOS text prompt (the early real-mode screen uses the firmware text font).
+    boot.extend_from_slice(&[
+        0xB4, 0x0E, 0xB0, b'P', 0xCD, 0x10,
+        0xB4, 0x0E, 0xB0, b'I', 0xCD, 0x10,
+        0xB4, 0x0E, 0xB0, b'N', 0xCD, 0x10,
+        0xB4, 0x0E, 0xB0, b':', 0xCD, 0x10,
+        0xB4, 0x0E, 0xB0, b' ', 0xCD, 0x10,
+    ]);
+
+    // Save the full BIOS tick count (CX:DX) at 0x500, handling midnight wrap.
+    boot.extend_from_slice(&[
+        0xB4, 0x00, 0xCD, 0x1A,
+        0x66, 0x0F, 0xB7, 0xC9, // MOVZX ECX, CX
+        0x66, 0xC1, 0xE1, 0x10, // SHL ECX, 16
+        0x66, 0x0F, 0xB7, 0xD2, // MOVZX EDX, DX
+        0x66, 0x09, 0xD1,       // OR ECX, EDX
+        0x66, 0x89, 0x0E, 0x00, 0x05, // MOV [0500h], ECX
+        0xBE, 0x00, 0x00,       // MOV SI, PIN_STRING (patched)
+    ]);
+    let pin_pointer_operand = boot.len() - 2;
+    boot.extend_from_slice(&[0xBF, pin.len() as u8, 0x00]); // MOV DI, PIN length
+    boot.push(0xFB); // STI: allow the BIOS IRQ1 handler to fill its keyboard buffer.
+    let auth_poll = boot.len();
+    boot.extend_from_slice(&[
+        0xB4, 0x00, 0xCD, 0x1A,
+        0x66, 0x0F, 0xB7, 0xC9,
+        0x66, 0xC1, 0xE1, 0x10,
+        0x66, 0x0F, 0xB7, 0xD2,
+        0x66, 0x09, 0xD1,
+        0x66, 0x8B, 0x16, 0x00, 0x05, // MOV EDX, [0500h] (start tick)
+        0x66, 0x39, 0xD1,             // CMP ECX, EDX
+        0x73, 0x07,                   // JAE elapsed_without_midnight_wrap
+        0x66, 0x81, 0xC1, 0xB0, 0x00, 0x18, 0x00, // ADD ECX, BIOS ticks/day
+        0x66, 0x29, 0xD1,             // SUB ECX, EDX
+        0x66, 0x83, 0xF9, BOOT_AUTH_TIMEOUT_TICKS as u8, // CMP elapsed, 91 ticks
+        0x73, 0x00,                   // JAE auth_failed
+    ]);
+    let auth_timeout_branch = boot.len() - 1;
+    boot.extend_from_slice(&[
+        0xB4, 0x01, 0xCD, 0x16, // BIOS key status
+        0x74, 0x00,             // JZ auth_poll (no key available)
+    ]);
+    let auth_poll_branch = boot.len() - 1;
+    let poll_rel = i8::try_from(auth_poll as isize - (auth_poll_branch + 1) as isize)
+        .expect("BIOS key polling branch fits rel8");
+    boot[auth_poll_branch] = poll_rel as u8;
+    boot.extend_from_slice(&[
+        0xB4, 0x00, 0xCD, 0x16, // Read key into AL
+        0x3A, 0x04,             // CMP AL, [SI]
+        0x75, 0x00,             // JNE auth_failed
+    ]);
+    let auth_mismatch_branch = boot.len() - 1;
+    boot.extend_from_slice(&[
+        0xB4, 0x0E, 0xB0, b'*', 0xCD, 0x10, // Masked key echo
+        0x46,                   // INC SI
+        0x4F,                   // DEC DI
+        0x75, 0x00,             // JNZ auth_poll
+    ]);
+    let auth_continue_branch = boot.len() - 1;
+    boot.push(0xEB);
+    boot.push(0x00); // On success, jump over the lock screen.
+    let auth_success_branch = boot.len() - 1;
+    let auth_failed = boot.len();
+    for branch in [auth_timeout_branch, auth_mismatch_branch] {
+        let rel = i8::try_from(auth_failed as isize - (branch + 1) as isize)
+            .expect("BIOS authentication failure branch fits rel8");
+        boot[branch] = rel as u8;
+    }
+    let continue_rel = i8::try_from(auth_poll as isize - (auth_continue_branch + 1) as isize)
+        .expect("BIOS authentication digit loop fits rel8");
+    boot[auth_continue_branch] = continue_rel as u8;
+
+    // Timeout or wrong PIN: red screen, non-destructive halt; no ATA write command is issued.
+    boot.extend_from_slice(&[
+        0xB8, 0x00, 0x06,       // MOV AX, 0600h (scroll/fill screen)
+        0xBB, 0x00, 0x4F,       // MOV BX, 4F00h (white on red)
+        0xB9, 0x00, 0x00,       // MOV CX, 0
+        0xBA, 0x4F, 0x18,       // MOV DX, 184Fh
+        0xCD, 0x10,
+        0xBE, 0x00, 0x00,       // MOV SI, lock message (patched)
+    ]);
+    let lock_message_operand = boot.len() - 2;
+    let lock_print_loop = boot.len();
+    boot.extend_from_slice(&[
+        0xAC,                   // LODSB
+        0x84, 0xC0,             // TEST AL, AL
+        0x74, 0x00,             // JZ lock_halt
+        0xB4, 0x0E, 0xCD, 0x10, // Teletype character
+        0xEB, 0x00,             // JMP lock_print_loop
+    ]);
+    let lock_done_branch = lock_print_loop + 4;
+    let lock_print_branch = boot.len() - 1;
+    let lock_halt = boot.len();
+    boot.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]);
+    let lock_done_rel = i8::try_from(lock_halt as isize - (lock_done_branch + 1) as isize)
+        .expect("lock-screen completion branch fits rel8");
+    boot[lock_done_branch] = lock_done_rel as u8;
+    let lock_loop_rel = i8::try_from(lock_print_loop as isize - (lock_print_branch + 1) as isize)
+        .expect("lock-screen print loop fits rel8");
+    boot[lock_print_branch] = lock_loop_rel as u8;
+    let auth_success = boot.len();
+    let success_rel = i8::try_from(auth_success as isize - (auth_success_branch + 1) as isize)
+        .expect("authentication success branch fits rel8");
+    boot[auth_success_branch] = success_rel as u8;
 
     // Wait for the primary ATA device to leave BSY.
     boot.extend_from_slice(&[
@@ -164,11 +301,12 @@ pub fn build_boot_sector() -> Vec<u8> {
     ]);
     let data_wait_busy_displacement = boot.len() - 1;
     patch_rel8(&mut boot, data_wait_busy_displacement, data_wait);
+    // A local failure trampoline keeps the conditional branch within rel8 range.
     boot.extend_from_slice(&[
         0xA8, 0x21,             // TEST AL, ERR | DF
-        0x75, 0x00,             // JNZ disk_error
+        0x74, 0x04,             // JZ continue_when_healthy
+        0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ (device error)
     ]);
-    let disk_error_branch = boot.len() - 1;
     boot.extend_from_slice(&[
         0xA8, 0x08,             // TEST AL, DRQ
         0x74, 0x00,             // JZ data_wait
@@ -233,9 +371,6 @@ pub fn build_boot_sector() -> Vec<u8> {
     let gdtr_offset = boot.len();
     boot.extend_from_slice(&[0x17, 0x00, 0, 0, 0, 0]);
 
-    let physical = |offset: usize| -> u16 {
-        u16::try_from(0x7C00usize + offset).expect("stage-one labels fit in real mode")
-    };
     boot[gdtr_operand..gdtr_operand + 2]
         .copy_from_slice(&physical(gdtr_offset).to_le_bytes());
     boot[gdtr_offset + 2..gdtr_offset + 6]
@@ -243,13 +378,15 @@ pub fn build_boot_sector() -> Vec<u8> {
     boot[protected_jump_operand..protected_jump_operand + 4]
         .copy_from_slice(&(0x7C00u32 + protected_entry_offset as u32).to_le_bytes());
 
-    // The disk error target is a short, terminal loop appended after the GDT.
-    let disk_error_offset = boot.len();
-    boot.extend_from_slice(&[0xFA, 0xF4, 0xEB, 0xFD]);
-    let branch_next = disk_error_branch + 1;
-    let rel = i8::try_from(disk_error_offset as isize - branch_next as isize)
-        .expect("disk error branch fits rel8");
-    boot[disk_error_branch] = rel as u8;
+    // The lock text and PIN are data in the boot sector, not writes to the disk.
+    let lock_message_offset = boot.len();
+    boot.extend_from_slice(BOOT_LOCK_MESSAGE);
+    let pin_offset = boot.len();
+    boot.extend_from_slice(pin.as_bytes());
+    boot[pin_pointer_operand..pin_pointer_operand + 2]
+        .copy_from_slice(&physical(pin_offset).to_le_bytes());
+    boot[lock_message_operand..lock_message_operand + 2]
+        .copy_from_slice(&physical(lock_message_offset).to_le_bytes());
 
     assert!(boot.len() <= SECTOR_SIZE - 2, "ATA boot sector exceeds 510 bytes");
     boot.resize(SECTOR_SIZE - 2, 0);
@@ -340,6 +477,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     let sector_loop_displacement = code.len() - 1;
     patch_rel8(&mut code, sector_loop_displacement, sector_loop);
 
+    // Install a real 32-bit x86 page directory/page tables before entering the kernel.
+    code.extend_from_slice(&build_identity_paging_init());
     code.extend_from_slice(&[
         0xB8, 0x00, 0x00, 0x10, 0x00, // MOV EAX, 00100000h
         0xFF, 0xE0,                   // JMP EAX
@@ -352,6 +491,60 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
 
     assert!(code.len() <= STAGE2_BYTES, "ATA second stage exceeds one sector");
     code.resize(STAGE2_BYTES, 0);
+    code
+}
+
+/// Generate 32-bit protected-mode code that creates four identity tables and
+/// one dedicated Abjad virtual table, maps 0..16 MiB identity, then enables CR0.PG.
+/// Reserved physical range: 0x70000..0x75FFF (directory + four identity tables + Abjad table).
+pub fn build_identity_paging_init() -> Vec<u8> {
+    let mut code = Vec::with_capacity(112);
+
+    code.extend_from_slice(&[
+        0xBF, 0x00, 0x00, 0x07, 0x00, // MOV EDI, 0x70000 (page directory)
+        0x31, 0xC0,                   // XOR EAX, EAX
+        0xB9, 0x00, 0x04, 0x00, 0x00, // MOV ECX, 1024
+        0xFC, 0xF3, 0xAB,             // CLD; REP STOSD (clear directory)
+        0xBF, 0x00, 0x10, 0x07, 0x00, // MOV EDI, 0x71000 (page tables)
+        0xB8, 0x03, 0x00, 0x00, 0x00, // MOV EAX, 0x3 (present | writable)
+        0xB9, 0x00, 0x10, 0x00, 0x00, // MOV ECX, 4096 PTEs
+    ]);
+    let fill_loop = code.len();
+    code.extend_from_slice(&[
+        0x89, 0x07,                   // MOV [EDI], EAX
+        0x05, 0x00, 0x10, 0x00, 0x00, // ADD EAX, 4096
+        0x83, 0xC7, 0x04,             // ADD EDI, 4
+        0xE2, 0x00,                   // LOOP fill_loop
+    ]);
+    let fill_loop_displacement = code.len() - 1;
+    patch_rel8(&mut code, fill_loop_displacement, fill_loop);
+
+    // Clear the additional page table reserved for the Abjad virtual window.
+    code.extend_from_slice(&[
+        0xBF, 0x00, 0x50, 0x07, 0x00, // MOV EDI, 0x75000
+        0x31, 0xC0,                   // XOR EAX, EAX
+        0xB9, 0x00, 0x04, 0x00, 0x00, // MOV ECX, 1024
+        0xFC, 0xF3, 0xAB,             // CLD; REP STOSD
+    ]);
+
+    for index in 0..PAGE_TABLE_COUNT {
+        let directory_entry = PAGE_TABLES_PHYSICAL + index * X86_PAGE_SIZE | 0x03;
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [PD + index*4], table | P | RW
+        code.extend_from_slice(&(PAGE_DIRECTORY_PHYSICAL + index * 4).to_le_bytes());
+        code.extend_from_slice(&directory_entry.to_le_bytes());
+    }
+    // PDE[256] maps the 0x40000000..0x403FFFFF Abjad virtual window.
+    code.extend_from_slice(&[0xC7, 0x05]);
+    code.extend_from_slice(&(PAGE_DIRECTORY_PHYSICAL + 256 * 4).to_le_bytes());
+    code.extend_from_slice(&(ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL | 0x03).to_le_bytes());
+
+    code.extend_from_slice(&[
+        0xB8, 0x00, 0x00, 0x07, 0x00, // MOV EAX, page-directory physical address
+        0x0F, 0x22, 0xD8,             // MOV CR3, EAX
+        0x0F, 0x20, 0xC0,             // MOV EAX, CR0
+        0x0D, 0x00, 0x00, 0x00, 0x80, // OR EAX, CR0.PG
+        0x0F, 0x22, 0xC0,             // MOV CR0, EAX
+    ]);
     code
 }
 
@@ -458,5 +651,67 @@ mod tests {
         assert_eq!(ATA_LBA_HIGH_PORT, 0x1F5);
         assert_eq!(ATA_DRIVE_HEAD_PORT, 0x1F6);
         assert_eq!(ATA_STATUS_COMMAND_PORT, 0x1F7);
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod x86_paging_and_boot_lock_tests {
+    use super::{
+        build_boot_sector, build_boot_sector_with_pin, build_identity_paging_init,
+        build_second_stage_loader, BOOT_SIGNATURE, DEFAULT_BOOT_PIN, IDENTITY_MAPPED_BYTES,
+        ABJAD_KERNEL_VIRTUAL_BASE, ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL,
+        PAGE_DIRECTORY_PHYSICAL, PAGE_TABLES_PHYSICAL, SECTOR_SIZE,
+    };
+
+    #[test]
+    fn stage_two_installs_four_real_4k_identity_page_tables() {
+        let paging = build_identity_paging_init();
+        assert!(paging.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8])); // MOV CR3, EAX
+        assert!(paging.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xC0])); // MOV CR0, EAX
+        assert!(paging.windows(5).any(|bytes| bytes == [0x0D, 0x00, 0x00, 0x00, 0x80])); // CR0.PG
+        assert_eq!(PAGE_DIRECTORY_PHYSICAL, 0x70000);
+        assert_eq!(PAGE_TABLES_PHYSICAL, 0x71000);
+        assert_eq!(ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL, 0x75000);
+        assert_eq!(ABJAD_KERNEL_VIRTUAL_BASE, 0x4000_0000);
+        assert_eq!(IDENTITY_MAPPED_BYTES, 16 * 1024 * 1024);
+        let virtual_directory_entry = PAGE_DIRECTORY_PHYSICAL + 256 * 4;
+        assert!(paging.windows(6).any(|bytes| {
+            bytes[0] == 0xC7 && bytes[1] == 0x05
+                && bytes[2..6] == virtual_directory_entry.to_le_bytes()
+        }));
+        let virtual_pde_value = (ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL | 0x03).to_le_bytes();
+        assert!(paging.windows(4).any(|bytes| bytes == virtual_pde_value));
+        assert!(paging.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x50, 0x07, 0x00]));
+
+        let stage_two = build_second_stage_loader(8);
+        assert!(stage_two.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8]));
+        assert_eq!(stage_two.len(), SECTOR_SIZE);
+    }
+
+    #[test]
+    fn boot_sector_enforces_a_custom_pin_and_shows_non_destructive_lock_text() {
+        let default_sector = build_boot_sector();
+        assert_eq!(default_sector.len(), SECTOR_SIZE);
+        assert_eq!(&default_sector[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+        assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x16]));
+        assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x1A]));
+        assert!(default_sector.windows(5).any(|bytes| bytes == [0xFB, 0xB4, 0x00, 0xCD, 0x1A]));
+        assert!(default_sector.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0x20, 0xEE]));
+        assert!(!default_sector.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0x30, 0xEE]));
+        assert!(default_sector.windows(b"BURHAN PROTECTED".len())
+            .any(|bytes| bytes == b"BURHAN PROTECTED"));
+        assert!(default_sector.windows(DEFAULT_BOOT_PIN.len())
+            .any(|bytes| bytes == DEFAULT_BOOT_PIN.as_bytes()));
+
+        let custom_sector = build_boot_sector_with_pin("5731");
+        assert!(custom_sector.windows(4).any(|bytes| bytes == b"5731"));
+        assert_eq!(&custom_sector[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+    }
+
+    #[test]
+    fn boot_pin_rejects_short_or_non_numeric_values() {
+        assert!(std::panic::catch_unwind(|| build_boot_sector_with_pin("123")).is_err());
+        assert!(std::panic::catch_unwind(|| build_boot_sector_with_pin("12a4")).is_err());
     }
 }

@@ -40,8 +40,9 @@ impl Resolver {
 /// ترويسة Burhan Cipher v2: magic + version + source length + integrity seal.
 /// لا تخزن الحزمة جذر المفتاح؛ يقدمه المستخدم إلى المحاكي عند التشغيل.
 const CIPHER_MAGIC: &[u8; 4] = b"BRHN";
-const CIPHER_VERSION: u8 = 2;
+const CIPHER_VERSION: u8 = 3;
 const CIPHER_HEADER_SIZE: usize = 13;
+const CIPHER_TRAILER_SIZE: usize = 8;
 const CIPHER_PATTERN_NAME: &str = "AlTaf3ila";
 
 /// أبجدية الترميز مرتبة بحسب أبجد الكبير؛ كل بايت يصبح راديكاليْن عربيين.
@@ -63,6 +64,7 @@ const MODULAR_UNITS_28: [u8; 12] = [
 struct MorphologicalSchedule {
     derived_weights: Vec<u64>,
     root_sum: u64,
+    root_hash: u64,
 }
 
 fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, String> {
@@ -90,7 +92,14 @@ fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, 
         sum.saturating_add(super::mujammi::calculate_abjad(&character.to_string()))
     });
 
-    Ok(MorphologicalSchedule { derived_weights, root_sum })
+    let root_hash = root.iter().fold(0xCBF2_9CE4_8422_2325u64, |hash, character| {
+        let value = super::mujammi::calculate_abjad(&character.to_string());
+        hash.rotate_left(7)
+            .wrapping_add(value)
+            .wrapping_mul(0x0000_0100_0000_01B3)
+    });
+
+    Ok(MorphologicalSchedule { derived_weights, root_sum, root_hash })
 }
 
 /// معاملات إبدال قابلة للعكس في Z/28؛ تختارها المادة المشتقة وحالة الإعراب.
@@ -113,8 +122,11 @@ fn morphological_position(
         % MODULAR_UNITS_28.len() as u64;
     let multiplier = MODULAR_UNITS_28[multiplier_index as usize];
 
+    // الإعلال: كل موضع يغيّر الإزاحة بمقدار (index + 1) × بصمة الجذر.
+    let root_position = schedule.root_hash.wrapping_mul(position as u64 + 1);
     let shift = next_weight
         .wrapping_add(schedule.root_sum / 28)
+        .wrapping_add(root_position)
         .wrapping_add(case_offset.wrapping_mul((lane + 1) as u64))
         .wrapping_add((position as u64).wrapping_mul(7))
         .wrapping_add((lane * 3) as u64)
@@ -218,6 +230,16 @@ fn checksum32(bytes: &[u8]) -> u32 {
     })
 }
 
+/// 64-bit payload seal stored after the reversible Arabic symbol stream.
+/// It detects accidental damage; it is not a cryptographic MAC.
+fn checksum64(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xCBF2_9CE4_8422_2325u64, |hash, byte| {
+        (hash ^ u64::from(*byte))
+            .wrapping_mul(0x0000_0100_0000_01B3)
+            .rotate_left(9)
+    })
+}
+
 pub fn is_cipher_payload(bytes: &[u8]) -> bool {
     bytes.starts_with(CIPHER_MAGIC)
 }
@@ -228,12 +250,13 @@ pub fn seal_payload(payload: &[u8], key_root: &[char]) -> Result<Vec<u8>, String
         .map_err(|_| "حجم البرنامج أكبر من مجال حزمة Burhan Cipher.".to_owned())?;
     let encrypted = encrypt_morphological(payload, key_root)?;
 
-    let mut envelope = Vec::with_capacity(CIPHER_HEADER_SIZE + encrypted.len());
+    let mut envelope = Vec::with_capacity(CIPHER_HEADER_SIZE + encrypted.len() + CIPHER_TRAILER_SIZE);
     envelope.extend_from_slice(CIPHER_MAGIC);
     envelope.push(CIPHER_VERSION);
     envelope.extend_from_slice(&payload_len.to_le_bytes());
     envelope.extend_from_slice(&checksum32(payload).to_le_bytes());
     envelope.extend_from_slice(&encrypted);
+    envelope.extend_from_slice(&checksum64(payload).to_le_bytes());
     Ok(envelope)
 }
 
@@ -260,14 +283,25 @@ pub fn unseal_payload(
     );
     let expected_cipher_len = payload_len.checked_mul(4)
         .ok_or_else(|| "طول الحمولة الصرفية تجاوز المجال.".to_owned())?;
-    let expected_total = CIPHER_HEADER_SIZE.checked_add(expected_cipher_len)
+    let expected_total = CIPHER_HEADER_SIZE
+        .checked_add(expected_cipher_len)
+        .and_then(|size| size.checked_add(CIPHER_TRAILER_SIZE))
         .ok_or_else(|| "طول حزمة Burhan Cipher تجاوز المجال.".to_owned())?;
     if envelope.len() != expected_total {
         return Err("طول حزمة Burhan Cipher لا يطابق الطول المسجل.".to_owned());
     }
 
-    let decoded = decrypt_morphological(&envelope[CIPHER_HEADER_SIZE..], key_root)?;
-    if decoded.len() != payload_len || checksum32(&decoded) != expected_checksum {
+    let cipher_end = CIPHER_HEADER_SIZE + expected_cipher_len;
+    let expected_trailer = u64::from_le_bytes(
+        envelope[cipher_end..expected_total]
+            .try_into()
+            .map_err(|_| "بصمة نهاية الحزمة مبتورة.".to_owned())?,
+    );
+    let decoded = decrypt_morphological(&envelope[CIPHER_HEADER_SIZE..cipher_end], key_root)?;
+    if decoded.len() != payload_len
+        || checksum32(&decoded) != expected_checksum
+        || checksum64(&decoded) != expected_trailer
+    {
         return Err("فشلت بصمة الحزمة الصرفية؛ المفتاح خاطئ أو البيانات تالفة.".to_owned());
     }
 
@@ -832,6 +866,14 @@ mod burhan_cipher_tests {
         let encrypted = encrypt_morphological(original, &['ح', 'ي', 'ي']).unwrap();
         assert_eq!(encrypted.len(), original.len() * 4);
         assert_ne!(encrypted, original);
+        assert_eq!(decrypt_morphological(&encrypted, &['ح', 'ي', 'ي']).unwrap(), original);
+    }
+
+    #[test]
+    fn reversible_morphology_covers_every_possible_byte_value() {
+        let original: Vec<u8> = (0u8..=u8::MAX).collect();
+        let encrypted = encrypt_morphological(&original, &['ح', 'ي', 'ي']).unwrap();
+        assert_eq!(encrypted.len(), original.len() * 4);
         assert_eq!(decrypt_morphological(&encrypted, &['ح', 'ي', 'ي']).unwrap(), original);
     }
 
