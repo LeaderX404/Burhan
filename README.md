@@ -102,7 +102,7 @@ docker run --rm -it -p 127.0.0.1:5901:5901 burhan-os
 
 ```sh
 cargo check --all-targets
-cargo test --all-targets
+cargo test --all-targets --features unit-tests
 cargo run -- build
 qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c
 ```
