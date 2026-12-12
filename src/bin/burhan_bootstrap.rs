@@ -169,13 +169,11 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::DEFAULT_OUTPUT;
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::BurhanEmulator;
     use burhan_web::compiler::mujammi::{
         compile_bootstrap_baremetal, compile_bootstrap_compiler,
     };
-    use std::path::Path;
 
     #[test]
     fn compiler_image_payload_runs_in_the_32_bit_payload_interpreter() {
