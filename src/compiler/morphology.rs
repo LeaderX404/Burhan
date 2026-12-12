@@ -5,11 +5,37 @@
 //!
 //! يمكن إضافة أوزان جديدة بتعديل ملف البيانات دون تعديل هذا المحرك.
 
-use std::fs;
-
-use super::ir::Pattern;
-
 const EMBEDDED_PATTERN_DATA: &str = include_str!("../../patterns/arabic.patterns");
+
+
+/// تعريف وزن صرفي مستقل عن شجرة IR حتى يكون محرك الاشتقاق جزءاً من النواة.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pattern {
+    pub name: String,
+    pub prefix: String,
+    pub template: String,
+    pub rules: Vec<String>,
+}
+
+impl Pattern {
+    pub fn new(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            prefix: String::new(),
+            template: String::new(),
+            rules: Vec::new(),
+        }
+    }
+
+    pub fn from_template(name: &str, prefix: &str, template: &str, rules: &[&str]) -> Self {
+        Self {
+            name: name.to_owned(),
+            prefix: prefix.to_owned(),
+            template: template.to_owned(),
+            rules: rules.iter().map(|rule| (*rule).to_owned()).collect(),
+        }
+    }
+}
 
 #[derive(Debug)]
 struct PatternDefinition {
@@ -30,7 +56,7 @@ pub fn derive_word(root: &[char], pattern: &Pattern) -> String {
 }
 
 /// نسخة داخلية ذات نتيجة صريحة لتسهيل التحقق والاختبار.
-fn derive_word_checked(root: &[char], pattern: &Pattern) -> Result<String, String> {
+pub fn derive_word_checked(root: &[char], pattern: &Pattern) -> Result<String, String> {
     if root.len() != 3 {
         return Err(format!(
             "خطأ اشتقاق: الوزن «{}» يتطلب جذراً ثلاثياً، واستقبل {} أحرف.",
@@ -89,8 +115,8 @@ fn derive_word_checked(root: &[char], pattern: &Pattern) -> Result<String, Strin
 /// عند تشغيل الملف من مجلد عمل آخر، يستخدم المحرك نسخة البيانات
 /// المضمنة أثناء البناء بوصفها مساراً احتياطياً.
 fn load_pattern_definition(name: &str) -> Result<PatternDefinition, String> {
-    let source = fs::read_to_string("patterns/arabic.patterns")
-        .unwrap_or_else(|_| EMBEDDED_PATTERN_DATA.to_owned());
+    // سجل الأوزان مضمن في صورة النواة؛ لا يعتمد الاشتقاق على مسار عمل المضيف.
+    let source = EMBEDDED_PATTERN_DATA;
 
     for raw_line in source.lines() {
         let line = raw_line.trim();
@@ -160,7 +186,7 @@ fn collapse_weak_gemination(word: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::derive_word;
-    use crate::compiler::ir::Pattern;
+    use super::Pattern;
 
     #[test]
     fn يشتق_التحية_من_الجذر_حيي() {

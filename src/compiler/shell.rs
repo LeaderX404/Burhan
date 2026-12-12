@@ -21,7 +21,7 @@ pub enum ShellCommand {
     SaveFile { name: String, text: String },
     OpenFile { name: String },
     Jump(String),
-    EncryptProgram { key: char },
+    EncryptProgram { key_root: String },
     Burn,
     Empty,
     Unknown(String),
@@ -41,7 +41,7 @@ pub enum ShellAction {
     OpenFile { name: String },
     Jump(String),
     /// طلب تصدير البرنامج الحالي في صورة حزمة مشفّرة.
-    EncryptProgram { key: char },
+    EncryptProgram { key_root: String },
     /// اطلب من الواجهة جمع كلمة المرور دون تسجيلها في سطر الأمر.
     AuthenticateHell,
     EncryptedProgram(Vec<u8>),
@@ -65,7 +65,7 @@ pub fn execute_command(command: ShellCommand) -> ShellAction {
         ShellCommand::SaveFile { name, text } => ShellAction::SaveFile { name, text },
         ShellCommand::OpenFile { name } => ShellAction::OpenFile { name },
         ShellCommand::Jump(label) => ShellAction::Jump(label),
-        ShellCommand::EncryptProgram { key } => ShellAction::EncryptProgram { key },
+        ShellCommand::EncryptProgram { key_root } => ShellAction::EncryptProgram { key_root },
         ShellCommand::Burn => ShellAction::AuthenticateHell,
         ShellCommand::Empty => ShellAction::Noop,
         ShellCommand::Unknown(command) => ShellAction::Unknown(command),
@@ -139,29 +139,83 @@ pub fn execute(line: &str) -> ShellAction {
     execute_command(parse_command(line))
 }
 
-/// تنفيذ أوامر السيادة التي تحتاج إلى حالة المحاكي الفعلية.
-pub fn execute_with_emulator(line: &str, emulator: &mut BurhanEmulator) -> ShellAction {
-    match parse_command(line) {
-        ShellCommand::EncryptProgram { key } => {
-            match emulator.encrypt_current_program(key) {
+/// تنفيذ أمر محلل ضد حالة المحاكي، لا ضد ذاكرة المضيف.
+pub fn execute_command_with_emulator(
+    command: ShellCommand,
+    emulator: &mut BurhanEmulator,
+) -> ShellAction {
+    match command {
+        ShellCommand::EncryptProgram { key_root } => {
+            match emulator.encrypt_current_program(&key_root) {
                 Ok(encrypted) => ShellAction::EncryptedProgram(encrypted),
                 Err(error) => ShellAction::Status(error),
             }
         }
         ShellCommand::Burn => ShellAction::AuthenticateHell,
-        command => execute_command(command),
+        other => execute_command(other),
     }
 }
 
-/// إكمال تحدي كلمة المرور بعد أن تجمعها الواجهة في حقل آمن منفصل.
+pub fn execute_with_emulator(line: &str, emulator: &mut BurhanEmulator) -> ShellAction {
+    execute_command_with_emulator(parse_command(line), emulator)
+}
+
+/// إكمال تحدي كلمة المرور بعد أن تجمعها الواجهة في حقل منفصل.
 pub fn complete_hell_authentication(
     emulator: &mut BurhanEmulator,
-    candidate: char,
+    candidate_root: &str,
 ) -> ShellAction {
-    match emulator.authenticate_hell_password(candidate) {
+    match emulator.authenticate_hell_password(candidate_root) {
         Some(true) => ShellAction::Status("تم التحقق؛ بقيت ذاكرة البرنامج سليمة.".to_owned()),
         Some(false) => ShellAction::HellBurned,
         None => ShellAction::Status("لم يُضبط مفتاح تشفير لهذا البرنامج.".to_owned()),
+    }
+}
+
+/// جسر IRQ1: يستهلك محارف UTF-32 من حلقة المفاتيح الموجودة في ذاكرة النواة.
+#[derive(Debug, Clone, Default)]
+pub struct Irq1ShellBinding {
+    shell: Shell,
+}
+
+impl Irq1ShellBinding {
+    pub fn new() -> Self {
+        Self { shell: Shell::new() }
+    }
+
+    /// يستهلك محرفاً كتبته روتينة IRQ1 في مخزن UTF-32 المشترك.
+    pub fn dispatch_pending_irq1(
+        &mut self,
+        emulator: &mut BurhanEmulator,
+    ) -> Result<Option<ShellAction>, String> {
+        let Some(character) = super::keyboard::dequeue_irq1_character(&mut emulator.ram)? else {
+            return Ok(None);
+        };
+        let Some(event) = self.shell.feed(character) else {
+            return Ok(None);
+        };
+        match event {
+            ShellEvent::Redraw(_) => Ok(None),
+            ShellEvent::Execute(command) => {
+                Ok(Some(execute_command_with_emulator(command, emulator)))
+            }
+        }
+    }
+
+    /// محول اختبار/ربط IRQ1: يترجم Set-1 ويكتب UTF-32 في حلقة RAM
+    /// ثم يشغل المستهلك نفسه الذي يتعامل مع المخزن المشترك.
+    pub fn on_irq1_scan_code(
+        &mut self,
+        emulator: &mut BurhanEmulator,
+        scan_code: u8,
+    ) -> Result<Option<ShellAction>, String> {
+        let Some(character) = super::keyboard::translate_scan_code(scan_code) else {
+            return Ok(None);
+        };
+        if !super::keyboard::enqueue_irq1_character(&mut emulator.ram, character)? {
+            return Ok(None);
+        }
+        self.dispatch_pending_irq1(emulator)
     }
 }
 
@@ -218,13 +272,15 @@ pub fn parse_command(line: &str) -> ShellCommand {
             };
         }
     }
-    if let Some(key_text) = command.strip_prefix("شفّر ") {
-        let key_text = key_text.trim();
-        let mut characters = key_text.chars();
-        if let Some(key) = characters.next() {
-            if characters.next().is_none() && calculate_abjad(&key.to_string()) > 0 {
-                return ShellCommand::EncryptProgram { key };
-            }
+    if let Some(key_text) = command.strip_prefix("شفّر ")
+        .or_else(|| command.strip_prefix("شفر "))
+    {
+        let key_root = key_text.trim();
+        let radicals: Vec<char> = key_root.chars().collect();
+        if radicals.len() == 3
+            && radicals.iter().all(|character| calculate_abjad(&character.to_string()) > 0)
+        {
+            return ShellCommand::EncryptProgram { key_root: key_root.to_owned() };
         }
     }
     if command == "احرق" {
@@ -367,12 +423,13 @@ mod tests {
     #[test]
     fn encryption_key_is_not_saved_in_shell_history() {
         let mut shell = Shell::new();
-        for character in "شفّر أ".chars() {
+        for character in "شفر حيي".chars() {
             shell.feed(character);
         }
-        let Some(ShellEvent::Execute(ShellCommand::EncryptProgram { key: 'أ' })) = shell.feed('\n') else {
+        let Some(ShellEvent::Execute(ShellCommand::EncryptProgram { key_root })) = shell.feed('\n') else {
             panic!("the encryption command should be parsed");
         };
+        assert_eq!(key_root, "حيي");
         assert!(shell.history().is_empty());
     }
 
@@ -397,8 +454,8 @@ mod sovereignty_shell_tests {
     #[test]
     fn parses_encryption_and_hell_commands() {
         assert_eq!(
-            parse_command("شفّر أ"),
-            ShellCommand::EncryptProgram { key: 'أ' },
+            parse_command("شفّر حيي"),
+            ShellCommand::EncryptProgram { key_root: "حيي".into() },
         );
         assert_eq!(parse_command("احرق"), ShellCommand::Burn);
         assert!(matches!(parse_command("شفّر key"), ShellCommand::Unknown(_)));
@@ -408,28 +465,64 @@ mod sovereignty_shell_tests {
     #[test]
     fn shell_exports_the_current_program_as_an_encrypted_package() {
         let mut emulator = BurhanEmulator::run_kernel(&[0xCD, 0x20]);
-        let action = execute_with_emulator("شفّر أ", &mut emulator);
+        let action = execute_with_emulator("شفّر حيي", &mut emulator);
         assert!(matches!(action, ShellAction::EncryptedProgram(bytes) if bytes.starts_with(b"BRHN")));
     }
 
     #[test]
     fn correct_hell_password_preserves_state_but_wrong_password_burns_virtual_memory() {
-        let sealed = seal_payload(&[0xCD, 0x20], 'أ').unwrap();
-        let mut correct = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        let sealed = seal_payload(&[0xCD, 0x20], &['ح', 'ي', 'ي']).unwrap();
+        let mut correct = BurhanEmulator::run_kernel_with_key(&sealed, "حيي");
         assert!(matches!(
-            complete_hell_authentication(&mut correct, 'أ'),
+            complete_hell_authentication(&mut correct, "حيي"),
             ShellAction::Status(_)
         ));
         assert_eq!(correct.stop_reason, Some(StopReason::Halted));
         assert_ne!(correct.ram[0x10_0000], 0);
 
-        let mut wrong = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        let mut wrong = BurhanEmulator::run_kernel_with_key(&sealed, "حيي");
         assert_eq!(
-            complete_hell_authentication(&mut wrong, 'ب'),
+            complete_hell_authentication(&mut wrong, "كتب"),
             ShellAction::HellBurned
         );
         assert!(wrong.ram.iter().all(|byte| *byte == 0));
         assert!(wrong.vga.iter().all(|pixel| *pixel == 0));
         assert_eq!(wrong.stop_reason, Some(StopReason::HellBurned));
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod irq1_hardware_binding_tests {
+    use super::{Irq1ShellBinding, ShellAction};
+    use crate::compiler::emulator::BurhanEmulator;
+
+    #[test]
+    fn irq1_scan_codes_enter_the_shared_ram_ring_and_dispatch_shell_commands() {
+        let mut emulator = BurhanEmulator::run_kernel(&[0xCD, 0x20]);
+        let mut binding = Irq1ShellBinding::new();
+        // Set-1 sequence spells: شفر حيي, then Enter.
+        let scan_codes = [0x1E, 0x14, 0x2F, 0x39, 0x19, 0x20, 0x20, 0x1C];
+        let mut final_action = None;
+        for scan_code in scan_codes {
+            if let Some(action) = binding.on_irq1_scan_code(&mut emulator, scan_code).unwrap() {
+                final_action = Some(action);
+            }
+        }
+
+        assert!(matches!(final_action, Some(ShellAction::EncryptedProgram(bytes)) if bytes.starts_with(b"BRHN")));
+        let write = u32::from_le_bytes(
+            emulator.ram[crate::compiler::keyboard::BARE_METAL_KEY_BUFFER_POINTER as usize
+                ..crate::compiler::keyboard::BARE_METAL_KEY_BUFFER_POINTER as usize + 4]
+                .try_into()
+                .unwrap(),
+        );
+        let read = u32::from_le_bytes(
+            emulator.ram[crate::compiler::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER as usize
+                ..crate::compiler::keyboard::BARE_METAL_KEY_BUFFER_READ_POINTER as usize + 4]
+                .try_into()
+                .unwrap(),
+        );
+        assert_eq!(read, write);
     }
 }

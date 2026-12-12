@@ -34,6 +34,65 @@ pub const MAX_LBA28_SECTORS: usize = 0x0FFF_FFFF;
 
 const STAGE2_BYTES: usize = 512;
 
+
+/// مهلة مصادقة الإقلاع: قرابة خمس ثوانٍ وفق عداد BIOS ذي 18.2 نبضة/ثانية.
+pub const BOOT_AUTH_TIMEOUT_SECONDS: u32 = 5;
+pub const BOOT_AUTH_TIMEOUT_TICKS: u32 = 91;
+
+/// حالة بوابة الإقلاع الآمنة. انتهاء المهلة يوقف الإقلاع ولا يعدّل وسيط التخزين.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BootAuthState {
+    AwaitingKey,
+    Authenticated,
+    HaltedWithoutDiskMutation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BootAuthenticationGate {
+    start_tick: u32,
+    state: BootAuthState,
+}
+
+impl BootAuthenticationGate {
+    pub fn new(start_bios_tick: u32) -> Self {
+        Self {
+            start_tick: start_bios_tick,
+            state: BootAuthState::AwaitingKey,
+        }
+    }
+
+    /// التحقق من المفتاح مع مراعاة التفاف عداد BIOS ذي 32 بت.
+    pub fn submit_key(
+        &mut self,
+        candidate: &str,
+        expected: &str,
+        current_bios_tick: u32,
+    ) -> BootAuthState {
+        if self.poll(current_bios_tick) == BootAuthState::HaltedWithoutDiskMutation {
+            return self.state;
+        }
+        if candidate == expected {
+            self.state = BootAuthState::Authenticated;
+        }
+        self.state
+    }
+
+    pub fn poll(&mut self, current_bios_tick: u32) -> BootAuthState {
+        if self.state != BootAuthState::AwaitingKey {
+            return self.state;
+        }
+        let elapsed = current_bios_tick.wrapping_sub(self.start_tick);
+        if elapsed >= BOOT_AUTH_TIMEOUT_TICKS {
+            self.state = BootAuthState::HaltedWithoutDiskMutation;
+        }
+        self.state
+    }
+
+    pub fn state(&self) -> BootAuthState {
+        self.state
+    }
+}
+
 /// Build a 10 MiB raw IDE disk image: boot sector, ATA loader, then kernel.
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     assert!(
@@ -312,6 +371,33 @@ mod tests {
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, PAYLOAD_LBA, PAYLOAD_LOAD_ADDRESS,
         SECTOR_SIZE, STAGE2_LOAD_ADDRESS, MAX_PAYLOAD_SIZE,
     };
+
+    #[test]
+    fn boot_authentication_timeout_halts_without_mutating_storage() {
+        use super::{BootAuthState, BootAuthenticationGate, BOOT_AUTH_TIMEOUT_TICKS};
+
+        let boot_before = build_boot_sector();
+        let mut gate = BootAuthenticationGate::new(100);
+        assert_eq!(gate.submit_key("غلط", "صحيح", 110), BootAuthState::AwaitingKey);
+        assert_eq!(
+            gate.poll(100u32.wrapping_add(BOOT_AUTH_TIMEOUT_TICKS)),
+            BootAuthState::HaltedWithoutDiskMutation,
+        );
+        assert_eq!(build_boot_sector(), boot_before);
+    }
+
+    #[test]
+    fn boot_authentication_accepts_a_valid_key_before_timeout_and_handles_tick_wrap() {
+        use super::{BootAuthState, BootAuthenticationGate, BOOT_AUTH_TIMEOUT_TICKS};
+
+        let start = u32::MAX - 20;
+        let mut gate = BootAuthenticationGate::new(start);
+        assert_eq!(
+            gate.submit_key("جذر", "جذر", start.wrapping_add(BOOT_AUTH_TIMEOUT_TICKS - 1)),
+            BootAuthState::Authenticated,
+        );
+        assert_eq!(gate.state(), BootAuthState::Authenticated);
+    }
 
     #[test]
     fn boot_sector_has_a_bios_signature_and_reads_stage_two_via_ata_pio() {

@@ -17,6 +17,145 @@ pub const VARIABLE_LENGTH_SIZE: usize = 8;
 pub const VARIABLE_SLOT_SIZE: usize = VARIABLE_VALUE_CAPACITY + VARIABLE_LENGTH_SIZE;
 const MAX_VARIABLE_NAME_CHARS: usize = 64;
 
+/// حجم صفحة وحدة إدارة الذاكرة الأبجدية.
+pub const ABJAD_PAGE_SIZE: usize = 4096;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AbjadPageKind {
+    Roots,
+    Weights,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AbjadPageEntry {
+    pub kind: AbjadPageKind,
+    pub logical_id: u64,
+    pub physical_page: usize,
+    pub page_count: usize,
+    pub owner: String,
+}
+
+/// MMU برمجية للمترجم: تترجم هويات الجذور والأوزان إلى صفحات .bss.
+/// ليست بديلاً عن جداول صفحات المعالج CR3؛ إنها طبقة ترجمة وقت الترجمة.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AbjadMMU {
+    pub page_size: usize,
+    pub page_table: Vec<AbjadPageEntry>,
+    root_page_count: usize,
+    weight_page_count: usize,
+}
+
+impl AbjadMMU {
+    pub fn new() -> Self {
+        Self {
+            page_size: ABJAD_PAGE_SIZE,
+            page_table: Vec::new(),
+            root_page_count: 0,
+            weight_page_count: 0,
+        }
+    }
+
+    fn pages_for(&self, bytes: usize) -> Result<usize, String> {
+        let rounded = bytes.max(1).checked_add(self.page_size - 1)
+            .ok_or_else(|| "حجم تخصيص الصفحة تجاوز المجال.".to_owned())?;
+        Ok(rounded / self.page_size)
+    }
+
+    fn map_page_region(
+        &mut self,
+        kind: AbjadPageKind,
+        logical_id: u64,
+        owner: &str,
+        bytes: usize,
+    ) -> Result<usize, String> {
+        if self.page_table.iter().any(|entry| entry.kind == kind && entry.logical_id == logical_id) {
+            return Err(format!("هوية الصفحة «{owner}» مسجلة مسبقاً في جدول AbjadMMU."));
+        }
+        if kind == AbjadPageKind::Roots && self.weight_page_count != 0 {
+            return Err("يجب إكمال ربط صفحات الجذور قبل بدء قسم صفحات الأوزان.".to_owned());
+        }
+
+        let page_count = self.pages_for(bytes)?;
+        let physical_page = match kind {
+            AbjadPageKind::Roots => self.root_page_count,
+            AbjadPageKind::Weights => self.root_page_count.checked_add(self.weight_page_count)
+                .ok_or_else(|| "عدد صفحات AbjadMMU تجاوز المجال.".to_owned())?,
+        };
+        let next = physical_page.checked_add(page_count)
+            .ok_or_else(|| "عدد صفحات AbjadMMU تجاوز المجال.".to_owned())?;
+
+        self.page_table.push(AbjadPageEntry {
+            kind,
+            logical_id,
+            physical_page,
+            page_count,
+            owner: owner.to_owned(),
+        });
+
+        match kind {
+            AbjadPageKind::Roots => self.root_page_count = next,
+            AbjadPageKind::Weights => self.weight_page_count = self.weight_page_count
+                .checked_add(page_count)
+                .ok_or_else(|| "عدد صفحات الأوزان تجاوز المجال.".to_owned())?,
+        }
+
+        physical_page.checked_mul(self.page_size)
+            .ok_or_else(|| "العنوان الفيزيائي داخل .bss تجاوز المجال.".to_owned())
+    }
+
+    pub fn map_root(&mut self, abjad_identity: u64, name: &str, bytes: usize) -> Result<usize, String> {
+        if abjad_identity == 0 {
+            return Err("لا يمكن ربط هوية جذر أبجدية صفرية.".to_owned());
+        }
+        self.map_page_region(AbjadPageKind::Roots, abjad_identity, name, bytes)
+    }
+
+    pub fn map_weight(&mut self, weight_identity: u64, weight_name: &str, bytes: usize) -> Result<usize, String> {
+        if weight_identity == 0 {
+            return Err("لا يمكن ربط هوية وزن صرفي صفرية.".to_owned());
+        }
+        self.map_page_region(AbjadPageKind::Weights, weight_identity, weight_name, bytes)
+    }
+
+    pub fn map_weight_pattern(&mut self, weight_name: &str, bytes: usize) -> Result<usize, String> {
+        self.map_weight(stable_weight_identity(weight_name), weight_name, bytes)
+    }
+
+    pub fn translate(&self, kind: AbjadPageKind, logical_id: u64, page_offset: usize) -> Option<usize> {
+        let entry = self.page_table.iter()
+            .find(|entry| entry.kind == kind && entry.logical_id == logical_id)?;
+        let capacity = entry.page_count.checked_mul(self.page_size)?;
+        if page_offset >= capacity {
+            return None;
+        }
+        entry.physical_page.checked_mul(self.page_size)?.checked_add(page_offset)
+    }
+
+    pub fn bss_size(&self) -> usize {
+        (self.root_page_count + self.weight_page_count) * self.page_size
+    }
+
+    pub fn root_pages(&self) -> usize {
+        self.root_page_count
+    }
+
+    pub fn weight_pages(&self) -> usize {
+        self.weight_page_count
+    }
+}
+
+impl Default for AbjadMMU {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn stable_weight_identity(name: &str) -> u64 {
+    name.chars().fold(0xCBF2_9CE4_8422_2325u64, |hash, character| {
+        hash.wrapping_add(character as u64).wrapping_mul(0x0000_0100_0000_01B3)
+    }).max(1)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VariableLayout {
     /// القيمة الأصلية لحساب الجُمّل؛ «أ» = 1 و«ب» = 2.
@@ -40,6 +179,7 @@ pub struct CompiledProgram {
     pub bss_size: usize,
     pub resolver: Resolver,
     pub variables: HashMap<String, VariableLayout>,
+    pub mmu: AbjadMMU,
 }
 
 #[derive(Debug, Clone)]
@@ -452,63 +592,31 @@ fn allocate_variable(
 /// فتُحسم modulo عدد الخانات مع probing لمنع تداخل المتغيرات.
 fn layout_variables(
     variables: &mut HashMap<String, VariableLayout>,
+    mmu: &mut AbjadMMU,
 ) -> Result<usize, String> {
-    let slot_count = variables.len();
-    if slot_count == 0 {
-        return Ok(0);
-    }
-
-    let mut slot_width = 0usize;
-    for (name, layout) in variables.iter() {
-        let aligned_capacity = layout
-            .capacity
-            .checked_add(7)
-            .map(|size| size & !7)
-            .ok_or_else(|| format!("حجم المتغير «{name}» تجاوز المجال."))?;
-        let required = aligned_capacity
-            .checked_add(VARIABLE_LENGTH_SIZE)
-            .ok_or_else(|| format!("حجم خانة المتغير «{name}» تجاوز المجال."))?;
-        slot_width = slot_width.max(required);
-    }
-
-    let total_size = slot_width
-        .checked_mul(slot_count)
-        .ok_or_else(|| "حجم .bss تجاوز المجال المتاح.".to_owned())?;
-
-    let mut names: Vec<(String, u64)> = variables
-        .iter()
+    let mut names: Vec<(String, u64)> = variables.iter()
         .map(|(name, layout)| (name.clone(), layout.resolved_address))
         .collect();
     names.sort_by_key(|(name, address)| (*address, name.clone()));
 
-    let mut occupied = vec![false; slot_count];
-    for (name, address) in names {
-        let start_slot = (address.saturating_sub(1) % slot_count as u64) as usize;
-        let slot = (0..slot_count)
-            .map(|probe| (start_slot + probe) % slot_count)
-            .find(|candidate| !occupied[*candidate])
-            .ok_or_else(|| format!("لا توجد خانة حرة للمتغير «{name}». "))?;
-        occupied[slot] = true;
-
-        let layout = variables
-            .get_mut(&name)
+    for (name, _) in names {
+        let layout = variables.get_mut(&name)
             .ok_or_else(|| format!("تعذر الوصول إلى تخطيط المتغير «{name}». "))?;
-        let aligned_capacity = layout
-            .capacity
-            .checked_add(7)
+        let aligned_capacity = layout.capacity.checked_add(7)
             .map(|size| size & !7)
             .ok_or_else(|| format!("حجم المتغير «{name}» تجاوز المجال."))?;
-        layout.allocation_slot = slot;
-        layout.bss_offset = slot
-            .checked_mul(slot_width)
-            .ok_or_else(|| format!("عنوان خانة المتغير «{name}» تجاوز المجال."))?;
-        layout.length_offset = layout
-            .bss_offset
-            .checked_add(aligned_capacity)
+        let allocation_size = aligned_capacity.checked_add(VARIABLE_LENGTH_SIZE)
+            .ok_or_else(|| format!("حجم المتغير «{name}» تجاوز المجال."))?;
+
+        // قيمة الجُمّل تحدد مدخل الترجمة، والـ MMU تحدد الصفحة الفيزيائية في .bss.
+        let physical_base = mmu.map_root(layout.resolved_address, &name, allocation_size)?;
+        layout.allocation_slot = physical_base / ABJAD_PAGE_SIZE;
+        layout.bss_offset = physical_base;
+        layout.length_offset = physical_base.checked_add(aligned_capacity)
             .ok_or_else(|| format!("موضع طول المتغير «{name}» تجاوز المجال."))?;
     }
 
-    Ok(total_size)
+    Ok(mmu.bss_size())
 }
 
 fn parse_variable_value(value: &str, line_number: usize) -> Result<Vec<u8>, String> {
@@ -1043,7 +1151,16 @@ fn relative_displacement(
 /// Compile the program into executable code, read-only data, and a right-sized .bss.
 pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     let (statements, data_items, mut variables) = parse_program(source)?;
-    let bss_size = layout_variables(&mut variables)?;
+    let mut mmu = AbjadMMU::new();
+    let _root_region_size = layout_variables(&mut variables, &mut mmu)?;
+
+    // حجز صفحات مستقلة للأوزان الصرفية بعد اكتمال قسم الجذور.
+    if !variables.is_empty() {
+        for weight in ["AlTaf3ila", "AlAmiya", "AlRasmi"] {
+            mmu.map_weight_pattern(weight, 128)?;
+        }
+    }
+    let bss_size = mmu.bss_size();
 
     let mut statement_offsets = Vec::with_capacity(statements.len());
     let mut code_size = 0usize;
@@ -1233,6 +1350,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
         bss_size,
         resolver,
         variables,
+        mmu,
     })
 }
 
@@ -3238,7 +3356,7 @@ pub fn translate_to_bytes(arabic_code: &str) -> Result<Vec<u8>, String> {
 mod tests {
     use super::{
         calculate_abjad, compile_program, parse_arabic_number, translate_to_asm,
-        translate_to_bytes, ArabicAssembler, VARIABLE_READ_CAPACITY, VARIABLE_VALUE_CAPACITY,
+        translate_to_bytes, ArabicAssembler, ABJAD_PAGE_SIZE, VARIABLE_READ_CAPACITY, VARIABLE_VALUE_CAPACITY,
     };
     use super::super::encoder::Resolver;
     use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
@@ -3396,7 +3514,7 @@ mod tests {
         assert_eq!(layout.bss_offset, 0);
         assert_eq!(layout.capacity, 2);
         assert_eq!(layout.length_offset, 8);
-        assert_eq!(program.bss_size, 16);
+        assert_eq!(program.bss_size, ABJAD_PAGE_SIZE * 4);
 
         let base_file_offset = program.resolver.resolve_label("أحمد").unwrap() as usize;
         let expected_bss = bss_file_offset(program.code.len(), program.data.len());
@@ -3410,16 +3528,16 @@ mod tests {
     fn يخصص_ذاكرة_بحسب_حجم_القيمة_ويكبرها_للقراءة() {
         let small = compile_program("اجعل اسم = \"علي\"").unwrap();
         assert_eq!(small.variables["اسم"].capacity, "علي".as_bytes().len());
-        assert_eq!(small.bss_size, 16);
+        assert_eq!(small.bss_size, ABJAD_PAGE_SIZE * 4);
 
         let long_value = "س".repeat(80);
         let large = compile_program(&format!("اجعل نص = \"{long_value}\"")).unwrap();
         assert_eq!(large.variables["نص"].capacity, 160);
-        assert_eq!(large.bss_size, 168);
+        assert_eq!(large.bss_size, ABJAD_PAGE_SIZE * 4);
 
         let read = compile_program("اقرأ في الاسم\nاطبع الاسم").unwrap();
         assert_eq!(read.variables["الاسم"].capacity, VARIABLE_READ_CAPACITY);
-        assert_eq!(read.bss_size, 72);
+        assert_eq!(read.bss_size, ABJAD_PAGE_SIZE * 4);
         assert_eq!(VARIABLE_VALUE_CAPACITY, 64);
     }
 
@@ -3674,5 +3792,46 @@ mod hell_instruction_tests {
     fn arabic_hell_mnemonic_compiles_to_int_99() {
         let program = compile_program("الجحيم").unwrap();
         assert_eq!(program.code, vec![0xCD, 0x99]);
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod abjad_mmu_tests {
+    use super::{AbjadMMU, AbjadPageKind, ABJAD_PAGE_SIZE};
+
+    #[test]
+    fn maps_abjad_roots_to_physical_bss_pages() {
+        let mut mmu = AbjadMMU::new();
+        let alef = mmu.map_root(1, "أ", 32).unwrap();
+        let baa = mmu.map_root(2, "ب", 64).unwrap();
+
+        assert_eq!(alef, 0);
+        assert_eq!(baa, ABJAD_PAGE_SIZE);
+        assert_eq!(mmu.translate(AbjadPageKind::Roots, 1, 7), Some(7));
+        assert_eq!(mmu.translate(AbjadPageKind::Roots, 2, 9), Some(ABJAD_PAGE_SIZE + 9));
+        assert_eq!(mmu.root_pages(), 2);
+    }
+
+    #[test]
+    fn keeps_morphological_weight_pages_after_root_pages() {
+        let mut mmu = AbjadMMU::new();
+        let root_page = mmu.map_root(53, "أحمد", 32).unwrap();
+        let weight_page = mmu.map_weight_pattern("AlTaf3ila", 128).unwrap();
+
+        assert_eq!(root_page, 0);
+        assert_eq!(weight_page, ABJAD_PAGE_SIZE);
+        let identity = super::stable_weight_identity("AlTaf3ila");
+        assert_eq!(mmu.translate(AbjadPageKind::Weights, identity, 12), Some(ABJAD_PAGE_SIZE + 12));
+        assert_eq!(mmu.root_pages(), 1);
+        assert_eq!(mmu.weight_pages(), 1);
+    }
+
+    #[test]
+    fn refuses_root_mappings_after_the_weight_region_begins() {
+        let mut mmu = AbjadMMU::new();
+        mmu.map_root(1, "أ", 8).unwrap();
+        mmu.map_weight_pattern("AlTaf3ila", 8).unwrap();
+        assert!(mmu.map_root(2, "ب", 8).is_err());
     }
 }

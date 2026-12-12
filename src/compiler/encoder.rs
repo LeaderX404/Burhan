@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use super::mujammi::calculate_abjad;
+use super::morphology::{derive_word, Pattern};
 
 /// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -36,61 +37,197 @@ impl Resolver {
 }
 
 
-/// ترويسة Burhan Cipher: magic + version + payload length + checksum.
-/// لا يُخزّن المفتاح داخل الحزمة؛ يجب تقديمه للمحاكي عند فكها.
+/// ترويسة Burhan Cipher v2: magic + version + source length + integrity seal.
+/// لا تخزن الحزمة جذر المفتاح؛ يقدمه المستخدم إلى المحاكي عند التشغيل.
 const CIPHER_MAGIC: &[u8; 4] = b"BRHN";
-const CIPHER_VERSION: u8 = 1;
+const CIPHER_VERSION: u8 = 2;
 const CIPHER_HEADER_SIZE: usize = 13;
+const CIPHER_PATTERN_NAME: &str = "AlTaf3ila";
 
-/// مولّد تيار XOR تعليمي مشتق من قيمة الجُمّل؛ العملية متناظرة للتشفير والفك.
-fn apply_abjad_stream(bytes: &mut [u8], key_value: u64) {
-    let mut state = key_value ^ 0x9E37_79B9_7F4A_7C15;
-    for byte in bytes {
-        state ^= state >> 12;
-        state ^= state << 25;
-        state ^= state >> 27;
-        let stream_word = state.wrapping_mul(0x2545_F491_4F6C_DD1D);
-        *byte ^= (stream_word >> 56) as u8;
+/// أبجدية الترميز مرتبة بحسب أبجد الكبير؛ كل بايت يصبح راديكاليْن عربيين.
+const MORPH_ABJAD_ALPHABET: [char; 28] = [
+    'ا', 'ب', 'ج', 'د', 'ه', 'و', 'ز', 'ح', 'ط', 'ي',
+    'ك', 'ل', 'م', 'ن', 'س', 'ع', 'ف', 'ص', 'ق', 'ر',
+    'ش', 'ت', 'ث', 'خ', 'ذ', 'ض', 'ظ', 'غ',
+];
+
+const I3RAB_CASE_OFFSETS: [u64; 4] = [
+    0, 5, 11, 17, // رفع، نصب، جر، جزم في جدول التحويل.
+];
+
+const MODULAR_UNITS_28: [u8; 12] = [
+    1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27,
+];
+
+#[derive(Debug, Clone)]
+struct MorphologicalSchedule {
+    derived_weights: Vec<u64>,
+    root_sum: u64,
+}
+
+fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, String> {
+    if root.len() != 3 || root.iter().any(|character| {
+        super::mujammi::calculate_abjad(&character.to_string()) == 0
+    }) {
+        return Err("مفتاح التشفير الصرفي يجب أن يكون جذراً عربياً ثلاثياً.".to_owned());
     }
-}
 
-/// تشفير تعليمي قابل للعكس لبايتات البرنامج بمفتاح حرف عربي ذي قيمة أبجدية.
-pub fn encrypt_bytes(bytes: &mut [u8], key: char) -> Result<(), String> {
-    let key_value = calculate_abjad(&key.to_string());
-    if key_value == 0 {
-        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
+    let pattern = Pattern::new(CIPHER_PATTERN_NAME);
+    let derived = derive_word(root, &pattern);
+    if derived.starts_with("خطأ اشتقاق:") {
+        return Err(derived);
     }
-    apply_abjad_stream(bytes, key_value);
-    Ok(())
+
+    let derived_weights: Vec<u64> = derived.chars()
+        .map(|character| super::mujammi::calculate_abjad(&character.to_string()))
+        .filter(|value| *value != 0)
+        .collect();
+    if derived_weights.is_empty() {
+        return Err("لم ينتج الوزن الصرفي مادة أبجدية صالحة لمفتاح التشفير.".to_owned());
+    }
+
+    let root_sum = root.iter().fold(0u64, |sum, character| {
+        sum.saturating_add(super::mujammi::calculate_abjad(&character.to_string()))
+    });
+
+    Ok(MorphologicalSchedule { derived_weights, root_sum })
 }
 
-/// XOR stream متناظر؛ تطبيق الدالة نفسها يعيد النص الأصلي.
-pub fn decrypt_bytes(bytes: &mut [u8], key: char) -> Result<(), String> {
-    encrypt_bytes(bytes, key)
+/// معاملات إبدال قابلة للعكس في Z/28؛ تختارها المادة المشتقة وحالة الإعراب.
+/// القلب يحدد ترتيب الراديكاليْن، وحالة الإعراب تتغير مع موضع البايت.
+fn morphological_position(
+    schedule: &MorphologicalSchedule,
+    position: usize,
+    lane: usize,
+) -> (u8, u8, bool) {
+    let case_index = position % I3RAB_CASE_OFFSETS.len();
+    let case_offset = I3RAB_CASE_OFFSETS[case_index];
+    let count = schedule.derived_weights.len();
+    let weight = schedule.derived_weights[(position + lane) % count];
+    let next_weight = schedule.derived_weights[(position + lane + 1) % count];
+
+    let multiplier_index = weight
+        .wrapping_add(schedule.root_sum)
+        .wrapping_add(case_offset)
+        .wrapping_add((position as u64).wrapping_mul((lane + 1) as u64))
+        % MODULAR_UNITS_28.len() as u64;
+    let multiplier = MODULAR_UNITS_28[multiplier_index as usize];
+
+    let shift = next_weight
+        .wrapping_add(schedule.root_sum / 28)
+        .wrapping_add(case_offset.wrapping_mul((lane + 1) as u64))
+        .wrapping_add((position as u64).wrapping_mul(7))
+        .wrapping_add((lane * 3) as u64)
+        % 28;
+
+    let swap_radicals = schedule.root_sum
+        .wrapping_add(weight)
+        .wrapping_add(position as u64)
+        .wrapping_add(case_index as u64)
+        % 2 != 0;
+
+    (multiplier, shift as u8, swap_radicals)
 }
 
+fn inverse_mod_28(multiplier: u8) -> Option<u8> {
+    (1u8..28).find(|candidate| (u16::from(*candidate) * u16::from(multiplier)) % 28 == 1)
+}
+
+fn alphabet_index(character: u16) -> Option<u8> {
+    MORPH_ABJAD_ALPHABET.iter()
+        .position(|candidate| *candidate as u32 == u32::from(character))
+        .and_then(|index| u8::try_from(index).ok())
+}
+
+/// كل بايت يتحول إلى راديكاليْن أساس 28، ثم إلى حرفين أبجديين مشفّرين.
+/// الناتج UTF-16LE للأحرف العربية، وأربع بايتات لكل بايت أصلي.
+pub fn encrypt_morphological(bytes: &[u8], key_root: &[char]) -> Result<Vec<u8>, String> {
+    let schedule = build_morphological_schedule(key_root)?;
+    let capacity = bytes.len().checked_mul(4)
+        .ok_or_else(|| "حجم ناتج التشفير الصرفي تجاوز المجال.".to_owned())?;
+    let mut encoded = Vec::with_capacity(capacity);
+
+    for (position, byte) in bytes.iter().copied().enumerate() {
+        let mut radicals = [byte / 28, byte % 28];
+        let (_, _, swap_radicals) = morphological_position(&schedule, position, 0);
+
+        if swap_radicals {
+            radicals.swap(0, 1);
+        }
+
+        for lane in 0..2 {
+            let (multiplier, shift, _) = morphological_position(&schedule, position, lane);
+            let substituted = (
+                u16::from(radicals[lane]) * u16::from(multiplier) + u16::from(shift)
+            ) % 28;
+            let letter = MORPH_ABJAD_ALPHABET[substituted as usize] as u32;
+            encoded.extend_from_slice(&(letter as u16).to_le_bytes());
+        }
+    }
+
+    Ok(encoded)
+}
+
+/// فك الإبدال وإعادة ترتيب الراديكاليْن ثم استعادة البايت الأصلي.
+pub fn decrypt_morphological(encoded: &[u8], key_root: &[char]) -> Result<Vec<u8>, String> {
+    if encoded.len() % 4 != 0 {
+        return Err("سلسلة الرموز الصرفية مبتورة: طول UTF-16LE غير مكتمل.".to_owned());
+    }
+
+    let schedule = build_morphological_schedule(key_root)?;
+    let mut decoded = Vec::with_capacity(encoded.len() / 4);
+
+    for (position, pair) in encoded.chunks_exact(4).enumerate() {
+        let first_code = u16::from_le_bytes([pair[0], pair[1]]);
+        let second_code = u16::from_le_bytes([pair[2], pair[3]]);
+        let encrypted_radicals = [
+            alphabet_index(first_code).ok_or_else(|| "الحزمة تحتوي رمزاً خارج الأبجدية العربية.".to_owned())?,
+            alphabet_index(second_code).ok_or_else(|| "الحزمة تحتوي رمزاً خارج الأبجدية العربية.".to_owned())?,
+        ];
+
+        let mut radicals = [0u8; 2];
+        for lane in 0..2 {
+            let (multiplier, shift, _) = morphological_position(&schedule, position, lane);
+            let inverse = inverse_mod_28(multiplier)
+                .ok_or_else(|| "تعذر عكس وزن الإبدال الصرفي.".to_owned())?;
+            let shifted_back = (u16::from(encrypted_radicals[lane]) + 28 - u16::from(shift)) % 28;
+            radicals[lane] = ((shifted_back * u16::from(inverse)) % 28) as u8;
+        }
+
+        let (_, _, swap_radicals) = morphological_position(&schedule, position, 0);
+        if swap_radicals {
+            radicals.swap(0, 1);
+        }
+
+        let value = u16::from(radicals[0]) * 28 + u16::from(radicals[1]);
+        if value > u8::MAX as u16 {
+            return Err("أنتج فك الإعراب قيمة تتجاوز مجال البايت.".to_owned());
+        }
+        decoded.push(value as u8);
+    }
+
+    Ok(decoded)
+}
+
+/// بصمة سلامة غير تشفيرية؛ وظيفتها كشف التلف، وليست إثباتاً لمتانة المفتاح.
 fn checksum32(bytes: &[u8]) -> u32 {
     bytes.iter().fold(0x811C_9DC5u32, |hash, byte| {
-        (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
+        hash.rotate_left(5)
+            .wrapping_add(u32::from(*byte))
+            .wrapping_mul(0x0100_0193)
     })
 }
 
-/// فحص سريع لتحديد ما إذا كانت البايتات حزمة مشفّرة.
 pub fn is_cipher_payload(bytes: &[u8]) -> bool {
     bytes.starts_with(CIPHER_MAGIC)
 }
 
-/// إنشاء حزمة مشفّرة؛ لا تتضمن الحزمة المفتاح أو تمثيلاً له.
-pub fn seal_payload(payload: &[u8], key: char) -> Result<Vec<u8>, String> {
+/// إنشاء حزمة صرفية ذات طول أصلي وبصمة سلامة؛ لا تحتوي على مفتاح الجذر.
+pub fn seal_payload(payload: &[u8], key_root: &[char]) -> Result<Vec<u8>, String> {
     let payload_len = u32::try_from(payload.len())
         .map_err(|_| "حجم البرنامج أكبر من مجال حزمة Burhan Cipher.".to_owned())?;
-    let key_value = calculate_abjad(&key.to_string());
-    if key_value == 0 {
-        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
-    }
+    let encrypted = encrypt_morphological(payload, key_root)?;
 
-    let mut encrypted = payload.to_vec();
-    encrypt_bytes(&mut encrypted, key)?;
     let mut envelope = Vec::with_capacity(CIPHER_HEADER_SIZE + encrypted.len());
     envelope.extend_from_slice(CIPHER_MAGIC);
     envelope.push(CIPHER_VERSION);
@@ -100,8 +237,11 @@ pub fn seal_payload(payload: &[u8], key: char) -> Result<Vec<u8>, String> {
     Ok(envelope)
 }
 
-/// فك الحزمة بالمفتاح الذي يقدمه المستخدم. None تعني حمولة عادية غير مشفّرة.
-pub fn unseal_payload(envelope: &[u8], key: char) -> Result<Option<Vec<u8>>, String> {
+/// فك الحزمة باستخدام جذر يقدمه المستخدم؛ None تعني حمولة عادية.
+pub fn unseal_payload(
+    envelope: &[u8],
+    key_root: &[char],
+) -> Result<Option<Vec<u8>>, String> {
     if !is_cipher_payload(envelope) {
         return Ok(None);
     }
@@ -112,28 +252,23 @@ pub fn unseal_payload(envelope: &[u8], key: char) -> Result<Option<Vec<u8>>, Str
         return Err(format!("إصدار Burhan Cipher غير مدعوم: {}.", envelope[4]));
     }
 
-    let key_value = calculate_abjad(&key.to_string());
-    if key_value == 0 {
-        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
-    }
-
     let payload_len = u32::from_le_bytes(
         envelope[5..9].try_into().map_err(|_| "حقل الطول تالف.".to_owned())?,
     ) as usize;
     let expected_checksum = u32::from_le_bytes(
         envelope[9..13].try_into().map_err(|_| "حقل البصمة تالف.".to_owned())?,
     );
-    let expected_total = CIPHER_HEADER_SIZE
-        .checked_add(payload_len)
+    let expected_cipher_len = payload_len.checked_mul(4)
+        .ok_or_else(|| "طول الحمولة الصرفية تجاوز المجال.".to_owned())?;
+    let expected_total = CIPHER_HEADER_SIZE.checked_add(expected_cipher_len)
         .ok_or_else(|| "طول حزمة Burhan Cipher تجاوز المجال.".to_owned())?;
     if envelope.len() != expected_total {
         return Err("طول حزمة Burhan Cipher لا يطابق الطول المسجل.".to_owned());
     }
 
-    let mut decoded = envelope[CIPHER_HEADER_SIZE..].to_vec();
-    decrypt_bytes(&mut decoded, key)?;
-    if checksum32(&decoded) != expected_checksum {
-        return Err("فشلت بصمة سلامة Burhan Cipher؛ المفتاح خاطئ أو الحزمة تالفة.".to_owned());
+    let decoded = decrypt_morphological(&envelope[CIPHER_HEADER_SIZE..], key_root)?;
+    if decoded.len() != payload_len || checksum32(&decoded) != expected_checksum {
+        return Err("فشلت بصمة الحزمة الصرفية؛ المفتاح خاطئ أو البيانات تالفة.".to_owned());
     }
 
     Ok(Some(decoded))
@@ -689,38 +824,49 @@ mod tests {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod burhan_cipher_tests {
-    use super::{decrypt_bytes, encrypt_bytes, seal_payload, unseal_payload};
+    use super::{decrypt_morphological, encrypt_morphological, seal_payload, unseal_payload};
 
     #[test]
-    fn encrypts_and_decrypts_bytes_with_an_abjad_character() {
+    fn morphological_cipher_round_trips_binary_and_arabic_payloads() {
         let original = b"Burhan: \xd8\xa8\xd8\xb1\xd9\x87\xd8\xa7\xd9\x86";
-        let mut encrypted = original.to_vec();
-        encrypt_bytes(&mut encrypted, 'م').unwrap();
+        let encrypted = encrypt_morphological(original, &['ح', 'ي', 'ي']).unwrap();
+        assert_eq!(encrypted.len(), original.len() * 4);
         assert_ne!(encrypted, original);
-        decrypt_bytes(&mut encrypted, 'م').unwrap();
-        assert_eq!(encrypted, original);
+        assert_eq!(decrypt_morphological(&encrypted, &['ح', 'ي', 'ي']).unwrap(), original);
     }
 
     #[test]
-    fn encrypted_envelope_round_trips_with_the_supplied_key() {
+    fn derived_root_and_position_change_the_morphological_code() {
+        let original = [0, 1, 2, 27, 28, 127, 128, 254, 255];
+        let first = encrypt_morphological(&original, &['ح', 'ي', 'ي']).unwrap();
+        let second = encrypt_morphological(&original, &['ك', 'ت', 'ب']).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(decrypt_morphological(&first, &['ح', 'ي', 'ي']).unwrap(), original);
+        assert_eq!(decrypt_morphological(&second, &['ك', 'ت', 'ب']).unwrap(), original);
+    }
+
+    #[test]
+    fn encrypted_envelope_requires_the_same_root_and_rejects_tampering() {
         let original = [0xB8, 7, 0, 0, 0, 0xCD, 0x20];
-        let envelope = seal_payload(&original, 'أ').unwrap();
-        assert!(unseal_payload(&envelope, 'ب').is_err());
-        let decoded = unseal_payload(&envelope, 'أ').unwrap().unwrap();
-        assert_eq!(decoded, original);
+        let envelope = seal_payload(&original, &['ح', 'ي', 'ي']).unwrap();
+        assert!(unseal_payload(&envelope, &['ك', 'ت', 'ب']).is_err());
+        assert_eq!(
+            unseal_payload(&envelope, &['ح', 'ي', 'ي']).unwrap().unwrap(),
+            original
+        );
+
+        let mut damaged = envelope;
+        let last = damaged.len() - 2;
+        let symbol = u16::from_le_bytes([damaged[last], damaged[last + 1]]);
+        let next_symbol = if symbol == 'غ' as u16 { 'ا' as u16 } else { symbol + 1 };
+        damaged[last..last + 2].copy_from_slice(&next_symbol.to_le_bytes());
+        assert!(unseal_payload(&damaged, &['ح', 'ي', 'ي']).is_err());
     }
 
     #[test]
-    fn rejects_tampered_ciphertext_instead_of_executing_it() {
-        let mut envelope = seal_payload(&[0xCD, 0x20], 'ب').unwrap();
-        let last = envelope.len() - 1;
-        envelope[last] ^= 0x40;
-        assert!(unseal_payload(&envelope, 'ب').is_err());
-    }
-
-    #[test]
-    fn does_not_accept_non_abjad_keys() {
-        assert!(encrypt_bytes(&mut [1, 2, 3], 'x').is_err());
+    fn refuses_non_triliteral_or_non_arabic_roots() {
+        assert!(encrypt_morphological(&[1, 2], &['ا', 'ب']).is_err());
+        assert!(encrypt_morphological(&[1, 2], &['a', 'b', 'c']).is_err());
     }
 }
 

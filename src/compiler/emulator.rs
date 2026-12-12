@@ -126,7 +126,7 @@ pub struct BurhanEmulator {
     /// حجم البرنامج الضيف بعد فك الحزمة، لا يشمل ترويسة التشفير.
     program_size: usize,
     /// مفتاح الجُمّل الذي قدّمه المستخدم لتشغيل الحزمة المشفّرة.
-    hell_password: Option<char>,
+    hell_password: Option<String>,
     hell_active: bool,
     mutation_count: usize,
     direction_down: bool,
@@ -215,20 +215,20 @@ impl BurhanEmulator {
     }
 
     /// تشغيل حزمة Burhan Cipher؛ يفك المحاكي الحزمة قبل نسخ التعليمات إلى RAM.
-    pub fn run_kernel_with_key(payload: &[u8], key: char) -> Self {
-        Self::run_kernel_with_key_and_limit(payload, key, DEFAULT_STEP_LIMIT)
+    pub fn run_kernel_with_key(payload: &[u8], key_root: &str) -> Self {
+        Self::run_kernel_with_key_and_limit(payload, key_root, DEFAULT_STEP_LIMIT)
     }
 
     pub fn run_kernel_with_key_and_limit(
         payload: &[u8],
-        key: char,
+        key_root: &str,
         step_limit: usize,
     ) -> Self {
         Self::run_kernel_with_disk_and_key_and_limit(
             payload,
             &[],
             VirtualDisk::new(),
-            Some(key),
+            Some(key_root),
             step_limit,
         )
     }
@@ -236,13 +236,13 @@ impl BurhanEmulator {
     pub fn run_kernel_with_scan_codes_and_key(
         payload: &[u8],
         scan_codes: &[u8],
-        key: char,
+        key_root: &str,
     ) -> Self {
         Self::run_kernel_with_disk_and_key_and_limit(
             payload,
             scan_codes,
             VirtualDisk::new(),
-            Some(key),
+            Some(key_root),
             DEFAULT_STEP_LIMIT,
         )
     }
@@ -266,7 +266,7 @@ impl BurhanEmulator {
         payload: &[u8],
         scan_codes: &[u8],
         disk: VirtualDisk,
-        decryption_key: Option<char>,
+        decryption_key: Option<&str>,
         step_limit: usize,
     ) -> Self {
         let mut emu = Self::default();
@@ -277,8 +277,9 @@ impl BurhanEmulator {
                 emu.stop_reason = Some(StopReason::PasswordRequired);
                 return emu;
             };
-            match unseal_payload(payload, key) {
-                Ok(Some(decoded)) => (decoded, Some(key)),
+            let root: Vec<char> = key.chars().collect();
+            match unseal_payload(payload, &root) {
+                Ok(Some(decoded)) => (decoded, Some(key.to_owned())),
                 Ok(None) | Err(_) => {
                     emu.stop_reason = Some(StopReason::InvalidCiphertext);
                     return emu;
@@ -307,7 +308,7 @@ impl BurhanEmulator {
     }
 
     /// تصدير البرنامج الضيف الحالي كحزمة مشفّرة ذاتية الوصف.
-    pub fn encrypt_current_program(&mut self, key: char) -> Result<Vec<u8>, String> {
+    pub fn encrypt_current_program(&mut self, key_root: &str) -> Result<Vec<u8>, String> {
         if self.program_size == 0 {
             return Err("لا يوجد برنامج محمّل لتشفيره.".to_owned());
         }
@@ -317,8 +318,9 @@ impl BurhanEmulator {
         let program = self.ram
             .get(PAYLOAD_BASE..end)
             .ok_or_else(|| "نطاق البرنامج الضيف خارج RAM المحاكي.".to_owned())?;
-        let sealed = seal_payload(program, key)?;
-        self.hell_password = Some(key);
+        let root: Vec<char> = key_root.chars().collect();
+        let sealed = seal_payload(program, &root)?;
+        self.hell_password = Some(key_root.to_owned());
         Ok(sealed)
     }
 
@@ -368,8 +370,8 @@ impl BurhanEmulator {
 
     /// None تعني أن البرنامج لم يضبط مفتاحاً؛ Some(false) تعني فشل المصادقة
     /// وقد نُفّذ المسح الافتراضي، وSome(true) تعني نجاحها.
-    pub fn authenticate_hell_password(&mut self, candidate: char) -> Option<bool> {
-        let expected = self.hell_password?;
+    pub fn authenticate_hell_password(&mut self, candidate: &str) -> Option<bool> {
+        let expected = self.hell_password.as_deref()?;
         if candidate == expected {
             Some(true)
         } else {
@@ -1554,13 +1556,13 @@ mod sovereignty_tests {
     #[test]
     fn encrypted_payload_requires_a_key_then_decrypts_before_execution() {
         let plain = [0xB8, 9, 0, 0, 0, 0xCD, 0x20];
-        let sealed = seal_payload(&plain, 'أ').unwrap();
+        let sealed = seal_payload(&plain, &['ح', 'ي', 'ي']).unwrap();
 
         let locked = BurhanEmulator::run_kernel(&sealed);
         assert_eq!(locked.stop_reason, Some(StopReason::PasswordRequired));
         assert_eq!(locked.steps, 0);
 
-        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, "حيي");
         assert_eq!(emulator.registers[0], 9);
         assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
         assert_eq!(emulator.ram[PAYLOAD_BASE], 0xB8);
@@ -1568,17 +1570,17 @@ mod sovereignty_tests {
 
     #[test]
     fn wrong_key_is_rejected_before_guest_execution() {
-        let sealed = seal_payload(&[0xCD, 0x20], 'ب').unwrap();
-        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        let sealed = seal_payload(&[0xCD, 0x20], &['ح', 'ي', 'ي']).unwrap();
+        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, "كتب");
         assert_eq!(emulator.stop_reason, Some(StopReason::InvalidCiphertext));
         assert_eq!(emulator.steps, 0);
     }
 
     #[test]
     fn hell_burn_wipes_only_virtual_ram_and_vga_state() {
-        let sealed = seal_payload(&[0xCD, 0x20], 'أ').unwrap();
-        let mut emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
-        assert_eq!(emulator.authenticate_hell_password('ب'), Some(false));
+        let sealed = seal_payload(&[0xCD, 0x20], &['ح', 'ي', 'ي']).unwrap();
+        let mut emulator = BurhanEmulator::run_kernel_with_key(&sealed, "حيي");
+        assert_eq!(emulator.authenticate_hell_password("كتب"), Some(false));
         assert!(emulator.ram.iter().all(|byte| *byte == 0));
         assert!(emulator.vga.iter().all(|pixel| *pixel == 0));
         assert_eq!(emulator.stop_reason, Some(StopReason::HellBurned));

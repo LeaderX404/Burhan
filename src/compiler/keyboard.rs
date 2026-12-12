@@ -154,6 +154,101 @@ pub fn take_last_arabic_character() -> Option<char> {
     take_next_arabic_character()
 }
 
+/// قراءة مؤشر حلقة المفاتيح من الذاكرة المشتركة للنواة.
+fn read_guest_pointer(memory: &[u8], address: u32) -> Result<usize, String> {
+    let start = address as usize;
+    let end = start.checked_add(4).ok_or_else(|| "عنوان مؤشر لوحة المفاتيح تجاوز المجال.".to_owned())?;
+    let bytes = memory.get(start..end)
+        .ok_or_else(|| format!("خلية مؤشر لوحة المفاتيح خارج الذاكرة عند {address:#x}."))?;
+    Ok(u32::from_le_bytes(bytes.try_into().map_err(|_| "خلية مؤشر لوحة المفاتيح تالفة.".to_owned())?) as usize)
+}
+
+fn write_guest_pointer(memory: &mut [u8], address: u32, value: usize) -> Result<(), String> {
+    let value = u32::try_from(value)
+        .map_err(|_| "مؤشر لوحة المفاتيح لا يلائم العنوان 32-bit.".to_owned())?;
+    let start = address as usize;
+    let end = start.checked_add(4).ok_or_else(|| "عنوان مؤشر لوحة المفاتيح تجاوز المجال.".to_owned())?;
+    let cell = memory.get_mut(start..end)
+        .ok_or_else(|| format!("خلية مؤشر لوحة المفاتيح خارج الذاكرة عند {address:#x}."))?;
+    cell.copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+/// إدراج محرف وصل من IRQ1 في حلقة UTF-32 الموجودة في ذاكرة النواة.
+/// ترجع false عندما تكون الحلقة ممتلئة، ولا تكتب خارج مساحة المخزن.
+pub fn enqueue_irq1_character(memory: &mut [u8], character: char) -> Result<bool, String> {
+    let base = BARE_METAL_KEY_BUFFER_ADDRESS as usize;
+    let end = base.checked_add(BARE_METAL_KEY_BUFFER_CAPACITY * 4)
+        .ok_or_else(|| "نطاق مخزن IRQ1 تجاوز المجال.".to_owned())?;
+    if end > memory.len() {
+        return Err("ذاكرة النواة المقدمة لا تحتوي مخزن IRQ1 كاملاً.".to_owned());
+    }
+
+    let mut write = read_guest_pointer(memory, BARE_METAL_KEY_BUFFER_POINTER)?;
+    let mut read = read_guest_pointer(memory, BARE_METAL_KEY_BUFFER_READ_POINTER)?;
+    if write == 0 && read == 0 {
+        write = base;
+        read = base;
+        write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_POINTER, write)?;
+        write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_READ_POINTER, read)?;
+    }
+
+    let valid_pointer = |pointer: usize| {
+        pointer >= base && pointer < end && (pointer - base) % 4 == 0
+    };
+    if !valid_pointer(write) || !valid_pointer(read) {
+        return Err("مؤشرات حلقة IRQ1 غير مصطفّة أو خارج المخزن.".to_owned());
+    }
+
+    let next = if write + 4 == end { base } else { write + 4 };
+    if next == read {
+        return Ok(false);
+    }
+
+    memory[write..write + 4].copy_from_slice(&(character as u32).to_le_bytes());
+    write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_POINTER, next)?;
+    Ok(true)
+}
+
+/// سحب المحرف التالي من مخزن IRQ1 المشترك وتحديث مؤشر القراءة.
+pub fn dequeue_irq1_character(memory: &mut [u8]) -> Result<Option<char>, String> {
+    let base = BARE_METAL_KEY_BUFFER_ADDRESS as usize;
+    let end = base.checked_add(BARE_METAL_KEY_BUFFER_CAPACITY * 4)
+        .ok_or_else(|| "نطاق مخزن IRQ1 تجاوز المجال.".to_owned())?;
+    if end > memory.len() {
+        return Err("ذاكرة النواة المقدمة لا تحتوي مخزن IRQ1 كاملاً.".to_owned());
+    }
+
+    let mut write = read_guest_pointer(memory, BARE_METAL_KEY_BUFFER_POINTER)?;
+    let mut read = read_guest_pointer(memory, BARE_METAL_KEY_BUFFER_READ_POINTER)?;
+    if write == 0 && read == 0 {
+        write = base;
+        read = base;
+        write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_POINTER, write)?;
+        write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_READ_POINTER, read)?;
+    }
+
+    let valid_pointer = |pointer: usize| {
+        pointer >= base && pointer < end && (pointer - base) % 4 == 0
+    };
+    if !valid_pointer(write) || !valid_pointer(read) {
+        return Err("مؤشرات حلقة IRQ1 غير مصطفّة أو خارج المخزن.".to_owned());
+    }
+    if read == write {
+        return Ok(None);
+    }
+
+    let code_point = u32::from_le_bytes(
+        memory[read..read + 4].try_into().map_err(|_| "مدخل IRQ1 مبتور.".to_owned())?,
+    );
+    memory[read..read + 4].fill(0);
+    let next = if read + 4 == end { base } else { read + 4 };
+    write_guest_pointer(memory, BARE_METAL_KEY_BUFFER_READ_POINTER, next)?;
+    let character = char::from_u32(code_point)
+        .ok_or_else(|| "مخزن IRQ1 يحتوي قيمة Unicode غير صالحة.".to_owned())?;
+    Ok(Some(character))
+}
+
 #[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
@@ -169,6 +264,17 @@ mod tests {
         BARE_METAL_SHELL_START_X_ADDRESS, BARE_METAL_SHELL_INPUT_CLEAR_WIDTH,
         BARE_METAL_SHELL_INPUT_START_X,
     };
+
+    #[test]
+    fn writes_and_consumes_irq1_characters_through_the_shared_kernel_memory_ring() {
+        use super::{dequeue_irq1_character, enqueue_irq1_character};
+        let mut memory = vec![0u8; 0x30_000];
+        assert!(enqueue_irq1_character(&mut memory, 'م').unwrap());
+        assert!(enqueue_irq1_character(&mut memory, 'ر').unwrap());
+        assert_eq!(dequeue_irq1_character(&mut memory).unwrap(), Some('م'));
+        assert_eq!(dequeue_irq1_character(&mut memory).unwrap(), Some('ر'));
+        assert_eq!(dequeue_irq1_character(&mut memory).unwrap(), None);
+    }
 
     #[test]
     fn maps_common_qwerty_letter_positions_to_arabic() {
