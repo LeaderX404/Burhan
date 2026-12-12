@@ -291,6 +291,27 @@ mod tests {
     }
 
     #[test]
+    fn variable_update_automatically_dispatches_matching_catalysts() {
+        let mut system = ChemicalSystem::new();
+        system.register_atom(Atom::new(9, "عداد", AtomKind::Variable).unwrap()).unwrap();
+        system.register_catalyst(Catalyst {
+            reaction_id: "تحديث_آلي".to_owned(),
+            trigger: ChemicalTrigger::VariableChanged { atom_id: 9 },
+            action: ChemicalAction::EmitSignal { signal: "تغيرت_القيمة".to_owned() },
+            enabled: true,
+            max_activations: 2,
+            activations: 0,
+        }).unwrap();
+
+        let effects = system.update_atom_value(9, b"new".to_vec()).unwrap();
+        assert_eq!(system.atoms[&9].value, b"new");
+        assert_eq!(effects, vec![(
+            "تحديث_آلي".to_owned(),
+            ChemicalEffect::SignalEmitted { signal: "تغيرت_القيمة".to_owned() },
+        )]);
+    }
+
+    #[test]
     fn catalyst_fires_only_for_its_trigger_and_stops_at_its_activation_limit() {
         let mut system = ChemicalSystem::new();
         system.register_atom(Atom::new(7, "عداد", AtomKind::Variable).unwrap()).unwrap();
