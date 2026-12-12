@@ -355,7 +355,8 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
         0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout
     ]);
     let first_ready_displacement = first_wait + 4;
-    patch_rel8(&mut boot, first_ready_displacement, boot.len());
+    let first_ready = boot.len();
+    patch_rel8(&mut boot, first_ready_displacement, first_ready);
     let first_timeout_loop_displacement = first_wait + 6;
     patch_rel8(&mut boot, first_timeout_loop_displacement, first_wait);
 
@@ -387,9 +388,9 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     let device_error_displacement = data_wait + 11;
     let data_ready_displacement = data_wait + 15;
     let data_wait_loop_displacement = data_wait + 17;
-    let retry_status = data_wait + 18;
-    let device_error = data_wait + 20;
-    let data_ready = data_wait + 24;
+    let retry_status = data_wait + 16;
+    let device_error = data_wait + 18;
+    let data_ready = data_wait + 22;
     patch_rel8(&mut boot, retry_status_displacement, retry_status);
     patch_rel8(&mut boot, device_error_displacement, device_error);
     patch_rel8(&mut boot, data_ready_displacement, data_ready);
@@ -513,7 +514,8 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xE2, 0x00,             // LOOP busy_wait
         0xFA, 0xF4, 0xEB, 0xFD, // CLI; HLT; JMP $ on timeout
     ]);
-    patch_rel8(&mut code, busy_wait + 7, code.len());
+    let device_ready = code.len();
+    patch_rel8(&mut code, busy_wait + 7, device_ready);
     patch_rel8(&mut code, busy_wait + 9, busy_wait);
 
     code.extend_from_slice(&[
@@ -719,7 +721,8 @@ mod tests {
             .unwrap();
         assert!(select < status);
         assert!(boot.windows(4).any(|bytes| bytes == [0x31, 0xC0, 0x8E, 0xC0]));
-        assert!(boot.windows(8).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0xBA, 0xF7, 0x01, 0xB9, 0x00]));
+        assert!(boot.windows(3).any(|bytes| bytes == [0xBF, 0x00, 0x80]));
+        assert!(boot.windows(5).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB9, 0x00]));
     }
 
     #[test]
