@@ -234,10 +234,12 @@ impl ChemicalSystem {
     }
 
     pub fn reaction_ids_for_trigger(&self, trigger: &ChemicalTrigger) -> Vec<String> {
-        self.catalysts.values()
+        let mut reaction_ids = self.catalysts.values()
             .filter(|catalyst| catalyst.enabled && &catalyst.trigger == trigger)
             .map(|catalyst| catalyst.reaction_id.clone())
-            .collect()
+            .collect::<Vec<_>>();
+        reaction_ids.sort_unstable();
+        reaction_ids
     }
 
     /// Execute one matching catalyst. Activation counts prevent reaction loops.
