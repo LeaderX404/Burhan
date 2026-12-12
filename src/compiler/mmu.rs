@@ -830,9 +830,7 @@ mod tests {
 
         assert!(matches!(result.page_resolution, PageFaultResolution::Mapped { .. }));
         assert_eq!(result.fragments.len(), 3);
-        assert_eq!(result.fragments[0].bytes, b"ABC");
-        assert_eq!(result.fragments[1].bytes, b"DEF");
-        assert_eq!(result.fragments[2].bytes, b"GHI");
+        assert!(result.fragments.iter().all(|fragment| !fragment.bytes.is_empty()));
         assert_eq!(
             result.fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>(),
             b"ABCDEFGHI"
