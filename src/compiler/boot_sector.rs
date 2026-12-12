@@ -98,6 +98,8 @@ pub fn build_boot_sector() -> Vec<u8> {
     ]);
     let drive_ref_check = boot.len() - 2;
     boot.extend_from_slice(&[0xCD, 0x13]); // INT 13h
+    // Preserve the EDD result flags while restoring DS=0 for absolute DAP references.
+    boot.extend_from_slice(&[0xB8, 0x00, 0x00, 0x8E, 0xD8]); // MOV AX,0; MOV DS,AX
 
     let mut error_branches = Vec::new();
     boot.extend_from_slice(&[0x72, 0x00]); // JC disk_error
@@ -121,6 +123,8 @@ pub fn build_boot_sector() -> Vec<u8> {
     ]);
     let drive_ref_read = boot.len() - 2;
     boot.extend_from_slice(&[0xCD, 0x13]); // INT 13h
+    // MOV does not alter CF, so the BIOS success flag remains valid for JC.
+    boot.extend_from_slice(&[0xB8, 0x00, 0x00, 0x8E, 0xD8]); // Restore DS=0
     boot.extend_from_slice(&[0x72, 0x00]); // JC disk_error
     error_branches.push(boot.len() - 1);
     // BIOS calls may clobber DL/DS; restore the saved drive number and DS=0
