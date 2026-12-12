@@ -2600,12 +2600,48 @@ fn build_bfs_open_routine(
     Ok(code)
 }
 
+/// Disable paging before clearing the active directory and four page tables.
+fn build_abjad_burn_routine(routine_offset: usize, bss_size: u32) -> Vec<u8> {
+    let mut code = vec![0xFA]; // CLI: no interrupt may use the tables being retired.
+
+    code.extend_from_slice(&[0x0F, 0x20, 0xC0]); // MOV EAX, CR0
+    code.extend_from_slice(&[0x25, 0xFF, 0xFF, 0xFF, 0x7F]); // AND EAX, ~CR0.PG
+    code.extend_from_slice(&[0x0F, 0x22, 0xC0]); // MOV CR0, EAX (paging is now disabled)
+
+    // Scrub only the kernel-owned Abjad root and morphology pages.
+    code.push(0xBF); // MOV EDI, .bss base
+    code.extend_from_slice(&ABJAD_KERNEL_BSS_BASE.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9]); // XOR EAX, EAX; MOV ECX, dword count
+    code.extend_from_slice(&(bss_size / 4).to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
+
+    // The directory plus its four tables occupy 5 * 4 KiB (5120 dwords).
+    code.push(0xBF);
+    code.extend_from_slice(&super::boot_sector::PAGE_DIRECTORY_PHYSICAL.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x00, 0x14, 0x00, 0x00]);
+    code.extend_from_slice(&[0xFC, 0xF3, 0xAB]);
+
+    // Clear the Mode 13h framebuffer without touching disk or firmware memory.
+    code.push(0xBF);
+    code.extend_from_slice(&super::boot_sector::FRAMEBUFFER_ADDRESS.to_le_bytes());
+    code.extend_from_slice(&[0x31, 0xC0, 0xB9, 0x80, 0x3E, 0x00, 0x00]);
+    code.extend_from_slice(&[0xFC, 0xF3, 0xAB]);
+
+    // Terminal state. A reboot reconstructs the boot page tables.
+    code.extend_from_slice(&[0x31, 0xC0, 0x31, 0xDB, 0x31, 0xC9, 0x31, 0xD2, 0x31, 0xF6, 0x31, 0xFF, 0x31, 0xED]);
+    let halt = routine_offset + code.len();
+    code.extend_from_slice(&[0xF4, 0xEB, 0xFD]); // HLT; JMP back to HLT
+    debug_assert_eq!(halt + 2, routine_offset + code.len() - 1);
+    code
+}
+
 fn build_shell_dispatcher(
     dispatcher_offset: usize,
     renderer_offset: usize,
     prompt_draw_offset: usize,
     save_routine_offset: usize,
     open_routine_offset: usize,
+    burn_routine_offset: usize,
     jump_labels: &[(String, usize)],
 ) -> Result<Vec<u8>, String> {
     let line_buffer = super::keyboard::BARE_METAL_SHELL_BUFFER_ADDRESS;
@@ -2658,8 +2694,31 @@ fn build_shell_dispatcher(
     code.extend_from_slice(&[0, 0, 0, 0]);
     prompt_jumps.push(clear_done);
 
-    let try_print = dispatcher_offset + code.len();
+    let try_burn = dispatcher_offset + code.len();
     for displacement in clear_mismatch {
+        patch_rel32(&mut code, displacement, dispatcher_offset, try_burn)?;
+    }
+
+    // احرق: retire Abjad pages, disable paging, scrub kernel memory and framebuffer.
+    let burn_command = "احرق";
+    let burn_chars: Vec<char> = burn_command.chars().collect();
+    code.extend_from_slice(&[0x83, 0x3D]);
+    code.extend_from_slice(&line_length.to_le_bytes());
+    code.push(burn_chars.len() as u8);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_print
+    let mut burn_mismatch = vec![code.len() - 4];
+    for (index, character) in burn_chars.iter().enumerate() {
+        code.push(0xA1);
+        code.extend_from_slice(&(line_buffer + index as u32 * 4).to_le_bytes());
+        code.push(0x3D);
+        code.extend_from_slice(&(*character as u32).to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE try_print
+        burn_mismatch.push(code.len() - 4);
+    }
+    emit_call_rel32(&mut code, dispatcher_offset, burn_routine_offset)?;
+
+    let try_print = dispatcher_offset + code.len();
+    for displacement in burn_mismatch {
         patch_rel32(&mut code, displacement, dispatcher_offset, try_print)?;
     }
 
@@ -3150,6 +3209,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         prompt_draw_offset,
         0,
         0,
+        0,
         &jump_labels,
     )?;
     let save_routine_offset = dispatcher_offset
@@ -3176,8 +3236,12 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(ata_read_template.len())
         .ok_or_else(|| "موضع ATA write routine تجاوز المجال.".to_owned())?;
     let ata_write_template = build_ata_pio_routine(ata_write_offset, true)?;
-    let payload_code_size = ata_write_offset
+    let burn_routine_offset = ata_write_offset
         .checked_add(ata_write_template.len())
+        .ok_or_else(|| "موضع روتين «احرق» تجاوز المجال.".to_owned())?;
+    let burn_template = build_abjad_burn_routine(burn_routine_offset, kernel_bss_size);
+    let payload_code_size = burn_routine_offset
+        .checked_add(burn_template.len())
         .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
 
     // Put all code-addressed data after executable code so absolute references stay stable.
@@ -3274,6 +3338,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         prompt_draw_offset,
         save_routine_offset,
         open_routine_offset,
+        burn_routine_offset,
         &jump_labels,
     )?;
     debug_assert_eq!(shell_dispatcher.len(), dispatcher_template.len());
@@ -3296,6 +3361,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     debug_assert_eq!(ata_read_routine.len(), ata_read_template.len());
     let ata_write_routine = build_ata_pio_routine(ata_write_offset, true)?;
     debug_assert_eq!(ata_write_routine.len(), ata_write_template.len());
+    let burn_routine = build_abjad_burn_routine(burn_routine_offset, kernel_bss_size);
+    debug_assert_eq!(burn_routine.len(), burn_template.len());
 
     let idt_offset = payload_code_size
         .checked_add(inline_data.len())
@@ -3487,6 +3554,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&ata_read_routine);
     debug_assert_eq!(code.len(), ata_write_offset);
     code.extend_from_slice(&ata_write_routine);
+    debug_assert_eq!(code.len(), burn_routine_offset);
+    code.extend_from_slice(&burn_routine);
     debug_assert_eq!(code.len(), payload_code_size);
 
     code.extend_from_slice(&inline_data);
