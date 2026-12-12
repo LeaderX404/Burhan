@@ -203,11 +203,11 @@ impl ChemicalSystem {
         if self.catalysts.contains_key(&catalyst.reaction_id) {
             return Err(ChemistryError::DuplicateReaction(catalyst.reaction_id));
         }
-        match catalyst.action {
+        match &catalyst.action {
             ChemicalAction::SetAtomValue { atom_id, .. }
-                if !self.atoms.contains_key(&atom_id) =>
+                if !self.atoms.contains_key(atom_id) =>
             {
-                return Err(ChemistryError::UnknownAtom(atom_id));
+                return Err(ChemistryError::UnknownAtom(*atom_id));
             }
             _ => {}
         }
