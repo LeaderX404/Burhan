@@ -416,6 +416,25 @@ impl FissionEngine {
         Ok(())
     }
 
+    /// Apply neutron-producing chemistry effects to the bounded scheduler queue.
+    /// Variable-change catalysts use this bridge; signal/atom-update effects remain
+    /// available to their owning subsystem.
+    pub fn apply_chemical_effects<I>(
+        &mut self,
+        effects: I,
+        generation: u16,
+    ) -> Result<(), FissionError>
+    where
+        I: IntoIterator<Item = ChemicalEffect>,
+    {
+        for effect in effects {
+            if let ChemicalEffect::NeutronRequested { task_id, fragment_index } = effect {
+                self.emit_neutron(task_id, fragment_index, generation, NeutronCause::Catalyst)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn task(&self, task_id: u64) -> Option<&FissionTask> {
         self.tasks.get(&task_id)
     }
@@ -745,6 +764,35 @@ mod tests {
             ChemicalEffect::NeutronRequested { task_id: 12, fragment_index: 2 },
         ]);
         assert_eq!(engine.pending_neutron_count(), 1); // duplicate target is coalesced
+    }
+
+    #[test]
+    fn variable_change_catalyst_can_emit_a_neutron_into_the_fission_queue() {
+        let task_id = 14;
+        let mut engine = FissionEngine::new();
+        engine.register_task(task_id, "task", b"abcd".to_vec(), 2).unwrap();
+        engine.fission_task(task_id).unwrap();
+        let first = engine.dispatch_next().unwrap().unwrap();
+        assert_eq!(first.fragment.index, 0);
+
+        let mut chemistry = ChemicalSystem::new();
+        chemistry.register_atom(super::super::chemistry::Atom::new(
+            44, "إشارة", super::super::chemistry::AtomKind::Variable,
+        ).unwrap()).unwrap();
+        chemistry.register_catalyst(Catalyst {
+            reaction_id: "react-on-change".to_owned(),
+            trigger: ChemicalTrigger::VariableChanged { atom_id: 44 },
+            action: ChemicalAction::EmitNeutron { task_id, fragment_index: 1 },
+            enabled: true,
+            max_activations: 1,
+            activations: 0,
+        }).unwrap();
+
+        let effects = chemistry.update_atom_value(44, b"changed".to_vec()).unwrap();
+        engine.apply_chemical_effects(effects.into_iter().map(|(_, effect)| effect), 1).unwrap();
+        assert_eq!(engine.pending_neutron_count(), 1);
+        engine.complete_fragment(task_id, 0).unwrap(); // Coalesces with the catalyst neutron.
+        assert_eq!(engine.dispatch_next().unwrap().unwrap().fragment.index, 1);
     }
 
     #[test]
