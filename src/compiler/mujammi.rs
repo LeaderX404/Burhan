@@ -1559,7 +1559,11 @@ fn emit_baremetal_pointer_load(code: &mut Vec<u8>, address: u32, register: &str)
 }
 
 /// Build a protected-mode preamble for the 320x200x256 Mode 13h framebuffer.
-fn build_baremetal_preamble(idtr_address: u32, bss_size: u32) -> Vec<u8> {
+fn build_baremetal_preamble(
+    idtr_address: u32,
+    bss_size: u32,
+    weight_pages: &[(u32, u64)],
+) -> Vec<u8> {
     let mut code = Vec::new();
     let key_buffer_base = super::keyboard::BARE_METAL_KEY_BUFFER_ADDRESS;
     let write_pointer = super::keyboard::BARE_METAL_KEY_BUFFER_POINTER;
@@ -1573,6 +1577,31 @@ fn build_baremetal_preamble(idtr_address: u32, bss_size: u32) -> Vec<u8> {
     code.extend_from_slice(&[0x31, 0xC0, 0xB9]);
     code.extend_from_slice(&(bss_size / 4).to_le_bytes()); // MOV ECX, .bss dword count
     code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
+
+    // Populate morphology-page identities, then protect those pages read-only.
+    for (page_base, logical_id) in weight_pages {
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [page], identity low
+        code.extend_from_slice(&page_base.to_le_bytes());
+        code.extend_from_slice(&(*logical_id as u32).to_le_bytes());
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [page + 4], identity high
+        code.extend_from_slice(&page_base.checked_add(4).expect("weight page offset fits").to_le_bytes());
+        code.extend_from_slice(&((*logical_id >> 32) as u32).to_le_bytes());
+
+        let pte_address = super::boot_sector::PAGE_TABLES_PHYSICAL
+            .checked_add((*page_base / super::boot_sector::X86_PAGE_SIZE) * 4)
+            .expect("Abjad page-table entry address fits");
+        code.extend_from_slice(&[0x81, 0x25]); // AND dword [PTE], 0xFFFFFFFD (clear RW)
+        code.extend_from_slice(&pte_address.to_le_bytes());
+        code.extend_from_slice(&0xFFFF_FFFDu32.to_le_bytes());
+    }
+    if !weight_pages.is_empty() {
+        // CR0.WP makes supervisor writes obey read-only PTE permissions.
+        code.extend_from_slice(&[0x0F, 0x20, 0xC0]); // MOV EAX, CR0
+        code.extend_from_slice(&[0x0D, 0x00, 0x00, 0x01, 0x00]); // OR EAX, CR0.WP
+        code.extend_from_slice(&[0x0F, 0x22, 0xC0]); // MOV CR0, EAX
+        code.extend_from_slice(&[0x0F, 0x20, 0xD8]); // MOV EBX, CR3
+        code.extend_from_slice(&[0x0F, 0x22, 0xDB]); // MOV CR3, EBX (flush TLB)
+    }
 
     code.extend_from_slice(&[
         0xBF, 0x00, 0x00, 0x0A, 0x00, // MOV EDI, 0xA0000
@@ -3061,6 +3090,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let (statements, _, variables) = parse_program(source)?;
     let mut abjad_pages = AbjadPageTable::new();
     let mut variable_addresses = HashMap::<String, (u32, u32, u64)>::new();
+    let mut weight_page_records = Vec::<(u32, u64)>::new();
 
     let mut variable_order: Vec<(String, u64, usize)> = variables.iter()
         .map(|(name, layout)| (name.clone(), layout.resolved_address, layout.capacity))
@@ -3081,7 +3111,9 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
     if !variables.is_empty() {
         for pattern in ["AlTaf3ila", "AlAmiya", "AlRasmi"] {
-            abjad_pages.map_weight_pattern(pattern, 128)?;
+            let identity = stable_weight_identity(pattern);
+            let physical_base = abjad_pages.map_weight(identity, pattern, 128)?;
+            weight_page_records.push((physical_base, identity));
         }
     }
     let kernel_bss_size = abjad_pages.total_bytes();
@@ -3120,7 +3152,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     let mut statement_offsets = Vec::with_capacity(statements.len());
-    let mut statement_code_size = build_baremetal_preamble(0, kernel_bss_size).len();
+    let mut statement_code_size = build_baremetal_preamble(0, kernel_bss_size, &weight_page_records).len();
     for statement in &statements {
         statement_offsets.push(statement_code_size);
         statement_code_size = statement_code_size
@@ -3377,8 +3409,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(u32::try_from(idtr_offset).map_err(|_| "عنوان IDTR تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
 
-    let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size);
-    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0, kernel_bss_size).len());
+    let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size, &weight_page_records);
+    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0, kernel_bss_size, &weight_page_records).len());
 
     let mut code_labels = HashMap::<String, usize>::new();
     let mut function_labels = HashMap::<String, usize>::new();
