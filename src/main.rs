@@ -241,7 +241,12 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         .ok_or_else(|| "لم يُحدّد ملف مصدر؛ استخدم -f examples/hello.burhan.".to_owned())?;
     let source = std::fs::read_to_string(&input_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
-    let output_path = output_path.unwrap_or_else(|| input_path.with_extension("img"));
+    let default_output_name = input_path.file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("burhan");
+    let output_path = output_path.unwrap_or_else(|| {
+        std::path::PathBuf::from(format!("{default_output_name}.img"))
+    });
 
     if output_path.extension()
         .and_then(|extension| extension.to_str())

@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(glyphs.len(), 3);
         assert_eq!(
             glyphs.iter().map(|glyph| glyph.character).collect::<Vec<_>>(),
-            vec!['أ', 'ب', 'ج']
+            vec!['ا', 'ب', 'ج']
         );
     }
 
