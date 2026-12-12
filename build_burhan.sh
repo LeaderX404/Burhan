@@ -20,6 +20,7 @@ cargo run --quiet -- build -f examples/hello.burhan -o build/hello.img
 printf '\n[Burhan] Bare-Metal images created:\n'
 printf '  build/compiler.img\n'
 printf '  build/hello.img\n'
+printf '[Burhan] The development boot PIN is embedded in the boot sector.\n'
 
 if command -v qemu-system-i386 >/dev/null 2>&1; then
     printf '\n[Burhan] QEMU is available. Run either image with:\n'

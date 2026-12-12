@@ -288,7 +288,7 @@ fn compile_source_file_image(
     let code = if is_bootstrap_compiler {
         compile_bootstrap_compiler(source)?
     } else {
-        compile_baremetal_program(source)?
+        compiler::mujammi::compile_bootstrap_baremetal(source)?
     };
 
     if code.len() > compiler::boot_sector::MAX_PAYLOAD_SIZE {
