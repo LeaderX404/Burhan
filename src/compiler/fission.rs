@@ -237,6 +237,9 @@ impl FissionEngine {
         if payload_len < fragment_count {
             return Err(FissionError::InvalidFragmentCount);
         }
+        if self.pending_neutrons.len() >= MAX_PENDING_NEUTRONS {
+            return Err(FissionError::NeutronQueueFull);
+        }
         let resident_fission_bytes = self.tasks.values().try_fold(0usize, |total, task| {
             let task_bytes = task.fragments.iter()
                 .try_fold(0usize, |sum, fragment| sum.checked_add(fragment.bytes.len()))?;
@@ -316,24 +319,32 @@ impl FissionEngine {
         let Some(activation) = self.dispatch_next()? else {
             return Ok(None);
         };
-        let trigger = ChemicalTrigger::FragmentReached {
-            task_id: activation.fragment.task_id,
-            fragment_index: activation.fragment.index,
-        };
-        let reaction_ids = chemistry.reaction_ids_for_trigger(&trigger);
+        let triggers = [
+            ChemicalTrigger::FragmentReached {
+                task_id: activation.fragment.task_id,
+                fragment_index: activation.fragment.index,
+            },
+            ChemicalTrigger::NeutronReceived {
+                task_id: activation.neutron.task_id,
+                fragment_index: activation.neutron.target_fragment,
+            },
+        ];
         let mut catalyst_effects = Vec::new();
-        for reaction_id in reaction_ids {
-            if let Some(effect) = chemistry.catalyze(&reaction_id, &trigger)? {
-                match effect {
-                    ChemicalEffect::NeutronRequested { task_id, fragment_index } => {
-                        let generation = activation.neutron.generation.saturating_add(1);
-                        self.emit_neutron(task_id, fragment_index, generation, NeutronCause::Catalyst)?;
-                        catalyst_effects.push(ChemicalEffect::NeutronRequested {
-                            task_id,
-                            fragment_index,
-                        });
+        for trigger in triggers {
+            let reaction_ids = chemistry.reaction_ids_for_trigger(&trigger);
+            for reaction_id in reaction_ids {
+                if let Some(effect) = chemistry.catalyze(&reaction_id, &trigger)? {
+                    match effect {
+                        ChemicalEffect::NeutronRequested { task_id, fragment_index } => {
+                            let generation = activation.neutron.generation.saturating_add(1);
+                            self.emit_neutron(task_id, fragment_index, generation, NeutronCause::Catalyst)?;
+                            catalyst_effects.push(ChemicalEffect::NeutronRequested {
+                                task_id,
+                                fragment_index,
+                            });
+                        }
+                        other => catalyst_effects.push(other),
                     }
-                    other => catalyst_effects.push(other),
                 }
             }
         }
