@@ -273,9 +273,8 @@ impl AbjadPageFaultHandler {
         Ok(())
     }
 
-    /// Infer the most likely Abjad page class and pattern from the faulting address.
-    /// Registered logical identities win; otherwise a deterministic identity is
-    /// derived inside the reserved root/pattern arena.
+    /// Infer the page class and closest registered pattern from its backing metadata.
+    /// An address alone cannot identify a lexical root or reconstruct its contents.
     pub fn infer_page_location(
         &self,
         address: usize,
@@ -286,20 +285,15 @@ impl AbjadPageFaultHandler {
             return Err(PageFaultError::OutsideAbjadWindow);
         }
         let kind = page_kind_for(virtual_page).ok_or(PageFaultError::InvalidPageClass)?;
-        if let Some(binding) = self.bindings.get(&virtual_page) {
-            return Ok(PageLocationInference {
-                virtual_page,
-                logical_id: binding.logical_id,
-                kind: binding.kind,
-                root_name: binding.root_name.clone(),
-                selected_pattern: binding.selected_pattern.clone(),
-            });
-        }
-
-        // An address carries no linguistic identity by itself. Refuse to invent
-        // a root name: the kernel must register its backing metadata before paging.
-        let _ = kind;
-        Err(PageFaultError::InvalidBackingPage)
+        let binding = self.bindings.get(&virtual_page)
+            .ok_or(PageFaultError::InvalidBackingPage)?;
+        Ok(PageLocationInference {
+            virtual_page,
+            logical_id: binding.logical_id,
+            kind,
+            root_name: binding.root_name.clone(),
+            selected_pattern: binding.selected_pattern.clone(),
+        })
     }
 
     /// Resolve a read fault by default. Use resolve_page_fault_with_access when
