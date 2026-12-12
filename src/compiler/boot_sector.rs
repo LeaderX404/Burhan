@@ -146,6 +146,10 @@ pub fn build_boot_sector() -> Vec<u8> {
 
     let drive_offset = boot.len();
     boot.push(0);
+    // The EDD Disk Address Packet must be 4-byte aligned.
+    while boot.len() % 4 != 0 {
+        boot.push(0);
+    }
     let dap_offset = boot.len();
     boot.extend_from_slice(&[
         0x10, 0x00,                         // DAP size and reserved byte
@@ -333,7 +337,7 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
         0x8E, 0xE0,                   // MOV FS, AX
         0x8E, 0xE8,                   // MOV GS, AX
         0x8E, 0xD0,                   // MOV SS, AX
-        0xBC, 0x00, 0xF0, 0x09,       // MOV ESP, 9F000h
+        0xBC, 0x00, 0xF0, 0x09, 0x00, // MOV ESP, 9F000h
         0xBE, 0x00, 0x00, 0x02, 0x00, // MOV ESI, 20000h
         0xBF, 0x00, 0x00, 0x10, 0x00, // MOV EDI, 100000h
         0xB9, 0, 0, 0, 0,             // MOV ECX, payload_len
@@ -468,6 +472,7 @@ mod tests {
         assert!(stage2.windows(3).any(|bytes| bytes == [0x0F, 0x20, 0xC0]));
         assert!(stage2.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xC0]));
         assert!(stage2.windows(2).any(|bytes| bytes == [0xF3, 0xA4]));
+        assert!(stage2.windows(5).any(|bytes| bytes == [0xBC, 0x00, 0xF0, 0x09, 0x00]));
         assert!(stage2.windows(2).any(|bytes| bytes == [0xC6, 0x05]));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x100000);
     }
