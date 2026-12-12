@@ -4172,4 +4172,14 @@ mod abjad_kernel_page_table_tests {
         assert!(code.windows(pointer.len()).any(|window| window == pointer));
         assert!(code.windows(2).any(|window| window == [0xC7, 0x05]));
     }
+
+    #[test]
+    fn kernel_shell_burn_disables_paging_before_scrubbing_page_tables() {
+        let code = compile_baremetal_program("اطبع \"جاهز\"").unwrap();
+        assert!(code.windows(3).any(|window| window == [0x0F, 0x20, 0xC0])); // Read CR0
+        assert!(code.windows(5).any(|window| window == [0x25, 0xFF, 0xFF, 0xFF, 0x7F])); // Clear PG
+        assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xC0])); // Write CR0
+        assert!(code.windows(5).any(|window| window == [0xBF, 0x00, 0x00, 0x07, 0x00])); // Page directory
+        assert!(code.windows(3).any(|window| window == [0xFC, 0xF3, 0xAB])); // Bounded scrub
+    }
 }
