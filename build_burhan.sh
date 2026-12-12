@@ -1,7 +1,6 @@
 #!/bin/sh
-# Stage-0 bootstrap: Rust compiles Burhan source into hosted x86-64 ELF programs.
-# This is not full self-hosting yet; compiler.elf demonstrates the Burhan lexer
-# directive, but it cannot compile another source file on its own.
+# Stage-0 bootstrap using Rust to translate Burhan sources into bare-metal disk images.
+# This demonstrates the first bootstrap stage; it does not yet remove Rust from the toolchain.
 
 set -eu
 
@@ -12,23 +11,14 @@ mkdir -p build
 printf '\n[Burhan] Running compiler tests...\n'
 cargo test --all-targets --features unit-tests
 
-printf '\n[Burhan] Compiling the Burhan lexer seed...\n'
-cargo run --quiet -- build -f compiler.burhan -o build/compiler.elf
+printf '\n[Burhan] Building the Burhan lexer seed as a bare-metal image...\n'
+cargo run --quiet -- build -f compiler.burhan -o build/compiler.img
 
-printf '\n[Burhan] Compiling the first multi-function program...\n'
-cargo run --quiet -- build -f examples/hello.burhan -o build/hello.elf
+printf '\n[Burhan] Building the first multi-function example as a bare-metal image...\n'
+cargo run --quiet -- build -f examples/hello.burhan -o build/hello.img
 
-case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64)
-        printf '\n[Burhan] Running compiler.elf (lexer demonstration)...\n'
-        ./build/compiler.elf
-        printf '\n[Burhan] Running hello.elf...\n'
-        ./build/hello.elf
-        ;;
-    *)
-        printf '\n[Burhan] ELF files built. Execution is skipped on this host; target is Linux x86-64.\n'
-        ;;
-esac
-
-printf '\n[Burhan] Stage-0 bootstrap complete.\n'
-printf '[Burhan] Full Rust independence still requires runtime string input, iteration, token storage, and self-hosted code generation.\n'
+printf '\n[Burhan] Images are ready for QEMU or a physical IDE-compatible target.\n'
+printf '[Burhan] Example: qemu-system-i386 -drive format=raw,file=build/hello.img\n'
+printf '[Burhan] The development boot PIN is embedded in the boot sector.\n'
+printf '[Burhan] Stage-0 remains Rust-hosted; self-hosting needs Burhan runtime input, token storage,\n'
+printf '[Burhan] iteration, and native code generation implemented in Burhan itself.\n'
