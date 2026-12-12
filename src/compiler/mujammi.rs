@@ -159,13 +159,14 @@ impl Default for AbjadMMU {
 pub struct AbjadPhysicalPageEntry {
     pub kind: AbjadPageKind,
     pub logical_id: u64,
+    pub virtual_base: u32,
     pub physical_base: u32,
     pub page_count: u32,
     pub owner: String,
 }
 
-/// Kernel-side allocator that maps Abjad identities onto real, identity-mapped
-/// physical pages. x86 paging performs the final linear-to-physical translation.
+/// Kernel-side allocator assigning Abjad virtual pages to physical .bss frames.
+/// Generated x86 PTEs perform the virtual-to-physical translation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AbjadPageTable {
     pub entries: Vec<AbjadPhysicalPageEntry>,
@@ -220,8 +221,16 @@ impl AbjadPageTable {
         };
         let byte_offset = page_index.checked_mul(self.page_size)
             .ok_or_else(|| "إزاحة صفحة Abjad تجاوزت المجال.".to_owned())?;
+        if page_index.checked_add(page_count)
+            .is_none_or(|end| end > super::boot_sector::ABJAD_VIRTUAL_PAGE_COUNT)
+        {
+            return Err("تجاوز فضاء العناوين الافتراضية المخصص لـAbjad.".to_owned());
+        }
         let physical_base = self.physical_base.checked_add(byte_offset)
             .ok_or_else(|| "عنوان صفحة Abjad الفيزيائي تجاوز المجال.".to_owned())?;
+        let virtual_base = super::boot_sector::ABJAD_KERNEL_VIRTUAL_BASE
+            .checked_add(byte_offset)
+            .ok_or_else(|| "عنوان صفحة Abjad الافتراضي تجاوز المجال.".to_owned())?;
         let next_page = page_index.checked_add(page_count)
             .ok_or_else(|| "عدد صفحات Abjad تجاوز المجال.".to_owned())?;
         let physical_end = self.physical_base.checked_add(
@@ -235,6 +244,7 @@ impl AbjadPageTable {
         self.entries.push(AbjadPhysicalPageEntry {
             kind,
             logical_id,
+            virtual_base,
             physical_base,
             page_count,
             owner: owner.to_owned(),
@@ -246,7 +256,7 @@ impl AbjadPageTable {
                     .ok_or_else(|| "عدد صفحات الأوزان تجاوز المجال.".to_owned())?;
             }
         }
-        Ok(physical_base)
+        Ok(virtual_base)
     }
 
     pub fn map_root(&mut self, logical_id: u64, name: &str, bytes: usize) -> Result<u32, String> {
@@ -273,7 +283,42 @@ impl AbjadPageTable {
         if page_offset >= capacity {
             return None;
         }
+        entry.virtual_base.checked_add(page_offset)
+    }
+
+    pub fn translate_physical(
+        &self,
+        kind: AbjadPageKind,
+        logical_id: u64,
+        page_offset: u32,
+    ) -> Option<u32> {
+        let entry = self.entries.iter()
+            .find(|entry| entry.kind == kind && entry.logical_id == logical_id)?;
+        let capacity = entry.page_count.checked_mul(self.page_size)?;
+        if page_offset >= capacity {
+            return None;
+        }
         entry.physical_base.checked_add(page_offset)
+    }
+
+    /// Return one (virtual base, physical frame, PTE flags) tuple per mapped page.
+    pub fn pte_mappings(&self) -> Vec<(u32, u32, u32)> {
+        let mut mappings = Vec::new();
+        for entry in &self.entries {
+            let flags = match entry.kind {
+                AbjadPageKind::Roots => 0x03, // present | writable
+                AbjadPageKind::Weights => 0x01, // present | read-only
+            };
+            for page in 0..entry.page_count {
+                let offset = page * self.page_size;
+                mappings.push((
+                    entry.virtual_base + offset,
+                    entry.physical_base + offset,
+                    flags,
+                ));
+            }
+        }
+        mappings
     }
 
     pub fn root_pages(&self) -> u32 { self.root_page_count }
