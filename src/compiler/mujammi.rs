@@ -3181,6 +3181,24 @@ fn emit_draw_glyph(
 /// Static Arabic text is context-shaped by the compiler. The IRQ1 handler queues
 /// Unicode code points; the kernel consumer selects isolated glyphs and draws
 /// them through the 0xA0000 framebuffer. No OS syscalls or ELF structures are emitted.
+/// Compile a Burhan bootstrap source using the Rust stage-0 compiler into bare-metal x86 code.
+/// The resulting payload uses the Mode 13h VGA framebuffer and Burhan's Arabic bitmap font;
+/// it contains no Linux ELF header or syscall ABI.
+pub fn compile_bootstrap_baremetal(source: &str) -> Result<Vec<u8>, String> {
+    let code = compile_baremetal_program(source)?;
+    if code.is_empty() {
+        return Err("مترجم التمهيد أنتج حمولة فارغة.".to_owned());
+    }
+    if code.len() > super::boot_sector::MAX_PAYLOAD_SIZE {
+        return Err(format!(
+            "حمولة مترجم التمهيد {} بايت تتجاوز سعة صورة الإقلاع {} بايت.",
+            code.len(),
+            super::boot_sector::MAX_PAYLOAD_SIZE
+        ));
+    }
+    Ok(code)
+}
+
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     const PAYLOAD_BASE: u32 = super::boot_sector::PAYLOAD_LOAD_ADDRESS;
     const IDT_SIZE: usize = 256 * 8;
@@ -4507,5 +4525,24 @@ mod bootstrap_frontend_tests {
             .any(|window| window == "رمز 1: اطبع\n".as_bytes()));
         assert!(compiled.data.windows("رمز 2: التحية\n".len())
             .any(|window| window == "رمز 2: التحية\n".as_bytes()));
+    }
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod baremetal_bootstrap_tests {
+    use super::compile_bootstrap_baremetal;
+    use crate::compiler::boot_sector::{build_bootable_image, BOOT_SIGNATURE, DISK_IMAGE_SIZE};
+
+    #[test]
+    fn compiler_seed_lowers_to_a_bootable_mode13h_image_payload() {
+        let source = include_str!("../../compiler.burhan");
+        let payload = compile_bootstrap_baremetal(source).unwrap();
+        let image = build_bootable_image(payload);
+
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
+        assert_eq!(&image[510..512], &BOOT_SIGNATURE);
+        assert!(image.windows(2).any(|bytes| bytes == [0xE8, 0x00])
+            || image[1024..].iter().any(|byte| *byte == 0xE8));
+        assert!(image[1024..].windows(2).any(|bytes| bytes == [0xE4, 0x60]));
     }
 }
