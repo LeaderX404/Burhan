@@ -259,6 +259,21 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&[0xB8, 0x7F, 0x00]); // MOV AX, 127
 
     let count_ready = code.len();
+    // EDD transfers must not cross a 64 KiB physical boundary on legacy BIOSes.
+    // When the current segment is ...:0xFE0, only one 512-byte sector remains
+    // before the next aligned 64 KiB boundary. Read that sector, then continue.
+    code.extend_from_slice(&[0x8B, 0x1E, 0x00, 0x00]); // MOV BX, [DAP.buffer_segment]
+    let buffer_segment_ref = code.len() - 2;
+    code.extend_from_slice(&[0x81, 0xE3, 0xFF, 0x0F]); // AND BX, 0x0FFF
+    code.extend_from_slice(&[0x81, 0xFB, 0xE0, 0x0F]); // CMP BX, 0x0FE0
+    code.extend_from_slice(&[0x75, 0x00]); // JNE transfer_count_ready
+    let no_boundary_fragment_branch = code.len() - 1;
+    code.extend_from_slice(&[0x83, 0xF8, 0x01]); // CMP AX, 1
+    code.extend_from_slice(&[0x76, 0x00]); // JBE transfer_count_ready
+    let one_sector_already_branch = code.len() - 1;
+    code.extend_from_slice(&[0xB8, 0x01, 0x00]); // MOV AX, 1
+
+    let transfer_count_ready = code.len();
     code.extend_from_slice(&[0xA3, 0x00, 0x00]); // MOV [DAP.count], AX
     let dap_count_write_ref = code.len() - 2;
     code.extend_from_slice(&[0xBE, 0x00, 0x00]); // MOV SI, DAP
@@ -375,6 +390,7 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
     patch_u16(&mut code, dap_count_write_ref, dap_offset + 2)?;
     patch_u16(&mut code, dap_count_read_ref, dap_offset + 2)?;
     patch_u16(&mut code, dap_pointer_ref, dap_offset)?;
+    patch_u16(&mut code, buffer_segment_ref, dap_offset + 6)?;
     patch_u16(&mut code, lba_update_ref, dap_offset + 8)?;
     patch_u16(&mut code, segment_update_ref, dap_offset + 6)?;
     patch_u16(&mut code, gdtr_operand, gdtr_offset)?;
@@ -384,6 +400,8 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
         .copy_from_slice(&(payload_len as u32).to_le_bytes());
 
     patch_rel8(&mut code, count_ready_branch, count_ready)?;
+    patch_rel8(&mut code, no_boundary_fragment_branch, transfer_count_ready)?;
+    patch_rel8(&mut code, one_sector_already_branch, transfer_count_ready)?;
     patch_rel8(&mut code, disk_error_branch, disk_error)?;
     patch_rel8(&mut code, load_loop_branch, load_loop)?;
     patch_rel8(&mut code, load_done_branch, load_done)?;
