@@ -508,8 +508,10 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xEE,                   // OUT DX, AL
         0xBA, 0xF6, 0x03,       // MOV DX, alternate status/control (3F6h)
         0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
-        0xB9, 0x40, 0x42, 0x0F, 0x00, // MOV ECX, ATA_PIO_POLL_LIMIT
     ]);
+    code.push(0xB9); // MOV ECX, ATA_PIO_POLL_LIMIT
+    code.extend_from_slice(&ATA_PIO_POLL_LIMIT.to_le_bytes());
+
     let busy_wait = code.len();
     code.extend_from_slice(&[
         0xBA, 0xF7, 0x01,       // MOV DX, 1F7h
@@ -538,9 +540,9 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xB0, 0x20, 0xEE,       // READ SECTORS
     ]);
 
-    code.extend_from_slice(&[
-        0xB9, 0x40, 0x42, 0x0F, 0x00, // MOV ECX, ATA_PIO_POLL_LIMIT
-    ]);
+    code.push(0xB9); // MOV ECX, ATA_PIO_POLL_LIMIT
+    code.extend_from_slice(&ATA_PIO_POLL_LIMIT.to_le_bytes());
+
     let drq_wait = code.len();
     code.extend_from_slice(&[
         0xEC,                   // IN AL, DX (DX remains 1F7h after READ command)
