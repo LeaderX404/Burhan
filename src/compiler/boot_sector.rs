@@ -669,6 +669,9 @@ mod x86_paging_and_boot_lock_tests {
         assert_eq!(&default_sector[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
         assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x16]));
         assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x1A]));
+        assert!(default_sector.windows(5).any(|bytes| bytes == [0xFB, 0xB4, 0x00, 0xCD, 0x1A]));
+        assert!(default_sector.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0x20, 0xEE]));
+        assert!(!default_sector.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0x30, 0xEE]));
         assert!(default_sector.windows(b"BURHAN PROTECTED".len())
             .any(|bytes| bytes == b"BURHAN PROTECTED"));
         assert!(default_sector.windows(DEFAULT_BOOT_PIN.len())
