@@ -736,6 +736,27 @@ mod tests {
     }
 
     #[test]
+    fn protected_mode_and_stage_two_use_explicit_far_jumps() {
+        let boot = build_boot_sector();
+
+        let protected_jump = boot.windows(2)
+            .position(|bytes| bytes == [0x66, 0xEA])
+            .expect("real-mode to 32-bit protected-mode far jump");
+        let protected_offset = u32::from_le_bytes(
+            boot[protected_jump + 2..protected_jump + 6].try_into().unwrap()
+        );
+        let protected_selector = u16::from_le_bytes(
+            boot[protected_jump + 6..protected_jump + 8].try_into().unwrap()
+        );
+        assert!((0x7C00..0x7E00).contains(&protected_offset));
+        assert_eq!(protected_selector, 0x08);
+
+        assert!(boot.windows(7).any(|bytes| {
+            bytes == [0xEA, 0x00, 0x80, 0x00, 0x00, 0x08, 0x00]
+        }), "protected mode must far-jump to stage two at 0000:8000");
+    }
+
+    #[test]
     fn stage_one_waits_for_drq_and_has_a_bounded_timeout() {
         let boot = build_boot_sector();
         assert!(boot.windows(2).any(|bytes| bytes == [0xA8, 0x80]));
