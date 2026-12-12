@@ -1573,6 +1573,95 @@ fn baremetal_draw_text_size(text: &str) -> Result<usize, String> {
         .ok_or_else(|| "عدد الحروف المرسومة تجاوز المجال.".to_owned())
 }
 
+/// Encode the small integer/control instruction subset used by 32-bit Burhan kernels.
+/// Register names retain their language-facing RAX/RBX spellings but are emitted
+/// as 32-bit EAX/EBX opcodes: no REX prefixes are legal in protected-mode 32-bit code.
+fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
+    let instruction = instruction.trim();
+    let (mnemonic, operands) = instruction
+        .split_once(' ')
+        .map(|(mnemonic, operands)| (mnemonic.to_ascii_uppercase(), operands.trim()))
+        .unwrap_or_else(|| (instruction.to_ascii_uppercase(), ""));
+
+    let register_code = |name: &str| -> Option<u8> {
+        match name.trim().to_ascii_uppercase().as_str() {
+            "RAX" | "EAX" => Some(0),
+            "RCX" | "ECX" => Some(1),
+            "RDX" | "EDX" => Some(2),
+            "RBX" | "EBX" => Some(3),
+            "RSP" | "ESP" => Some(4),
+            "RBP" | "EBP" => Some(5),
+            "RSI" | "ESI" => Some(6),
+            "RDI" | "EDI" => Some(7),
+            _ => None,
+        }
+    };
+
+    let immediate = |text: &str| -> Result<u32, String> {
+        let value = text.trim();
+        if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
+            return u32::from_str_radix(hex, 16)
+                .map_err(|_| format!("قيمة فورية 32-bit غير صالحة: «{value}»."));
+        }
+        if let Some(number) = parse_arabic_number(value) {
+            return Ok(number as u32);
+        }
+        value.parse::<i32>()
+            .map(|number| number as u32)
+            .map_err(|_| format!("قيمة فورية 32-bit غير صالحة: «{value}»."))
+    };
+
+    if mnemonic == "RET" && operands.is_empty() {
+        return Ok(vec![0xC3]);
+    }
+    if mnemonic == "INT" {
+        let vector = immediate(operands)?;
+        let vector = u8::try_from(vector)
+            .map_err(|_| format!("متجه INT خارج المجال 0..255: «{operands}». "))?;
+        return Ok(vec![0xCD, vector]);
+    }
+
+    let (destination, source) = operands
+        .split_once(',')
+        .ok_or_else(|| format!("التعليمة {mnemonic} تتطلب معاملين مفصولين بفاصلة."))?;
+    let destination = destination.trim();
+    let source = source.trim();
+    let dst = register_code(destination)
+        .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
+
+    if mnemonic == "MOV" {
+        if let Some(src) = register_code(source) {
+            return Ok(vec![0x89, 0xC0 | (src << 3) | dst]);
+        }
+        let value = immediate(source)?;
+        let mut bytes = vec![0xB8 + dst];
+        bytes.extend_from_slice(&value.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    let group = match mnemonic.as_str() {
+        "ADD" => 0,
+        "SUB" => 5,
+        "CMP" => 7,
+        _ => return Err(format!("تعليمة 32-bit غير مدعومة في هذا المسار: «{mnemonic}». ")),
+    };
+
+    if let Some(src) = register_code(source) {
+        let opcode = match mnemonic.as_str() {
+            "ADD" => 0x01,
+            "SUB" => 0x29,
+            "CMP" => 0x39,
+            _ => unreachable!(),
+        };
+        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+    }
+
+    let value = immediate(source)?;
+    let mut bytes = vec![0x81, (group << 3) | 0xC0 | dst];
+    bytes.extend_from_slice(&value.to_le_bytes());
+    Ok(bytes)
+}
+
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
@@ -1586,9 +1675,7 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
         Statement::ConditionalJump { .. } => Ok(6),
         Statement::Return => Ok(1),
         Statement::Exit => Ok(5), // Near jump to the keyboard-buffer consumer.
-        Statement::Instruction(instruction) => Err(format!(
-            "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
-        )),
+        Statement::Instruction(instruction) => Ok(encode_baremetal_instruction(instruction)?.len()),
         Statement::AssignVariable { bytes, .. } => bytes.len()
             .checked_mul(7)
             .and_then(|size| size.checked_add(10))
@@ -3747,6 +3834,9 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 };
                 code.extend_from_slice(&opcode);
                 code.extend_from_slice(&displacement.to_le_bytes());
+            }
+            Statement::Instruction(instruction) => {
+                code.extend_from_slice(&encode_baremetal_instruction(instruction)?);
             }
             _ => {
                 return Err(
