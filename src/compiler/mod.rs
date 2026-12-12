@@ -5,6 +5,7 @@ pub mod shajara;
 pub mod iraab;
 pub mod mantiq;
 pub mod mujammi;
+pub mod mmu;
 pub mod morphology;
 pub mod encoder;
 pub mod elf_builder;
