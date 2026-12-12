@@ -336,7 +336,7 @@ impl AbjadPageFaultHandler {
             });
         }
 
-        let inferred = self.infer_page_location(address as usize)?;
+        self.infer_page_location(address as usize)?;
         let binding = self.bindings.get(&virtual_page)
             .cloned().ok_or(PageFaultError::InvalidBackingPage)?;
         if access == PageAccess::Write && (!binding.writable || binding.kind == AbjadPageKind::Pattern) {
@@ -385,14 +385,12 @@ impl AbjadPageFaultHandler {
         let address_u32 = u32::try_from(address).map_err(|_| PageFaultError::OutsideAbjadWindow)?;
         let page = align_page(address_u32);
         let binding = self.bindings.get(&page).cloned();
-        let inferred_kind = binding.as_ref().map(|entry| entry.kind)
+        let _inferred_kind = binding.as_ref().map(|entry| entry.kind)
             .or_else(|| page_kind_for(page))
             .ok_or(PageFaultError::OutsideAbjadWindow)?;
 
-        let requires_marfoo = access == PageAccess::Write
-            && (task.irab_state != IrabState::Marfoo
-                || inferred_kind == AbjadPageKind::Pattern
-                || binding.as_ref().is_some_and(|entry| !entry.writable));
+        let requires_marfoo =
+            access == PageAccess::Write && task.irab_state != IrabState::Marfoo;
         if requires_marfoo {
             let previous_case = task.irab_state;
             task.irab_state = IrabState::Majroor;
@@ -736,6 +734,24 @@ mod tests {
             handler.infer_page_location(DEMAND_ROOT_BASE as usize),
             Err(PageFaultError::InvalidBackingPage)
         );
+    }
+
+    #[test]
+    fn marfoo_task_still_cannot_write_to_a_read_only_pattern_page() {
+        let address = DEMAND_WEIGHT_BASE as usize;
+        let mut handler = AbjadPageFaultHandler::new();
+        handler.register_page(
+            DEMAND_WEIGHT_BASE, 88, "فعل", AbjadPageKind::Pattern,
+            IrabState::Majroor, false, Vec::new(),
+        ).unwrap();
+        let mut task = TaskContext::new(5, IrabState::Marfoo);
+        let result = handler.handle_task_fault(&mut task, address, PageAccess::Write).unwrap();
+        assert_eq!(
+            result,
+            PageFaultResolution::Rejected(PageFaultError::ProtectionViolation)
+        );
+        assert_eq!(task.irab_state, IrabState::Marfoo);
+        assert!(task.alive);
     }
 
     #[test]
