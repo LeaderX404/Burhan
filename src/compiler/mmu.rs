@@ -353,7 +353,22 @@ impl AbjadPageFaultHandler {
             self.free_frames.push(frame);
             return Err(PageFaultError::InvalidBackingPage);
         }
-        page_data[..source.len()].copy_from_slice(&source);
+        // Morphological weighting fissions the backing payload into ordered subsegments.
+        // Reassembly is lossless; the hardware page remains a standard 4 KiB frame.
+        let weighted_fragments =
+            super::fission::fission_payload_by_weights(&source, &[1, 2, 3])?;
+        let mut cursor = 0usize;
+        for fragment in weighted_fragments {
+            let end = cursor.checked_add(fragment.len())
+                .ok_or(PageFaultError::InvalidBackingPage)?;
+            page_data.get_mut(cursor..end)
+                .ok_or(PageFaultError::InvalidBackingPage)?
+                .copy_from_slice(&fragment);
+            cursor = end;
+        }
+        if cursor != source.len() {
+            return Err(PageFaultError::InvalidBackingPage);
+        }
         self.clock = self.clock.saturating_add(1);
         self.resident.insert(virtual_page, ResidentPage {
             physical_frame: frame,
