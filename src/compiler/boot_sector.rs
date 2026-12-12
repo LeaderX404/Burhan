@@ -123,6 +123,10 @@ pub fn build_boot_sector() -> Vec<u8> {
     boot.extend_from_slice(&[0xCD, 0x13]); // INT 13h
     boot.extend_from_slice(&[0x72, 0x00]); // JC disk_error
     error_branches.push(boot.len() - 1);
+    // BIOS calls may clobber DL/DS; restore the saved drive number and DS=0
+    // before handing control to Stage 2.
+    boot.extend_from_slice(&[0x31, 0xC0, 0x8E, 0xD8, 0x8A, 0x16, 0x00, 0x00]);
+    let drive_ref_handoff = boot.len() - 2;
     boot.extend_from_slice(&[
         0xEA, 0x00, 0x00, 0x00, 0x10, // JMP FAR 1000:0000
     ]);
@@ -154,7 +158,7 @@ pub fn build_boot_sector() -> Vec<u8> {
     let dap_address = 0x7C00usize + dap_offset;
     for reference in boot_drive_refs
         .into_iter()
-        .chain([drive_ref_check, drive_ref_read])
+        .chain([drive_ref_check, drive_ref_read, drive_ref_handoff])
     {
         patch_u16(&mut boot, reference, drive_address)
             .expect("boot-drive reference fits in the BIOS sector");
@@ -370,7 +374,6 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
     patch_u16(&mut code, lba_update_ref, dap_offset + 8)?;
     patch_u16(&mut code, segment_update_ref, dap_offset + 6)?;
     patch_u16(&mut code, gdtr_operand, gdtr_offset)?;
-    patch_u16(&mut code, protected_jump_operand, 0)?; // low word is overwritten below
     code[protected_jump_operand..protected_jump_operand + 4]
         .copy_from_slice(&(STAGE2_LOAD_ADDRESS + protected_entry as u32).to_le_bytes());
     code[payload_length_operand..payload_length_operand + 4]
