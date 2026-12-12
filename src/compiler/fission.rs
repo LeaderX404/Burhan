@@ -97,6 +97,7 @@ impl From<ChemistryError> for FissionError {
 #[derive(Debug, Clone, Default)]
 pub struct FissionEngine {
     tasks: HashMap<u64, FissionTask>,
+    staging: HashMap<u64, Vec<u8>>,
     pending_neutrons: VecDeque<Neutron>,
     next_neutron_id: u64,
 }
@@ -144,18 +145,19 @@ impl FissionEngine {
     }
 
     pub fn fission_task(&mut self, task_id: u64) -> Result<Vec<Fragment>, FissionError> {
-        let payload = self.staging.remove(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
-        let task = self.tasks.get_mut(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
-        if task.fissioned {
-            self.staging.insert(task_id, payload);
+        let (task_name, fragment_count, already_fissioned) = {
+            let task = self.tasks.get(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
+            (task.name.clone(), task.fragment_count, task.fissioned)
+        };
+        if already_fissioned {
             return Err(FissionError::AlreadyFissioned(task_id));
         }
-
+        let payload = self.staging.remove(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
         let total = payload.len();
-        let mut fragments = Vec::with_capacity(task.fragment_count);
-        for index in 0..task.fragment_count {
-            let start = index * total / task.fragment_count;
-            let end = (index + 1) * total / task.fragment_count;
+        let mut fragments = Vec::with_capacity(fragment_count);
+        for index in 0..fragment_count {
+            let start = index * total / fragment_count;
+            let end = (index + 1) * total / fragment_count;
             if start >= end {
                 self.staging.insert(task_id, payload);
                 return Err(FissionError::InvalidFragmentCount);
@@ -164,15 +166,18 @@ impl FissionEngine {
                 id: fragment_identity(task_id, index as u16),
                 task_id,
                 index: index as u16,
-                name: format!("{}_fragment_{}", task.name, index + 1),
+                name: format!("{}_fragment_{}", task_name, index + 1),
                 bytes: payload[start..end].to_vec(),
                 state: FragmentState::Pending,
             });
         }
 
-        task.fragments = fragments;
-        task.fissioned = true;
-        let result = task.fragments.clone();
+        {
+            let task = self.tasks.get_mut(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
+            task.fragments = fragments;
+            task.fissioned = true;
+        }
+        let result = self.tasks.get(&task_id).expect("task remains registered").fragments.clone();
         self.emit_neutron(task_id, 0, 0, NeutronCause::Seed)?;
         Ok(result)
     }
@@ -311,8 +316,6 @@ impl FissionEngine {
         self.pending_neutrons.retain(|neutron| neutron.task_id != task_id);
     }
 
-    // Raw payloads are staging-only and disappear after a successful fission.
-    staging: HashMap<u64, Vec<u8>>,
 }
 
 fn fragment_identity(task_id: u64, index: u16) -> u64 {
