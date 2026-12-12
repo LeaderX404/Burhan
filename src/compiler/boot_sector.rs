@@ -636,3 +636,51 @@ mod tests {
         assert_eq!(ATA_STATUS_COMMAND_PORT, 0x1F7);
     }
 }
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod x86_paging_and_boot_lock_tests {
+    use super::{
+        build_boot_sector, build_boot_sector_with_pin, build_identity_paging_init,
+        build_second_stage_loader, BOOT_SIGNATURE, DEFAULT_BOOT_PIN, IDENTITY_MAPPED_BYTES,
+        PAGE_DIRECTORY_PHYSICAL, PAGE_TABLES_PHYSICAL, SECTOR_SIZE,
+    };
+
+    #[test]
+    fn stage_two_installs_four_real_4k_identity_page_tables() {
+        let paging = build_identity_paging_init();
+        assert!(paging.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8])); // MOV CR3, EAX
+        assert!(paging.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xC0])); // MOV CR0, EAX
+        assert!(paging.windows(5).any(|bytes| bytes == [0x0D, 0x00, 0x00, 0x00, 0x80])); // CR0.PG
+        assert_eq!(PAGE_DIRECTORY_PHYSICAL, 0x70000);
+        assert_eq!(PAGE_TABLES_PHYSICAL, 0x71000);
+        assert_eq!(IDENTITY_MAPPED_BYTES, 16 * 1024 * 1024);
+
+        let stage_two = build_second_stage_loader(8);
+        assert!(stage_two.windows(3).any(|bytes| bytes == [0x0F, 0x22, 0xD8]));
+        assert_eq!(stage_two.len(), SECTOR_SIZE);
+    }
+
+    #[test]
+    fn boot_sector_enforces_a_custom_pin_and_shows_non_destructive_lock_text() {
+        let default_sector = build_boot_sector();
+        assert_eq!(default_sector.len(), SECTOR_SIZE);
+        assert_eq!(&default_sector[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+        assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x16]));
+        assert!(default_sector.windows(2).any(|bytes| bytes == [0xCD, 0x1A]));
+        assert!(default_sector.windows(b"BURHAN PROTECTED".len())
+            .any(|bytes| bytes == b"BURHAN PROTECTED"));
+        assert!(default_sector.windows(DEFAULT_BOOT_PIN.len())
+            .any(|bytes| bytes == DEFAULT_BOOT_PIN.as_bytes()));
+
+        let custom_sector = build_boot_sector_with_pin("5731");
+        assert!(custom_sector.windows(4).any(|bytes| bytes == b"5731"));
+        assert_eq!(&custom_sector[SECTOR_SIZE - 2..], &BOOT_SIGNATURE);
+    }
+
+    #[test]
+    fn boot_pin_rejects_short_or_non_numeric_values() {
+        assert!(std::panic::catch_unwind(|| build_boot_sector_with_pin("123")).is_err());
+        assert!(std::panic::catch_unwind(|| build_boot_sector_with_pin("12a4")).is_err());
+    }
+}
