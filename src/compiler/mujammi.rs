@@ -222,9 +222,9 @@ impl AbjadPageTable {
         let byte_offset = page_index.checked_mul(self.page_size)
             .ok_or_else(|| "إزاحة صفحة Abjad تجاوزت المجال.".to_owned())?;
         if page_index.checked_add(page_count)
-            .is_none_or(|end| end > super::boot_sector::ABJAD_VIRTUAL_PAGE_COUNT)
+            .is_none_or(|end| end > super::mmu::STATIC_VIRTUAL_PAGE_COUNT)
         {
-            return Err("تجاوز فضاء العناوين الافتراضية المخصص لـAbjad.".to_owned());
+            return Err("تجاوزت التخصيصات الثابتة حدها؛ المساحة المتبقية محجوزة للترحيل عند الطلب.".to_owned());
         }
         let physical_base = self.physical_base.checked_add(byte_offset)
             .ok_or_else(|| "عنوان صفحة Abjad الفيزيائي تجاوز المجال.".to_owned())?;
@@ -1666,6 +1666,11 @@ fn build_baremetal_preamble(
         code.extend_from_slice(&[0x0F, 0x20, 0xD8]); // MOV EBX, CR3
         code.extend_from_slice(&[0x0F, 0x22, 0xDB]); // MOV CR3, EBX (flush TLB)
     }
+
+    // Seed the monotonic demand-frame allocator. Its pool is identity-mapped by stage two.
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [FRAME_ALLOCATOR_CURSOR], pool start
+    code.extend_from_slice(&super::mmu::FRAME_ALLOCATOR_CURSOR.to_le_bytes());
+    code.extend_from_slice(&super::mmu::DEMAND_FRAME_POOL_BASE.to_le_bytes());
 
     code.extend_from_slice(&[
         0xBF, 0x00, 0x00, 0x0A, 0x00, // MOV EDI, 0xA0000
@@ -3339,9 +3344,20 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(ata_write_template.len())
         .ok_or_else(|| "موضع روتين «احرق» تجاوز المجال.".to_owned())?;
     let burn_template = build_abjad_burn_routine(burn_routine_offset, kernel_bss_size);
-    let payload_code_size = burn_routine_offset
+    let page_fault_entry_offset = burn_routine_offset
         .checked_add(burn_template.len())
-        .ok_or_else(|| "حجم شيفرة النواة تجاوز المجال.".to_owned())?;
+        .ok_or_else(|| "موضع مدخل خطأ الصفحة تجاوز المجال.".to_owned())?;
+    let page_fault_entry_skeleton =
+        super::mmu::build_page_fault_entry(page_fault_entry_offset, page_fault_entry_offset)?;
+    let page_fault_resolver_offset = page_fault_entry_offset
+        .checked_add(page_fault_entry_skeleton.len())
+        .ok_or_else(|| "موضع محلّل خطأ الصفحة تجاوز المجال.".to_owned())?;
+    let page_fault_entry =
+        super::mmu::build_page_fault_entry(page_fault_entry_offset, page_fault_resolver_offset)?;
+    let page_fault_resolver = super::mmu::build_page_fault_resolver()?;
+    let payload_code_size = page_fault_resolver_offset
+        .checked_add(page_fault_resolver.len())
+        .ok_or_else(|| "حجم شيفرة النواة مع معالج الصفحات تجاوز المجال.".to_owned())?;
 
     // Put all code-addressed data after executable code so absolute references stay stable.
     let mut inline_data = Vec::<u8>::new();
@@ -3624,6 +3640,10 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(u32::try_from(timer_isr_offset)
             .map_err(|_| "عنوان معالج المؤقّت تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان معالج المؤقّت تجاوز المجال.".to_owned())?;
+    let page_fault_entry_address = PAYLOAD_BASE
+        .checked_add(u32::try_from(page_fault_entry_offset)
+            .map_err(|_| "عنوان مدخل خطأ الصفحة تجاوز المجال.".to_owned())?)
+        .ok_or_else(|| "عنوان مدخل خطأ الصفحة تجاوز المجال.".to_owned())?;
     code.extend_from_slice(&keyboard_isr);
     debug_assert_eq!(code.len(), timer_isr_offset);
     code.extend_from_slice(&timer_isr);
@@ -3655,13 +3675,21 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&ata_write_routine);
     debug_assert_eq!(code.len(), burn_routine_offset);
     code.extend_from_slice(&burn_routine);
+    debug_assert_eq!(code.len(), page_fault_entry_offset);
+    code.extend_from_slice(&page_fault_entry);
+    debug_assert_eq!(code.len(), page_fault_resolver_offset);
+    code.extend_from_slice(&page_fault_resolver);
     debug_assert_eq!(code.len(), payload_code_size);
 
     code.extend_from_slice(&inline_data);
 
-    // Present 32-bit gates: PIT IRQ0 -> vector 0x20; keyboard IRQ1 -> 0x21.
+    // Present gates: #PF vector 0x0E, PIT IRQ0 vector 0x20, keyboard IRQ1 vector 0x21.
     let mut idt = vec![0u8; IDT_SIZE];
-    for (vector, handler) in [(0x20usize, timer_isr_address), (0x21usize, keyboard_isr_address)] {
+    for (vector, handler) in [
+        (0x0Eusize, page_fault_entry_address),
+        (0x20usize, timer_isr_address),
+        (0x21usize, keyboard_isr_address),
+    ] {
         let gate_offset = vector * 8;
         idt[gate_offset..gate_offset + 2]
             .copy_from_slice(&(handler as u16).to_le_bytes());
