@@ -61,4 +61,4 @@ jobs:
 
       - name: Run all tests
         shell: pwsh
-        run: cargo test --all-targets
+        run: cargo test --all-targets --features unit-tests
