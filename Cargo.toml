@@ -23,5 +23,5 @@ bench = false
 unit-tests = []
 
 [[bin]]
-name = "burhan-bootstrap"
+name = "burhan_bootstrap"
 path = "src/bin/burhan_bootstrap.rs"
