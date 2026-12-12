@@ -181,26 +181,29 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     boot.extend_from_slice(&[0xBF, pin.len() as u8, 0x00]); // MOV DI, PIN length
     let auth_poll = boot.len();
     boot.extend_from_slice(&[
-        0xB4, 0x01, 0xCD, 0x16, // BIOS key status
-        0x75, 0x00,             // JNZ auth_key_ready
-    ]);
-    let auth_key_ready_branch = boot.len() - 1;
-    boot.extend_from_slice(&[
         0xB4, 0x00, 0xCD, 0x1A,
         0x66, 0x0F, 0xB7, 0xC9,
         0x66, 0xC1, 0xE1, 0x10,
         0x66, 0x0F, 0xB7, 0xD2,
         0x66, 0x09, 0xD1,
-        0x66, 0x2B, 0x0E, 0x00, 0x05, // SUB ECX, [0500h]
-        0x66, 0x83, 0xF9, BOOT_AUTH_TIMEOUT_TICKS as u8, // CMP ECX, 91
-        0x73, 0x00,             // JAE auth_failed
+        0x66, 0x8B, 0x16, 0x00, 0x05, // MOV EDX, [0500h] (start tick)
+        0x66, 0x39, 0xD1,             // CMP ECX, EDX
+        0x73, 0x07,                   // JAE elapsed_without_midnight_wrap
+        0x66, 0x81, 0xC1, 0xB0, 0x00, 0x18, 0x00, // ADD ECX, BIOS ticks/day
+        0x66, 0x29, 0xD1,             // SUB ECX, EDX
+        0x66, 0x83, 0xF9, BOOT_AUTH_TIMEOUT_TICKS as u8, // CMP elapsed, 91 ticks
+        0x73, 0x00,                   // JAE auth_failed
     ]);
     let auth_timeout_branch = boot.len() - 1;
-    boot.extend_from_slice(&[0xEB, 0x00]); // JMP auth_poll
+    boot.extend_from_slice(&[
+        0xB4, 0x01, 0xCD, 0x16, // BIOS key status
+        0x74, 0x00,             // JZ auth_poll (no key available)
+    ]);
     let auth_poll_branch = boot.len() - 1;
     let auth_key_ready = boot.len();
-    boot[auth_key_ready_branch] = i8::try_from(auth_key_ready as isize - (auth_key_ready_branch + 1) as isize)
-        .expect("BIOS key-ready branch fits rel8") as u8;
+    let poll_rel = i8::try_from(auth_poll as isize - (auth_poll_branch + 1) as isize)
+        .expect("BIOS key polling branch fits rel8");
+    boot[auth_poll_branch] = poll_rel as u8;
     boot.extend_from_slice(&[
         0xB4, 0x00, 0xCD, 0x16, // Read key into AL
         0x3A, 0x04,             // CMP AL, [SI]
@@ -223,9 +226,6 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
             .expect("BIOS authentication failure branch fits rel8");
         boot[branch] = rel as u8;
     }
-    let poll_rel = i8::try_from(auth_poll as isize - (auth_poll_branch + 1) as isize)
-        .expect("BIOS authentication polling branch fits rel8");
-    boot[auth_poll_branch] = poll_rel as u8;
     let continue_rel = i8::try_from(auth_poll as isize - (auth_continue_branch + 1) as isize)
         .expect("BIOS authentication digit loop fits rel8");
     boot[auth_continue_branch] = continue_rel as u8;
