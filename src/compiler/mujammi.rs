@@ -3176,6 +3176,74 @@ fn emit_draw_glyph(
     Ok(())
 }
 
+/// Assign one screen row to each static print in straight-line execution order.
+/// Calls to ordinary functions are expanded for layout, so a CALL between two
+/// prints gets its own row instead of overwriting the preceding text.
+fn build_static_print_positions(statements: &[Statement]) -> Result<HashMap<String, u32>, String> {
+    fn reserve_row(
+        symbol: &str,
+        next_y: &mut u32,
+        positions: &mut HashMap<String, u32>,
+    ) -> Result<(), String> {
+        if positions.contains_key(symbol) {
+            return Ok(());
+        }
+        if *next_y as usize + 16 > super::boot_sector::SCREEN_HEIGHT {
+            return Err("تجاوز عدد أسطر الطباعة ارتفاع شاشة VGA Mode 13h.".to_owned());
+        }
+        positions.insert(symbol.to_owned(), *next_y);
+        *next_y += 16;
+        Ok(())
+    }
+
+    let mut function_prints = HashMap::<String, Vec<String>>::new();
+    let mut active_function: Option<String> = None;
+    for statement in statements {
+        match statement {
+            Statement::FunctionLabel(name) => active_function = Some(name.clone()),
+            Statement::PrintLiteral { symbol, .. } => {
+                if let Some(function) = active_function.as_ref() {
+                    function_prints.entry(function.clone()).or_default().push(symbol.clone());
+                }
+            }
+            Statement::Return => active_function = None,
+            _ => {}
+        }
+    }
+
+    let mut positions = HashMap::new();
+    let mut next_y = 8u32;
+
+    // The main stream is stored before out-of-line function bodies.
+    for statement in statements {
+        if matches!(statement, Statement::Exit) {
+            break;
+        }
+        match statement {
+            Statement::PrintLiteral { symbol, .. } => {
+                reserve_row(symbol, &mut next_y, &mut positions)?;
+            }
+            Statement::Call(function) => {
+                if let Some(symbols) = function_prints.get(function) {
+                    for symbol in symbols {
+                        reserve_row(symbol, &mut next_y, &mut positions)?;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Keep uncalled functions visible in the static program layout as well.
+    for symbols in function_prints.values() {
+        for symbol in symbols {
+            reserve_row(symbol, &mut next_y, &mut positions)?;
+        }
+    }
+
+    Ok(positions)
+}
+
 /// Compile a 32-bit Mode 13h kernel with Arabic glyph rasterization and IRQ1 input.
 ///
 /// Static Arabic text is context-shaped by the compiler. The IRQ1 handler queues
@@ -3224,7 +3292,9 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     let timer_isr = build_cursor_timer_isr();
     let draw_routine = build_glyph_draw_routine();
 
-    // Capture all static text and shape it before layout.
+    // Shape static text with the built-in Arabic font atlas. Each print gets
+    // a separate row, including prints reached through a CALL.
+    let print_positions = build_static_print_positions(&statements)?;
     let mut draw_specs = Vec::<(String, Vec<[u8; 16]>, u32, u32)>::new();
     for statement in &statements {
         match statement {
@@ -3235,7 +3305,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                     .into_iter()
                     .map(|glyph| glyph.bitmap)
                     .collect::<Vec<_>>();
-                draw_specs.push((symbol.clone(), glyphs, 312, 8));
+                let y = print_positions.get(symbol).copied().unwrap_or(8);
+                draw_specs.push((symbol.clone(), glyphs, 312, y));
             }
             Statement::DrawText { symbol, text, x, y } => {
                 let glyphs = super::font::shape_text(text)
@@ -3735,6 +3806,20 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&idt_address.to_le_bytes());
     debug_assert_eq!(code.len(), idtr_offset + 6);
     Ok(code)
+}
+
+/// Compile compiler.burhan with the Rust stage-0 compiler into a native
+/// 32-bit Bare-Metal payload. This bootstraps the lexer demonstration; it is
+/// not yet a self-hosting compiler capable of compiling arbitrary source at runtime.
+pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
+    if !source.lines().any(|line| line.trim_start().starts_with("قسّم ")) {
+        return Err(
+            "ملف التمهيد لا يحتوي على تعليمة «قسّم ... إلى كلمات» الخاصة بنواة المحلل المعجمي."
+                .to_owned(),
+        );
+    }
+
+    compile_baremetal_program(source)
 }
 
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
@@ -4460,8 +4545,40 @@ mod fission_frontend_tests {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod bootstrap_frontend_tests {
-    use super::{compile_program, lex_arabic_words};
+    use super::{build_static_print_positions, compile_bootstrap_compiler, compile_program, lex_arabic_words, parse_program};
     use crate::compiler::elf_builder::build_elf_with_bss;
+
+    #[test]
+    fn stage_zero_compiles_the_burhan_lexer_seed_to_vga_native_code() {
+        let source = include_str!("../../compiler.burhan");
+        let code = compile_bootstrap_compiler(source).unwrap();
+
+        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
+        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
+        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn places_hello_prints_in_runtime_call_order_on_separate_vga_rows() {
+        let source = include_str!("../../examples/hello.burhan");
+        let (statements, _, _) = parse_program(source).unwrap();
+        let positions = build_static_print_positions(&statements).unwrap();
+
+        let y_for = |needle: &str| {
+            statements.iter().find_map(|statement| match statement {
+                super::Statement::PrintLiteral { symbol, bytes }
+                    if String::from_utf8_lossy(bytes).contains(needle) =>
+                {
+                    positions.get(symbol).copied()
+                }
+                _ => None,
+            }).unwrap()
+        };
+
+        assert_eq!(y_for("بداية التنفيذ"), 8);
+        assert_eq!(y_for("مرحباً بك"), 24);
+        assert_eq!(y_for("انتهى التنفيذ"), 40);
+    }
 
     #[test]
     fn lexes_arabic_words_on_whitespace_boundaries() {
