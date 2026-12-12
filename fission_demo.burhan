@@ -1,0 +1,6 @@
+# Burhan Software Fission demonstration
+# A bounded scheduler chain: split one workload into three logical fragments,
+# then fire a catalyst when the second fragment is reached.
+
+انشطر المهمة_الكبرى إلى 3 شظايا
+حفز التفاعل عند الوصول إلى الشظية_الثانية
