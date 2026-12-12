@@ -696,10 +696,7 @@ fn stable_task_id(name: &str) -> u64 {
 mod tests {
     use super::*;
 
-    const DEMO: &str = concat!(
-        "انشطر المهمة_الكبرى إلى 3 شظايا\n",
-        "حفز التفاعل عند الوصول إلى الشظية_الثانية\n",
-    );
+    const DEMO: &str = include_str!("../../fission_demo.burhan");
 
     #[test]
     fn fission_splits_payload_without_loss_and_starts_with_one_neutron() {
