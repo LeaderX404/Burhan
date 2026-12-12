@@ -7,7 +7,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::chemistry::{
-    ChemicalEffect, ChemicalTrigger, ChemicalSystem, ChemistryError,
+    Catalyst, ChemicalAction, ChemicalEffect, ChemicalTrigger, ChemicalSystem, ChemistryError,
 };
 
 pub const MAX_FRAGMENT_COUNT: usize = 64;
@@ -94,17 +94,48 @@ impl From<ChemistryError> for FissionError {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct FissionEngine {
     tasks: HashMap<u64, FissionTask>,
     staging: HashMap<u64, Vec<u8>>,
     pending_neutrons: VecDeque<Neutron>,
+    weight_profiles: HashMap<String, Vec<u16>>,
     next_neutron_id: u64,
 }
 
 impl FissionEngine {
     pub fn new() -> Self {
-        Self::default()
+        let mut engine = Self {
+            tasks: HashMap::new(),
+            staging: HashMap::new(),
+            pending_neutrons: VecDeque::new(),
+            weight_profiles: HashMap::new(),
+            next_neutron_id: 0,
+        };
+        // Initial scheduler ratios are tunable profiles, not linguistic claims
+        // about word morphology. Real workloads can register their own weights.
+        engine.weight_profiles.insert("AlTaf3ila".to_owned(), vec![1, 2, 1]);
+        engine.weight_profiles.insert("AlAmiya".to_owned(), vec![2, 1, 1]);
+        engine.weight_profiles.insert("AlRasmi".to_owned(), vec![1, 1, 2]);
+        engine
+    }
+
+    pub fn register_weight_profile(
+        &mut self,
+        pattern_name: impl Into<String>,
+        weights: Vec<u16>,
+    ) -> Result<(), FissionError> {
+        let pattern_name = pattern_name.into();
+        if pattern_name.trim().is_empty()
+            || weights.is_empty()
+            || weights.len() > MAX_FRAGMENT_COUNT
+            || weights.iter().any(|weight| *weight == 0)
+            || weights.iter().map(|weight| *weight as u64).sum::<u64>() > u32::MAX as u64
+        {
+            return Err(FissionError::InvalidFragmentCount);
+        }
+        self.weight_profiles.insert(pattern_name, weights);
+        Ok(())
     }
 
     pub fn register_task(
@@ -144,7 +175,33 @@ impl FissionEngine {
         Ok(())
     }
 
+    /// Split evenly unless a registered morphological scheduling profile is requested.
     pub fn fission_task(&mut self, task_id: u64) -> Result<Vec<Fragment>, FissionError> {
+        let count = self.tasks.get(&task_id)
+            .ok_or(FissionError::UnknownTask(task_id))?.fragment_count;
+        self.fission_task_with_weights(task_id, &vec![1; count])
+    }
+
+    pub fn fission_task_with_pattern(
+        &mut self,
+        task_id: u64,
+        pattern_name: &str,
+    ) -> Result<Vec<Fragment>, FissionError> {
+        let count = self.tasks.get(&task_id)
+            .ok_or(FissionError::UnknownTask(task_id))?.fragment_count;
+        let weights = self.weight_profiles.get(pattern_name)
+            .filter(|weights| weights.len() == count)
+            .cloned()
+            .unwrap_or_else(|| vec![1; count]);
+        self.fission_task_with_weights(task_id, &weights)
+    }
+
+    /// Weighted partitioning preserves byte order and every source byte.
+    pub fn fission_task_with_weights(
+        &mut self,
+        task_id: u64,
+        weights: &[u16],
+    ) -> Result<Vec<Fragment>, FissionError> {
         let (task_name, fragment_count, already_fissioned) = {
             let task = self.tasks.get(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
             (task.name.clone(), task.fragment_count, task.fissioned)
@@ -152,16 +209,40 @@ impl FissionEngine {
         if already_fissioned {
             return Err(FissionError::AlreadyFissioned(task_id));
         }
-        let payload = self.staging.remove(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
-        let total = payload.len();
-        let mut fragments = Vec::with_capacity(fragment_count);
-        for index in 0..fragment_count {
-            let start = index * total / fragment_count;
-            let end = (index + 1) * total / fragment_count;
-            if start >= end {
-                self.staging.insert(task_id, payload);
+        if weights.len() != fragment_count || weights.iter().any(|weight| *weight == 0) {
+            return Err(FissionError::InvalidFragmentCount);
+        }
+        let total_weight = weights.iter().map(|weight| *weight as u64).sum::<u64>();
+        if total_weight == 0 {
+            return Err(FissionError::InvalidFragmentCount);
+        }
+        let payload_len = self.staging.get(&task_id)
+            .ok_or(FissionError::UnknownTask(task_id))?.len();
+        if payload_len < fragment_count {
+            return Err(FissionError::InvalidFragmentCount);
+        }
+
+        // Validate all boundaries before consuming the staged payload.
+        let mut boundaries = Vec::with_capacity(fragment_count);
+        let mut cumulative_weight = 0u64;
+        let mut start = 0usize;
+        for (index, weight) in weights.iter().enumerate() {
+            cumulative_weight += *weight as u64;
+            let end = if index + 1 == fragment_count {
+                payload_len
+            } else {
+                ((payload_len as u64 * cumulative_weight) / total_weight) as usize
+            };
+            if end <= start {
                 return Err(FissionError::InvalidFragmentCount);
             }
+            boundaries.push((start, end));
+            start = end;
+        }
+
+        let payload = self.staging.remove(&task_id).ok_or(FissionError::UnknownTask(task_id))?;
+        let mut fragments = Vec::with_capacity(fragment_count);
+        for (index, (start, end)) in boundaries.into_iter().enumerate() {
             fragments.push(Fragment {
                 id: fragment_identity(task_id, index as u16),
                 task_id,
@@ -434,6 +515,30 @@ impl FissionProgram {
         Ok(program)
     }
 
+    /// Install source-declared catalysts into the runtime chemistry registry.
+    /// Each catalyst emits a named signal when its fragment-arrival trigger fires.
+    pub fn install_catalysts(
+        &self,
+        chemistry: &mut ChemicalSystem,
+    ) -> Result<(), ChemistryError> {
+        for spec in &self.catalysts {
+            chemistry.register_catalyst(Catalyst {
+                reaction_id: spec.reaction_id.clone(),
+                trigger: ChemicalTrigger::FragmentReached {
+                    task_id: spec.task_id,
+                    fragment_index: spec.fragment_index,
+                },
+                action: ChemicalAction::EmitSignal {
+                    signal: format!("reaction:{}", spec.reaction_id),
+                },
+                enabled: true,
+                max_activations: 1,
+                activations: 0,
+            })?;
+        }
+        Ok(())
+    }
+
     pub fn instructions(&self) -> Vec<FissionInstruction> {
         let mut instructions = self.tasks.iter()
             .cloned()
@@ -608,6 +713,43 @@ mod tests {
         assert!(assembly.contains("FISSION TASK"));
         assert!(assembly.contains("CATALYZE REACTION"));
         assert!(assembly.contains("FRAGMENT, 2"));
+    }
+
+    #[test]
+    fn morphological_weight_profile_controls_fragment_sizes_without_losing_bytes() {
+        let mut engine = FissionEngine::new();
+        engine.register_weight_profile("custom", vec![1, 2, 1]).unwrap();
+        engine.register_task(21, "weighted", b"ABCDEFGH".to_vec(), 3).unwrap();
+        let fragments = engine.fission_task_with_pattern(21, "custom").unwrap();
+        assert_eq!(
+            fragments.iter().map(|fragment| fragment.bytes.len()).collect::<Vec<_>>(),
+            vec![2, 4, 2]
+        );
+        assert_eq!(
+            fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>(),
+            b"ABCDEFGH"
+        );
+    }
+
+    #[test]
+    fn parsed_demo_installs_a_catalyst_that_fires_on_the_second_fragment() {
+        let program = compile_fission_source(DEMO).unwrap();
+        let spec = &program.tasks[0];
+        let mut chemistry = ChemicalSystem::new();
+        program.install_catalysts(&mut chemistry).unwrap();
+
+        let mut engine = FissionEngine::new();
+        engine.register_task(spec.task_id, &spec.task_name, b"abcdef".to_vec(), spec.fragment_count as usize).unwrap();
+        engine.fission_task(spec.task_id).unwrap();
+        let first = engine.dispatch_next().unwrap().unwrap();
+        engine.complete_fragment(spec.task_id, first.fragment.index).unwrap();
+
+        let second = engine.dispatch_next_with_chemistry(&mut chemistry).unwrap().unwrap();
+        assert_eq!(second.activation.fragment.index, 1);
+        assert_eq!(
+            second.catalyst_effects,
+            vec![ChemicalEffect::SignalEmitted { signal: "reaction:التفاعل".to_owned() }]
+        );
     }
 
     #[test]
