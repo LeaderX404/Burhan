@@ -218,7 +218,7 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
                     .filter(|value| !value.starts_with('-'))
                     .ok_or_else(|| "الخيار -f يحتاج إلى مسار ملف مصدر.".to_owned())?;
 
-                if input_path.replace(std::path::PathBuf::from(value)).is_some() {
+                if input_path.replace(std::path::PathBuf::from(value.as_str())).is_some() {
                     return Err("يمكن تحديد ملف مصدر واحد فقط باستخدام -f.".to_owned());
                 }
             }
@@ -228,7 +228,7 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
                     .get(index)
                     .filter(|value| !value.starts_with('-'))
                     .ok_or_else(|| "الخيار -o يحتاج إلى مسار صورة الإخراج.".to_owned())?;
-                if output_path.replace(std::path::PathBuf::from(value)).is_some() {
+                if output_path.replace(std::path::PathBuf::from(value.as_str())).is_some() {
                     return Err("يمكن تحديد مسار إخراج واحد فقط باستخدام -o.".to_owned());
                 }
             }
@@ -255,7 +255,11 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
 /// Compile a Burhan source file into a raw, bootable x86 disk image.
 fn build_source_file(args: &[String]) -> Result<(), String> {
     let options = parse_build_options(args)?;
-    let input_path = options.input_path;
+    let BuildOptions {
+        input_path,
+        output_path: requested_output_path,
+        used_default_input,
+    } = options;
 
     // Read the file before invoking the compiler. CLI flags never enter this string.
     let source = std::fs::read_to_string(&input_path)
@@ -266,8 +270,8 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("burhan");
-    let output_path = options.output_path.unwrap_or_else(|| {
-        if options.used_default_input {
+    let output_path = requested_output_path.unwrap_or_else(|| {
+        if used_default_input {
             // Preserve build_and_run.sh's existing default artifact contract.
             std::path::PathBuf::from("burhan.img")
         } else {
