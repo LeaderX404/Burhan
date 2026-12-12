@@ -19,13 +19,17 @@ const MAX_VARIABLE_NAME_CHARS: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VariableLayout {
-    /// Abjad value is an identity key; storage is allocated sequentially.
+    /// القيمة الأصلية لحساب الجُمّل؛ «أ» = 1 و«ب» = 2.
     pub abjad_value: u64,
-    /// Byte offset from the start of .bss.
+    /// العنوان المنطقي الفريد بعد معالجة التصادمات.
+    pub resolved_address: u64,
+    /// خانة التخزين الخلفية المختارة من العنوان الأبجدي.
+    pub allocation_slot: usize,
+    /// الإزاحة الفعلية داخل .bss؛ لا تساوي بالضرورة العنوان المنطقي.
     pub bss_offset: usize,
-    /// Capacity reserved for the variable payload.
+    /// السعة المحجوزة لقيمة المتغير.
     pub capacity: usize,
-    /// Byte offset of the stored payload length from the start of .bss.
+    /// موضع طول القيمة المخزنة داخل .bss.
     pub length_offset: usize,
 }
 
@@ -72,6 +76,7 @@ impl ArabicAssembler {
             ("قارن", "CMP"),
             ("صفّر", "XOR RAX, RAX"),
             ("ارجع", "RET"),
+            ("الجحيم", "INT 0x99"),
         ]);
 
         let registers = HashMap::from([
@@ -156,7 +161,7 @@ impl ArabicAssembler {
                     let right = self.operand(tokens[3], line_number)?;
                     format!("{opcode} {left}, {right}")
                 }
-                "صفّر" | "ارجع" => {
+                "صفّر" | "ارجع" | "الجحيم" => {
                     if tokens.len() != 1 {
                         return Err(format!(
                             "السطر {line_number}: الأمر «{command}» لا يقبل معاملات."
@@ -363,7 +368,47 @@ fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String
     Ok(text.into_bytes())
 }
 
-fn register_variable(
+/// بصمة حتمية لحروف الاسم بعد تطبيعها إلى قيم أبجدية.
+/// تُعامل الكلمة المعطاة بوصفها الجذر المعجمي؛ لا ندّعي استخراج جذر صرفي آلي.
+fn hash_abjad_root(name: &str) -> u64 {
+    let mut hash = 0xCBF2_9CE4_8422_2325u64;
+    for character in name.chars() {
+        if let Some(value) = abjad_letter_value(character) {
+            hash ^= value;
+            hash = hash.wrapping_mul(0x0000_0100_0000_01B3);
+        }
+    }
+    hash
+}
+
+/// يحافظ على قيمة الجُمّل عندما تكون فريدة، ويستخدم بصمة الجذر
+/// مع probing حتمي عند تساوي مجموع كلمتين.
+pub fn resolve_abjad_collision(
+    name: &str,
+    base_address: u64,
+    variables: &HashMap<String, VariableLayout>,
+) -> Result<u64, String> {
+    if variables.values().all(|layout| layout.resolved_address != base_address) {
+        return Ok(base_address);
+    }
+
+    let odd_step = hash_abjad_root(name) | 1;
+    // عدد المحاولات يتجاوز عدد العناوين المحجوزة، وخطوة فردية تمنع
+    // تكرار المرشحين قبل استنفاد مجال u64.
+    for probe in 1..=variables.len().saturating_add(2) {
+        let candidate = base_address.wrapping_add(odd_step.wrapping_mul(probe as u64));
+        if candidate != 0
+            && variables.values().all(|layout| layout.resolved_address != candidate)
+        {
+            return Ok(candidate);
+        }
+    }
+
+    Err(format!("تعذر حل تصادم العنوان الأبجدي للمتغير «{name}»."))
+}
+
+/// تخصيص هوية المتغير من حساب الجُمّل، لا من ترتيب ظهوره في المصدر.
+fn allocate_variable(
     name: &str,
     capacity: usize,
     line_number: usize,
@@ -387,19 +432,13 @@ fn register_variable(
         ));
     }
 
-    if let Some((existing_name, _)) = variables
-        .iter()
-        .find(|(_, layout)| layout.abjad_value == abjad_value)
-    {
-        return Err(format!(
-            "السطر {line_number}: تصادم حساب الجُمّل؛ المتغيران «{existing_name}» و«{name}» لهما القيمة {abjad_value}."
-        ));
-    }
-
+    let resolved_address = resolve_abjad_collision(name, abjad_value, variables)?;
     variables.insert(
         name.to_owned(),
         VariableLayout {
             abjad_value,
+            resolved_address,
+            allocation_slot: 0,
             bss_offset: 0,
             capacity: capacity.max(1),
             length_offset: 0,
@@ -408,36 +447,68 @@ fn register_variable(
     Ok(())
 }
 
+/// يوزّع خانات .bss وفق العناوين الأبجدية المجزّأة.
+/// تبقى الهوية المنطقية 1 للحرف «أ» و2 للحرف «ب»؛ أما الخانة الفعلية
+/// فتُحسم modulo عدد الخانات مع probing لمنع تداخل المتغيرات.
 fn layout_variables(
     variables: &mut HashMap<String, VariableLayout>,
 ) -> Result<usize, String> {
-    let mut names: Vec<(String, u64)> = variables
-        .iter()
-        .map(|(name, layout)| (name.clone(), layout.abjad_value))
-        .collect();
-    names.sort_by_key(|(name, abjad)| (*abjad, name.clone()));
+    let slot_count = variables.len();
+    if slot_count == 0 {
+        return Ok(0);
+    }
 
-    let mut cursor = 0usize;
-    for (name, _) in names {
-        let layout = variables
-            .get_mut(&name)
-            .ok_or_else(|| format!("تعذر تخصيص ذاكرة المتغير «{name}»."))?;
+    let mut slot_width = 0usize;
+    for (name, layout) in variables.iter() {
         let aligned_capacity = layout
             .capacity
             .checked_add(7)
             .map(|size| size & !7)
             .ok_or_else(|| format!("حجم المتغير «{name}» تجاوز المجال."))?;
-        layout.bss_offset = cursor;
-        layout.length_offset = cursor
-            .checked_add(aligned_capacity)
-            .ok_or_else(|| format!("إزاحة طول المتغير «{name}» تجاوزت المجال."))?;
-        cursor = layout
-            .length_offset
+        let required = aligned_capacity
             .checked_add(VARIABLE_LENGTH_SIZE)
-            .ok_or_else(|| format!("حجم .bss تجاوز المجال عند المتغير «{name}»."))?;
+            .ok_or_else(|| format!("حجم خانة المتغير «{name}» تجاوز المجال."))?;
+        slot_width = slot_width.max(required);
     }
 
-    Ok(cursor)
+    let total_size = slot_width
+        .checked_mul(slot_count)
+        .ok_or_else(|| "حجم .bss تجاوز المجال المتاح.".to_owned())?;
+
+    let mut names: Vec<(String, u64)> = variables
+        .iter()
+        .map(|(name, layout)| (name.clone(), layout.resolved_address))
+        .collect();
+    names.sort_by_key(|(name, address)| (*address, name.clone()));
+
+    let mut occupied = vec![false; slot_count];
+    for (name, address) in names {
+        let start_slot = (address.saturating_sub(1) % slot_count as u64) as usize;
+        let slot = (0..slot_count)
+            .map(|probe| (start_slot + probe) % slot_count)
+            .find(|candidate| !occupied[*candidate])
+            .ok_or_else(|| format!("لا توجد خانة حرة للمتغير «{name}». "))?;
+        occupied[slot] = true;
+
+        let layout = variables
+            .get_mut(&name)
+            .ok_or_else(|| format!("تعذر الوصول إلى تخطيط المتغير «{name}». "))?;
+        let aligned_capacity = layout
+            .capacity
+            .checked_add(7)
+            .map(|size| size & !7)
+            .ok_or_else(|| format!("حجم المتغير «{name}» تجاوز المجال."))?;
+        layout.allocation_slot = slot;
+        layout.bss_offset = slot
+            .checked_mul(slot_width)
+            .ok_or_else(|| format!("عنوان خانة المتغير «{name}» تجاوز المجال."))?;
+        layout.length_offset = layout
+            .bss_offset
+            .checked_add(aligned_capacity)
+            .ok_or_else(|| format!("موضع طول المتغير «{name}» تجاوز المجال."))?;
+    }
+
+    Ok(total_size)
 }
 
 fn parse_variable_value(value: &str, line_number: usize) -> Result<Vec<u8>, String> {
@@ -526,7 +597,7 @@ fn parse_pointer_load(
         return Err(format!("السطر {line_number}: اسم متغير غير صالح «{name}»."));
     }
 
-    register_variable(name, 1, line_number, variables)?;
+    allocate_variable(name, 1, line_number, variables)?;
     Ok(Some(Statement::PointerLoad {
         name: name.to_owned(),
         register,
@@ -660,7 +731,7 @@ fn parse_program(
                 ));
             }
             let bytes = parse_variable_value(value.trim(), line_number)?;
-            register_variable(name, bytes.len().max(1), line_number, &mut variables)?;
+            allocate_variable(name, bytes.len().max(1), line_number, &mut variables)?;
             push_statement(
                 &mut main_statements,
                 &mut active_function,
@@ -685,7 +756,7 @@ fn parse_program(
                     "السطر {line_number}: الصيغة الصحيحة هي «اقرأ في اسم_المتغير»."
                 ));
             }
-            register_variable(name, VARIABLE_READ_CAPACITY, line_number, &mut variables)?;
+            allocate_variable(name, VARIABLE_READ_CAPACITY, line_number, &mut variables)?;
             push_statement(
                 &mut main_statements,
                 &mut active_function,
@@ -739,7 +810,7 @@ fn parse_program(
                         "السطر {line_number}: استخدم «اطبع \"نص\"» أو «اطبع اسم_المتغير»."
                     ));
                 }
-                register_variable(argument, 1, line_number, &mut variables)?;
+                allocate_variable(argument, 1, line_number, &mut variables)?;
                 push_statement(
                     &mut main_statements,
                     &mut active_function,
@@ -3316,10 +3387,12 @@ mod tests {
     }
 
     #[test]
-    fn يخزن_المتغيرات_تتابعيا_ويحتفظ_ببصمة_حساب_الجمل() {
+    fn يخصص_المتغيرات_بعناوين_أبجدية_ويحتفظ_ببصمة_حساب_الجمل() {
         let program = compile_program("اجعل أحمد = 53\nاطبع أحمد").unwrap();
         let layout = program.variables.get("أحمد").unwrap();
         assert_eq!(layout.abjad_value, 53);
+        assert_eq!(layout.resolved_address, 53);
+        assert_eq!(layout.allocation_slot, 0);
         assert_eq!(layout.bss_offset, 0);
         assert_eq!(layout.capacity, 2);
         assert_eq!(layout.length_offset, 8);
@@ -3536,4 +3609,64 @@ mod tests {
     }
 
 
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod abjad_allocator_tests {
+    use super::{calculate_abjad, compile_program};
+
+    #[test]
+    fn assigns_the_first_two_abjad_letters_their_literal_logical_addresses() {
+        assert_eq!(calculate_abjad("أ"), 1);
+        assert_eq!(calculate_abjad("ب"), 2);
+
+        let program = compile_program("اجعل أ = 1\nاجعل ب = 2").unwrap();
+        let alef = &program.variables["أ"];
+        let baa = &program.variables["ب"];
+
+        assert_eq!(alef.resolved_address, 1);
+        assert_eq!(baa.resolved_address, 2);
+        assert_ne!(alef.bss_offset, baa.bss_offset);
+        assert!(program.bss_size >= alef.length_offset + 8);
+        assert!(program.bss_size >= baa.length_offset + 8);
+    }
+
+    #[test]
+    fn resolves_equal_abjad_sums_with_a_deterministic_root_hash() {
+        let program = compile_program("اجعل اب = 1\nاجعل ج = 2").unwrap();
+        let first = &program.variables["اب"];
+        let second = &program.variables["ج"];
+
+        assert_eq!(first.abjad_value, 3);
+        assert_eq!(second.abjad_value, 3);
+        assert_ne!(first.resolved_address, second.resolved_address);
+        assert_ne!(first.bss_offset, second.bss_offset);
+    }
+
+    #[test]
+    fn backing_slots_do_not_overlap_when_capacities_differ() {
+        let program = compile_program(
+            "اجعل أ = 1\nاجعل ب = \"قيمة أطول\"\nاجعل ج = 3",
+        ).unwrap();
+        let mut ranges: Vec<(usize, usize)> = program.variables.values()
+            .map(|layout| (layout.bss_offset, layout.length_offset + 8))
+            .collect();
+        ranges.sort_unstable();
+
+        for pair in ranges.windows(2) {
+            assert!(pair[0].1 <= pair[1].0);
+        }
+    }
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod hell_instruction_tests {
+    use super::compile_program;
+
+    #[test]
+    fn arabic_hell_mnemonic_compiles_to_int_99() {
+        let program = compile_program("الجحيم").unwrap();
+        assert_eq!(program.code, vec![0xCD, 0x99]);
+    }
 }

@@ -12,6 +12,7 @@ pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
 pub const ATA_SECTOR_SIZE: usize = 512;
 
 use super::bfs::{BfsError, SectorDevice};
+use super::encoder::{is_cipher_payload, seal_payload, unseal_payload};
 
 // x86 register encoding order is EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI.
 // Public register storage keeps the requested order and translates at the boundary.
@@ -24,6 +25,9 @@ pub enum StopReason {
     StepLimit,
     UnsupportedOpcode(u8),
     MemoryFault(usize),
+    PasswordRequired,
+    InvalidCiphertext,
+    HellBurned,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -119,6 +123,12 @@ pub struct BurhanEmulator {
     pub virtual_disk: VirtualDisk,
     pub steps: usize,
     pub stop_reason: Option<StopReason>,
+    /// حجم البرنامج الضيف بعد فك الحزمة، لا يشمل ترويسة التشفير.
+    program_size: usize,
+    /// مفتاح الجُمّل الذي قدّمه المستخدم لتشغيل الحزمة المشفّرة.
+    hell_password: Option<char>,
+    hell_active: bool,
+    mutation_count: usize,
     direction_down: bool,
     pending_scan_codes: Vec<u8>,
     next_scan_code: usize,
@@ -150,6 +160,10 @@ impl Default for BurhanEmulator {
             virtual_disk: VirtualDisk::new(),
             steps: 0,
             stop_reason: None,
+            program_size: 0,
+            hell_password: None,
+            hell_active: false,
+            mutation_count: 0,
             direction_down: false,
             pending_scan_codes: Vec::new(),
             next_scan_code: 0,
@@ -200,16 +214,81 @@ impl BurhanEmulator {
         Self::run_kernel_with_disk_and_limit(payload, scan_codes, disk, DEFAULT_STEP_LIMIT)
     }
 
+    /// تشغيل حزمة Burhan Cipher؛ يفك المحاكي الحزمة قبل نسخ التعليمات إلى RAM.
+    pub fn run_kernel_with_key(payload: &[u8], key: char) -> Self {
+        Self::run_kernel_with_key_and_limit(payload, key, DEFAULT_STEP_LIMIT)
+    }
+
+    pub fn run_kernel_with_key_and_limit(
+        payload: &[u8],
+        key: char,
+        step_limit: usize,
+    ) -> Self {
+        Self::run_kernel_with_disk_and_key_and_limit(
+            payload,
+            &[],
+            VirtualDisk::new(),
+            Some(key),
+            step_limit,
+        )
+    }
+
+    pub fn run_kernel_with_scan_codes_and_key(
+        payload: &[u8],
+        scan_codes: &[u8],
+        key: char,
+    ) -> Self {
+        Self::run_kernel_with_disk_and_key_and_limit(
+            payload,
+            scan_codes,
+            VirtualDisk::new(),
+            Some(key),
+            DEFAULT_STEP_LIMIT,
+        )
+    }
+
     pub fn run_kernel_with_disk_and_limit(
         payload: &[u8],
         scan_codes: &[u8],
         disk: VirtualDisk,
         step_limit: usize,
     ) -> Self {
+        Self::run_kernel_with_disk_and_key_and_limit(
+            payload,
+            scan_codes,
+            disk,
+            None,
+            step_limit,
+        )
+    }
+
+    fn run_kernel_with_disk_and_key_and_limit(
+        payload: &[u8],
+        scan_codes: &[u8],
+        disk: VirtualDisk,
+        decryption_key: Option<char>,
+        step_limit: usize,
+    ) -> Self {
         let mut emu = Self::default();
         emu.virtual_disk = disk;
         emu.pending_scan_codes = scan_codes.to_vec();
-        let Some(end) = PAYLOAD_BASE.checked_add(payload.len()) else {
+        let (decoded_payload, cipher_key) = if is_cipher_payload(payload) {
+            let Some(key) = decryption_key else {
+                emu.stop_reason = Some(StopReason::PasswordRequired);
+                return emu;
+            };
+            match unseal_payload(payload, key) {
+                Ok(Some(decoded)) => (decoded, Some(key)),
+                Ok(None) | Err(_) => {
+                    emu.stop_reason = Some(StopReason::InvalidCiphertext);
+                    return emu;
+                }
+            }
+        } else {
+            (payload.to_vec(), None)
+        };
+
+        let Some(end) = PAYLOAD_BASE.checked_add(decoded_payload.len()) else {
             emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
             return emu;
         };
@@ -218,11 +297,116 @@ impl BurhanEmulator {
             return emu;
         }
 
-        emu.ram[PAYLOAD_BASE..end].copy_from_slice(payload);
+        emu.program_size = decoded_payload.len();
+        emu.hell_password = cipher_key;
+        emu.ram[PAYLOAD_BASE..end].copy_from_slice(&decoded_payload);
         emu.set_reg(4, (RAM_SIZE - 16) as u32); // ESP
         emu.registers[8] = PAYLOAD_BASE as u32;
         emu.execute(step_limit);
         emu
+    }
+
+    /// تصدير البرنامج الضيف الحالي كحزمة مشفّرة ذاتية الوصف.
+    pub fn encrypt_current_program(&mut self, key: char) -> Result<Vec<u8>, String> {
+        if self.program_size == 0 {
+            return Err("لا يوجد برنامج محمّل لتشفيره.".to_owned());
+        }
+        let end = PAYLOAD_BASE
+            .checked_add(self.program_size)
+            .ok_or_else(|| "نطاق البرنامج الضيف تجاوز الذاكرة.".to_owned())?;
+        let program = self.ram
+            .get(PAYLOAD_BASE..end)
+            .ok_or_else(|| "نطاق البرنامج الضيف خارج RAM المحاكي.".to_owned())?;
+        let sealed = seal_payload(program, key)?;
+        self.hell_password = Some(key);
+        Ok(sealed)
+    }
+
+    /// تبديل محدود لتعليمات معروفة داخل نطاق البرنامج الضيف فقط.
+    /// لا يقرأ ولا يكتب خارج صورة البرنامج المحمّلة.
+    pub fn mutate_instruction(&mut self, ip: usize) -> bool {
+        let Some(program_end) = PAYLOAD_BASE.checked_add(self.program_size) else {
+            return false;
+        };
+        if ip < PAYLOAD_BASE || ip >= program_end {
+            return false;
+        }
+
+        let mut opcode_address = ip;
+        for _ in 0..4 {
+            if opcode_address >= program_end {
+                return false;
+            }
+            let Some(prefix) = self.ram.get(opcode_address).copied() else {
+                return false;
+            };
+            if prefix == 0x66 || prefix == 0xF3 {
+                opcode_address += 1;
+            } else {
+                break;
+            }
+        }
+        if opcode_address >= program_end {
+            return false;
+        }
+
+        let replacement = match self.ram[opcode_address] {
+            0x01 => 0x29, // ADD r/m32,r32 -> SUB r/m32,r32
+            0x29 => 0x01,
+            0x03 => 0x2B, // ADD r32,r/m32 -> SUB r32,r/m32
+            0x2B => 0x03,
+            0x89 => 0x31, // MOV r/m32,r32 -> XOR r/m32,r32
+            0x31 => 0x89,
+            0x8B => 0x33, // MOV r32,r/m32 -> XOR r32,r/m32
+            0x33 => 0x8B,
+            _ => return false,
+        };
+        self.ram[opcode_address] = replacement;
+        self.mutation_count = self.mutation_count.saturating_add(1);
+        true
+    }
+
+    /// None تعني أن البرنامج لم يضبط مفتاحاً؛ Some(false) تعني فشل المصادقة
+    /// وقد نُفّذ المسح الافتراضي، وSome(true) تعني نجاحها.
+    pub fn authenticate_hell_password(&mut self, candidate: char) -> Option<bool> {
+        let expected = self.hell_password?;
+        if candidate == expected {
+            Some(true)
+        } else {
+            self.burn_guest_memory();
+            Some(false)
+        }
+    }
+
+    /// «احرق» يمسح RAM المحاكي وذاكرة VGA الافتراضية فقط.
+    /// لا يلمس ذاكرة المضيف أو ملفات النظام أو القرص الافتراضي.
+    pub fn burn_guest_memory(&mut self) {
+        self.ram.fill(0);
+        self.vga.fill(0);
+        self.registers.fill(0);
+        self.pending_scan_codes.fill(0);
+        self.ata_buffer.fill(0);
+        self.program_size = 0;
+        self.hell_password = None;
+        self.hell_active = false;
+        self.mutation_count = 0;
+        self.next_scan_code = 0;
+        self.steps = 0;
+        self.zero_flag = false;
+        self.carry_flag = false;
+        self.sign_flag = false;
+        self.overflow_flag = false;
+        self.direction_down = false;
+        self.interrupt_enabled = false;
+        self.stop_reason = Some(StopReason::HellBurned);
+    }
+
+    pub fn is_hell_active(&self) -> bool {
+        self.hell_active
+    }
+
+    pub fn mutation_count(&self) -> usize {
+        self.mutation_count
     }
 
     #[inline]
@@ -881,8 +1065,17 @@ impl BurhanEmulator {
                 }
                 0xCD => {
                     let Some(vector) = self.fetch8() else { self.fail(self.eip() as usize); return; };
-                    if vector == 0x20 { self.stop_reason = Some(StopReason::Halted); return; }
-                    // BIOS video mode requests are irrelevant after direct payload entry.
+                    if vector == 0x20 {
+                        self.stop_reason = Some(StopReason::Halted);
+                        return;
+                    }
+                    if vector == 0x99 {
+                        self.hell_active = true;
+                        // يتغير أول opcode قابل للتحويل بعد INT 99h، داخل البرنامج الضيف فقط.
+                        let target = self.eip() as usize;
+                        self.mutate_instruction(target);
+                    }
+                    // المقاطعات الأخرى لا تنفذ أثراً خارج نموذج المحاكي.
                 }
                 0xE6 | 0xE7 => {
                     let Some(_port) = self.fetch8() else { self.fail(self.eip() as usize); return; };
@@ -1322,5 +1515,72 @@ mod tests {
         let emulator = BurhanEmulator::run_kernel(&payload);
         assert_eq!(emulator.stop_reason, Some(StopReason::WaitingForInput));
         assert!(emulator.vga.iter().any(|pixel| *pixel != 0));
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod sovereignty_tests {
+    use super::{BurhanEmulator, StopReason, PAYLOAD_BASE};
+    use crate::compiler::encoder::seal_payload;
+
+    #[test]
+    fn int_99_activates_hell_and_changes_add_into_sub() {
+        // MOV EAX,7; MOV EBX,5; INT 99h; ADD EBX,EAX; INT 20h.
+        let code = [
+            0xB8, 7, 0, 0, 0,
+            0xBB, 5, 0, 0, 0,
+            0xCD, 0x99,
+            0x01, 0xC3,
+            0xCD, 0x20,
+        ];
+        let emulator = BurhanEmulator::run_kernel(&code);
+        assert!(emulator.is_hell_active());
+        assert_eq!(emulator.mutation_count(), 1);
+        assert_eq!(emulator.ram[PAYLOAD_BASE + 12], 0x29);
+        assert_eq!(emulator.registers[1], (-2i32) as u32);
+        assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
+    }
+
+    #[test]
+    fn mutation_refuses_addresses_outside_the_loaded_guest_program() {
+        let code = [0x01, 0xC3, 0xCD, 0x20];
+        let mut emulator = BurhanEmulator::run_kernel(&code);
+        assert!(!emulator.mutate_instruction(0));
+        assert!(!emulator.mutate_instruction(PAYLOAD_BASE + code.len()));
+        assert_eq!(emulator.ram[PAYLOAD_BASE], 0x01);
+    }
+
+    #[test]
+    fn encrypted_payload_requires_a_key_then_decrypts_before_execution() {
+        let plain = [0xB8, 9, 0, 0, 0, 0xCD, 0x20];
+        let sealed = seal_payload(&plain, 'أ').unwrap();
+
+        let locked = BurhanEmulator::run_kernel(&sealed);
+        assert_eq!(locked.stop_reason, Some(StopReason::PasswordRequired));
+        assert_eq!(locked.steps, 0);
+
+        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        assert_eq!(emulator.registers[0], 9);
+        assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
+        assert_eq!(emulator.ram[PAYLOAD_BASE], 0xB8);
+    }
+
+    #[test]
+    fn wrong_key_is_rejected_before_guest_execution() {
+        let sealed = seal_payload(&[0xCD, 0x20], 'ب').unwrap();
+        let emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        assert_eq!(emulator.stop_reason, Some(StopReason::InvalidCiphertext));
+        assert_eq!(emulator.steps, 0);
+    }
+
+    #[test]
+    fn hell_burn_wipes_only_virtual_ram_and_vga_state() {
+        let sealed = seal_payload(&[0xCD, 0x20], 'أ').unwrap();
+        let mut emulator = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        assert_eq!(emulator.authenticate_hell_password('ب'), Some(false));
+        assert!(emulator.ram.iter().all(|byte| *byte == 0));
+        assert!(emulator.vga.iter().all(|pixel| *pixel == 0));
+        assert_eq!(emulator.stop_reason, Some(StopReason::HellBurned));
     }
 }

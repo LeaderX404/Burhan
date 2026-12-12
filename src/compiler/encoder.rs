@@ -4,6 +4,7 @@
 //! لا يعتمد على NASM أو GAS أو GCC.
 
 use std::collections::HashMap;
+use super::mujammi::calculate_abjad;
 
 /// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -34,6 +35,109 @@ impl Resolver {
     }
 }
 
+
+/// ترويسة Burhan Cipher: magic + version + payload length + checksum.
+/// لا يُخزّن المفتاح داخل الحزمة؛ يجب تقديمه للمحاكي عند فكها.
+const CIPHER_MAGIC: &[u8; 4] = b"BRHN";
+const CIPHER_VERSION: u8 = 1;
+const CIPHER_HEADER_SIZE: usize = 13;
+
+/// مولّد تيار XOR تعليمي مشتق من قيمة الجُمّل؛ العملية متناظرة للتشفير والفك.
+fn apply_abjad_stream(bytes: &mut [u8], key_value: u64) {
+    let mut state = key_value ^ 0x9E37_79B9_7F4A_7C15;
+    for byte in bytes {
+        state ^= state >> 12;
+        state ^= state << 25;
+        state ^= state >> 27;
+        let stream_word = state.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        *byte ^= (stream_word >> 56) as u8;
+    }
+}
+
+/// تشفير تعليمي قابل للعكس لبايتات البرنامج بمفتاح حرف عربي ذي قيمة أبجدية.
+pub fn encrypt_bytes(bytes: &mut [u8], key: char) -> Result<(), String> {
+    let key_value = calculate_abjad(&key.to_string());
+    if key_value == 0 {
+        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
+    }
+    apply_abjad_stream(bytes, key_value);
+    Ok(())
+}
+
+/// XOR stream متناظر؛ تطبيق الدالة نفسها يعيد النص الأصلي.
+pub fn decrypt_bytes(bytes: &mut [u8], key: char) -> Result<(), String> {
+    encrypt_bytes(bytes, key)
+}
+
+fn checksum32(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(0x811C_9DC5u32, |hash, byte| {
+        (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
+    })
+}
+
+/// فحص سريع لتحديد ما إذا كانت البايتات حزمة مشفّرة.
+pub fn is_cipher_payload(bytes: &[u8]) -> bool {
+    bytes.starts_with(CIPHER_MAGIC)
+}
+
+/// إنشاء حزمة مشفّرة؛ لا تتضمن الحزمة المفتاح أو تمثيلاً له.
+pub fn seal_payload(payload: &[u8], key: char) -> Result<Vec<u8>, String> {
+    let payload_len = u32::try_from(payload.len())
+        .map_err(|_| "حجم البرنامج أكبر من مجال حزمة Burhan Cipher.".to_owned())?;
+    let key_value = calculate_abjad(&key.to_string());
+    if key_value == 0 {
+        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
+    }
+
+    let mut encrypted = payload.to_vec();
+    encrypt_bytes(&mut encrypted, key)?;
+    let mut envelope = Vec::with_capacity(CIPHER_HEADER_SIZE + encrypted.len());
+    envelope.extend_from_slice(CIPHER_MAGIC);
+    envelope.push(CIPHER_VERSION);
+    envelope.extend_from_slice(&payload_len.to_le_bytes());
+    envelope.extend_from_slice(&checksum32(payload).to_le_bytes());
+    envelope.extend_from_slice(&encrypted);
+    Ok(envelope)
+}
+
+/// فك الحزمة بالمفتاح الذي يقدمه المستخدم. None تعني حمولة عادية غير مشفّرة.
+pub fn unseal_payload(envelope: &[u8], key: char) -> Result<Option<Vec<u8>>, String> {
+    if !is_cipher_payload(envelope) {
+        return Ok(None);
+    }
+    if envelope.len() < CIPHER_HEADER_SIZE {
+        return Err("ترويسة Burhan Cipher مبتورة.".to_owned());
+    }
+    if envelope[4] != CIPHER_VERSION {
+        return Err(format!("إصدار Burhan Cipher غير مدعوم: {}.", envelope[4]));
+    }
+
+    let key_value = calculate_abjad(&key.to_string());
+    if key_value == 0 {
+        return Err("مفتاح Burhan Cipher يجب أن يكون حرفاً عربياً ذا قيمة أبجدية.".to_owned());
+    }
+
+    let payload_len = u32::from_le_bytes(
+        envelope[5..9].try_into().map_err(|_| "حقل الطول تالف.".to_owned())?,
+    ) as usize;
+    let expected_checksum = u32::from_le_bytes(
+        envelope[9..13].try_into().map_err(|_| "حقل البصمة تالف.".to_owned())?,
+    );
+    let expected_total = CIPHER_HEADER_SIZE
+        .checked_add(payload_len)
+        .ok_or_else(|| "طول حزمة Burhan Cipher تجاوز المجال.".to_owned())?;
+    if envelope.len() != expected_total {
+        return Err("طول حزمة Burhan Cipher لا يطابق الطول المسجل.".to_owned());
+    }
+
+    let mut decoded = envelope[CIPHER_HEADER_SIZE..].to_vec();
+    decrypt_bytes(&mut decoded, key)?;
+    if checksum32(&decoded) != expected_checksum {
+        return Err("فشلت بصمة سلامة Burhan Cipher؛ المفتاح خاطئ أو الحزمة تالفة.".to_owned());
+    }
+
+    Ok(Some(decoded))
+}
 
 #[derive(Debug, Clone, Copy)]
 struct OpcodeSpec {
@@ -85,6 +189,15 @@ pub fn encode_to_bytes(asm_instruction: &str) -> Result<Vec<u8>, String> {
         .next()
         .ok_or_else(|| "تعليمة Assembly فارغة.".to_owned())?
         .to_ascii_uppercase();
+
+    // Software interrupt: INT accepts an unsigned 8-bit vector.
+    if mnemonic == "INT" {
+        let vector_text = instruction[mnemonic.len()..].trim();
+        let vector = parse_signed_imm32(vector_text)?;
+        let vector = u8::try_from(vector)
+            .map_err(|_| format!("متجه INT خارج المجال 0..255: «{vector_text}»."))?;
+        return Ok(vec![0xCD, vector]);
+    }
 
     // The initial stack instruction set exposes the accumulator register.
     if mnemonic == "PUSH" || mnemonic == "POP" {
@@ -570,5 +683,55 @@ mod tests {
         assert!(encode_to_bytes("XOR RBX, RBX").is_err());
         assert!(encode_to_bytes("CMP R8, 1").is_err());
         assert!(encode_to_bytes("JMP some_label").is_err());
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod burhan_cipher_tests {
+    use super::{decrypt_bytes, encrypt_bytes, seal_payload, unseal_payload};
+
+    #[test]
+    fn encrypts_and_decrypts_bytes_with_an_abjad_character() {
+        let original = b"Burhan: \xd8\xa8\xd8\xb1\xd9\x87\xd8\xa7\xd9\x86";
+        let mut encrypted = original.to_vec();
+        encrypt_bytes(&mut encrypted, 'م').unwrap();
+        assert_ne!(encrypted, original);
+        decrypt_bytes(&mut encrypted, 'م').unwrap();
+        assert_eq!(encrypted, original);
+    }
+
+    #[test]
+    fn encrypted_envelope_round_trips_with_the_supplied_key() {
+        let original = [0xB8, 7, 0, 0, 0, 0xCD, 0x20];
+        let envelope = seal_payload(&original, 'أ').unwrap();
+        assert!(unseal_payload(&envelope, 'ب').is_err());
+        let decoded = unseal_payload(&envelope, 'أ').unwrap().unwrap();
+        assert_eq!(decoded, original);
+    }
+
+    #[test]
+    fn rejects_tampered_ciphertext_instead_of_executing_it() {
+        let mut envelope = seal_payload(&[0xCD, 0x20], 'ب').unwrap();
+        let last = envelope.len() - 1;
+        envelope[last] ^= 0x40;
+        assert!(unseal_payload(&envelope, 'ب').is_err());
+    }
+
+    #[test]
+    fn does_not_accept_non_abjad_keys() {
+        assert!(encrypt_bytes(&mut [1, 2, 3], 'x').is_err());
+    }
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod hell_encoding_tests {
+    use super::encode_to_bytes;
+
+    #[test]
+    fn encodes_the_hell_interrupt_vector() {
+        assert_eq!(encode_to_bytes("INT 0x99").unwrap(), vec![0xCD, 0x99]);
+        assert_eq!(encode_to_bytes("INT 32").unwrap(), vec![0xCD, 0x20]);
+        assert!(encode_to_bytes("INT 256").is_err());
     }
 }

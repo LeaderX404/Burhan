@@ -5,6 +5,8 @@
 //! joining forms are recalculated after insertion and backspace.
 
 use super::font::{shape_text, ShapedGlyph};
+use super::emulator::BurhanEmulator;
+use super::mujammi::calculate_abjad;
 use super::bfs::{BurhanFileSystem, SectorDevice};
 
 pub const PROMPT: &str = "برهان> ";
@@ -19,6 +21,8 @@ pub enum ShellCommand {
     SaveFile { name: String, text: String },
     OpenFile { name: String },
     Jump(String),
+    EncryptProgram { key: char },
+    Burn,
     Empty,
     Unknown(String),
 }
@@ -36,6 +40,12 @@ pub enum ShellAction {
     SaveFile { name: String, text: String },
     OpenFile { name: String },
     Jump(String),
+    /// طلب تصدير البرنامج الحالي في صورة حزمة مشفّرة.
+    EncryptProgram { key: char },
+    /// اطلب من الواجهة جمع كلمة المرور دون تسجيلها في سطر الأمر.
+    AuthenticateHell,
+    EncryptedProgram(Vec<u8>),
+    HellBurned,
     Noop,
     Status(String),
     Unknown(String),
@@ -55,6 +65,8 @@ pub fn execute_command(command: ShellCommand) -> ShellAction {
         ShellCommand::SaveFile { name, text } => ShellAction::SaveFile { name, text },
         ShellCommand::OpenFile { name } => ShellAction::OpenFile { name },
         ShellCommand::Jump(label) => ShellAction::Jump(label),
+        ShellCommand::EncryptProgram { key } => ShellAction::EncryptProgram { key },
+        ShellCommand::Burn => ShellAction::AuthenticateHell,
         ShellCommand::Empty => ShellAction::Noop,
         ShellCommand::Unknown(command) => ShellAction::Unknown(command),
     }
@@ -123,6 +135,32 @@ pub fn execute(line: &str) -> ShellAction {
     execute_command(parse_command(line))
 }
 
+/// تنفيذ أوامر السيادة التي تحتاج إلى حالة المحاكي الفعلية.
+pub fn execute_with_emulator(line: &str, emulator: &mut BurhanEmulator) -> ShellAction {
+    match parse_command(line) {
+        ShellCommand::EncryptProgram { key } => {
+            match emulator.encrypt_current_program(key) {
+                Ok(encrypted) => ShellAction::EncryptedProgram(encrypted),
+                Err(error) => ShellAction::Status(error),
+            }
+        }
+        ShellCommand::Burn => ShellAction::AuthenticateHell,
+        command => execute_command(command),
+    }
+}
+
+/// إكمال تحدي كلمة المرور بعد أن تجمعها الواجهة في حقل آمن منفصل.
+pub fn complete_hell_authentication(
+    emulator: &mut BurhanEmulator,
+    candidate: char,
+) -> ShellAction {
+    match emulator.authenticate_hell_password(candidate) {
+        Some(true) => ShellAction::Status("تم التحقق؛ بقيت ذاكرة البرنامج سليمة.".to_owned()),
+        Some(false) => ShellAction::HellBurned,
+        None => ShellAction::Status("لم يُضبط مفتاح تشفير لهذا البرنامج.".to_owned()),
+    }
+}
+
 /// Execute shell commands against a sector device. This is the testable command
 /// runtime shared by the BFS host harness and the ring-zero ATA PIO backend.
 pub fn execute_with_bfs<D: SectorDevice>(
@@ -175,6 +213,18 @@ pub fn parse_command(line: &str) -> ShellCommand {
                 name: name.to_owned(),
             };
         }
+    }
+    if let Some(key_text) = command.strip_prefix("شفّر ") {
+        let key_text = key_text.trim();
+        let mut characters = key_text.chars();
+        if let Some(key) = characters.next() {
+            if characters.next().is_none() && calculate_abjad(&key.to_string()) > 0 {
+                return ShellCommand::EncryptProgram { key };
+            }
+        }
+    }
+    if command == "احرق" {
+        return ShellCommand::Burn;
     }
     if let Some(label) = command.strip_prefix("اقفز ") {
         let label = label.trim();
@@ -315,5 +365,55 @@ mod tests {
         let mut shell = Shell::new();
         assert_eq!(shell.prompt(), PROMPT);
         assert!(shell.feed('م').is_some());
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod sovereignty_shell_tests {
+    use super::{
+        complete_hell_authentication, execute_with_emulator, parse_command,
+        ShellAction, ShellCommand,
+    };
+    use crate::compiler::emulator::{BurhanEmulator, StopReason};
+    use crate::compiler::encoder::seal_payload;
+
+    #[test]
+    fn parses_encryption_and_hell_commands() {
+        assert_eq!(
+            parse_command("شفّر أ"),
+            ShellCommand::EncryptProgram { key: 'أ' },
+        );
+        assert_eq!(parse_command("احرق"), ShellCommand::Burn);
+        assert!(matches!(parse_command("شفّر key"), ShellCommand::Unknown(_)));
+        assert!(matches!(parse_command("شفّر أب"), ShellCommand::Unknown(_)));
+    }
+
+    #[test]
+    fn shell_exports_the_current_program_as_an_encrypted_package() {
+        let mut emulator = BurhanEmulator::run_kernel(&[0xCD, 0x20]);
+        let action = execute_with_emulator("شفّر أ", &mut emulator);
+        assert!(matches!(action, ShellAction::EncryptedProgram(bytes) if bytes.starts_with(b"BRHN")));
+    }
+
+    #[test]
+    fn correct_hell_password_preserves_state_but_wrong_password_burns_virtual_memory() {
+        let sealed = seal_payload(&[0xCD, 0x20], 'أ').unwrap();
+        let mut correct = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        assert!(matches!(
+            complete_hell_authentication(&mut correct, 'أ'),
+            ShellAction::Status(_)
+        ));
+        assert_eq!(correct.stop_reason, Some(StopReason::Halted));
+        assert_ne!(correct.ram[0x10_0000], 0);
+
+        let mut wrong = BurhanEmulator::run_kernel_with_key(&sealed, 'أ');
+        assert_eq!(
+            complete_hell_authentication(&mut wrong, 'ب'),
+            ShellAction::HellBurned
+        );
+        assert!(wrong.ram.iter().all(|byte| *byte == 0));
+        assert!(wrong.vga.iter().all(|pixel| *pixel == 0));
+        assert_eq!(wrong.stop_reason, Some(StopReason::HellBurned));
     }
 }
