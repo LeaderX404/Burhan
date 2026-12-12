@@ -3234,10 +3234,16 @@ fn build_static_print_positions(statements: &[Statement]) -> Result<HashMap<Stri
         }
     }
 
-    // Keep uncalled functions visible in the static program layout as well.
-    for symbols in function_prints.values() {
-        for symbol in symbols {
-            reserve_row(symbol, &mut next_y, &mut positions)?;
+    // Keep uncalled functions visible in declaration order, independent of HashMap iteration.
+    let mut after_main = false;
+    for statement in statements {
+        if after_main {
+            if let Statement::PrintLiteral { symbol, .. } = statement {
+                reserve_row(symbol, &mut next_y, &mut positions)?;
+            }
+        }
+        if matches!(statement, Statement::Exit) {
+            after_main = true;
         }
     }
 
