@@ -4759,17 +4759,64 @@ mod fission_frontend_tests {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod bootstrap_frontend_tests {
-    use super::{build_static_print_positions, compile_bootstrap_compiler, compile_program, lex_arabic_words, parse_program};
+    use super::{
+        build_static_print_positions, compile_bootstrap_compiler, compile_program,
+        encode_baremetal_instruction, lex_arabic_words, parse_program, ArabicAssembler,
+    };
     use crate::compiler::elf_builder::build_elf_with_bss;
 
     #[test]
-    fn stage_zero_compiles_the_burhan_lexer_seed_to_vga_native_code() {
+    fn stage_zero_compiles_the_stage_one_runtime_compiler_seed() {
         let source = include_str!("../../compiler.burhan");
         let code = compile_bootstrap_compiler(source).unwrap();
 
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
         assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn stage_one_payload_contains_a_runtime_lexer_and_x86_vga_emitter() {
+        let source = include_str!("../../compiler.burhan");
+        let code = compile_bootstrap_compiler(source).unwrap();
+        let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
+
+        // Runtime reads the source string from [ESI], masks ASCII bytes,
+        // builds a MOV AL,imm8 / MOV moffs8,AL instruction stream in [EDI].
+        assert!(contains(&[0x8B, 0x06])); // MOV EAX, [ESI]
+        assert!(contains(&[0x81, 0xE0, 0xFF, 0x00, 0x00, 0x00])); // AND EAX, 255
+        assert!(contains(&[0xC1, 0xE1, 0x08])); // SHL ECX, 8
+        assert!(contains(&[0x09, 0xC8])); // OR EAX, ECX
+        assert!(contains(&[0x89, 0x07])); // MOV [EDI], EAX
+        assert!(contains(&[0x89, 0x1F])); // MOV [EDI], EBX
+        assert!(contains(&[0xB8, 0xF4, 0x00, 0x00, 0x00])); // MOV EAX, HLT
+        assert!(contains(&[0x43])); // INC EBX (next VGA pixel)
+        assert!(contains(&[0x46])); // INC ESI (next source byte)
+    }
+
+    #[test]
+    fn arabic_memory_and_bit_commands_translate_to_the_32_bit_subset() {
+        let assembler = ArabicAssembler::new();
+        let assembly = assembler.translate(concat!(
+            "احمل [المسجل_الخامس] في المسجل_الأول\n",
+            "خزّن المسجل_الأول في [المسجل_السادس]\n",
+            "قناع 255 في المسجل_الأول\n",
+            "أزح 8 في المسجل_الثالث\n",
+            "ضم المسجل_الثالث في المسجل_الأول\n",
+            "زد المسجل_الثاني\n",
+        )).unwrap();
+
+        assert_eq!(assembly, concat!(
+            "MOV EAX, [ESI]\n",
+            "MOV [EDI], EAX\n",
+            "AND EAX, 255\n",
+            "SHL ECX, 8\n",
+            "OR EAX, ECX\n",
+            "INC EBX",
+        ));
+        assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
+        assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
+        assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
     }
 
     #[test]
