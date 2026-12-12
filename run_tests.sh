@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
 run_cargo_checks() {
-    cargo test --all-targets
+    cargo test --all-targets --features unit-tests
     cargo run --quiet
     cargo run --quiet -- asm
     cargo run --quiet -- build
@@ -26,7 +26,7 @@ if command -v cargo >/dev/null 2>&1; then
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
-    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo test --all-targets
+    docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo test --all-targets --features unit-tests
     docker run --rm -v "$SCRIPT_DIR:/workspace" burhan-rust cargo run --quiet -- build
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
