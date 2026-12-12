@@ -326,7 +326,8 @@ impl FissionEngine {
             if let Some(effect) = chemistry.catalyze(&reaction_id, &trigger)? {
                 match effect {
                     ChemicalEffect::NeutronRequested { task_id, fragment_index } => {
-                        self.emit_neutron(task_id, fragment_index, 0, NeutronCause::Catalyst)?;
+                        let generation = activation.neutron.generation.saturating_add(1);
+                        self.emit_neutron(task_id, fragment_index, generation, NeutronCause::Catalyst)?;
                         catalyst_effects.push(ChemicalEffect::NeutronRequested {
                             task_id,
                             fragment_index,
@@ -359,13 +360,18 @@ impl FissionEngine {
             .map(|candidate| candidate.index);
 
         if let Some(next_index) = next_index {
+            let pending_before = self.pending_neutrons.len();
             self.emit_neutron(
                 task_id,
                 next_index,
                 fragment_index.saturating_add(1),
                 NeutronCause::FragmentCompleted,
             )?;
-            Ok(self.pending_neutrons.back().cloned())
+            if self.pending_neutrons.len() > pending_before {
+                Ok(self.pending_neutrons.back().cloned())
+            } else {
+                Ok(None)
+            }
         } else {
             Ok(None)
         }
