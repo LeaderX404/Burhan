@@ -1523,14 +1523,13 @@ mod tests {
     }
 
     #[test]
-    fn virtual_disk_can_be_seeded_from_the_actual_boot_image() {
-        let code = crate::compiler::mujammi::compile_baremetal_program(
-            crate::compiler::shell::default_kernel_program(),
-        ).unwrap();
+    fn virtual_disk_can_be_seeded_from_the_minimal_bios_hello_image() {
+        let code = crate::compiler::boot_sector::build_hello_world_kernel();
         let image = crate::compiler::boot_sector::build_bootable_image(code);
         let disk = super::VirtualDisk::from_image(&image).unwrap();
         assert_eq!(disk.len(), super::VIRTUAL_DISK_SIZE);
         assert_eq!(&disk.read_sector(0).unwrap()[510..512], &[0x55, 0xAA]);
+        assert_eq!(disk.read_sector(1).unwrap()[10], b'A');
     }
 
     #[test]
