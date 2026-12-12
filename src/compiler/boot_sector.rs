@@ -179,6 +179,7 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     ]);
     let pin_pointer_operand = boot.len() - 2;
     boot.extend_from_slice(&[0xBF, pin.len() as u8, 0x00]); // MOV DI, PIN length
+    boot.push(0xFB); // STI: allow the BIOS IRQ1 handler to fill its keyboard buffer.
     let auth_poll = boot.len();
     boot.extend_from_slice(&[
         0xB4, 0x00, 0xCD, 0x1A,
