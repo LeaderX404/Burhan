@@ -447,6 +447,24 @@ impl Default for AbjadPageFaultHandler {
     }
 }
 
+/// Public policy entry point corresponding to the kernel's vector-14 callback.
+/// The bare-metal IDT calls the generated x86 resolver; this wrapper is used by
+/// the host-side harness and unit tests with explicit handler state.
+pub fn resolve_page_fault(
+    handler: &mut AbjadPageFaultHandler,
+    address: usize,
+) -> Result<PageFaultResolution, PageFaultError> {
+    handler.resolve_page_fault(address)
+}
+
+/// Resolve registered linguistic metadata for a virtual fault address.
+pub fn infer_page_location(
+    handler: &AbjadPageFaultHandler,
+    address: usize,
+) -> Result<PageLocationInference, PageFaultError> {
+    handler.infer_page_location(address)
+}
+
 fn align_page(address: u32) -> u32 {
     address & !((PAGE_SIZE as u32) - 1)
 }
@@ -636,7 +654,7 @@ mod tests {
         assert!(!inference.selected_pattern.is_empty());
 
         assert!(matches!(
-            handler.resolve_page_fault(address).unwrap(),
+            resolve_page_fault(&mut handler, address).unwrap(),
             PageFaultResolution::Mapped { virtual_page: DEMAND_ROOT_BASE, .. }
         ));
         assert_eq!(handler.read_page(DEMAND_ROOT_BASE as usize, b"بيانات-الجذر".len()).unwrap(), b"بيانات-الجذر");
