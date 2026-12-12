@@ -4166,10 +4166,10 @@ mod abjad_kernel_page_table_tests {
         let mut store = vec![0xC6, 0x05];
         store.extend_from_slice(&address);
         store.push(b'a');
-        assert!(code.windows(store.len()).any(|window| window == store));
+        assert!(code.windows(store.len()).any(|window| window == store.as_slice()));
         let mut pointer = vec![0xB8];
         pointer.extend_from_slice(&address);
-        assert!(code.windows(pointer.len()).any(|window| window == pointer));
+        assert!(code.windows(pointer.len()).any(|window| window == pointer.as_slice()));
         assert!(code.windows(2).any(|window| window == [0xC7, 0x05]));
     }
 
