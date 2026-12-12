@@ -3153,7 +3153,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
     let (statements, _, variables) = parse_program(source)?;
     let mut abjad_pages = AbjadPageTable::new();
-    let mut variable_addresses = HashMap::<String, (u32, u32, u64)>::new();
+    let mut variable_addresses = HashMap::<String, (u32, u32, u64, u32)>::new();
     let mut weight_page_records = Vec::<(u32, u64)>::new();
 
     let mut variable_order: Vec<(String, u64, usize)> = variables.iter()
@@ -3167,10 +3167,12 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
             .ok_or_else(|| format!("سعة المتغير «{name}» تجاوزت المجال."))?;
         let allocation_size = aligned_capacity.checked_add(4)
             .ok_or_else(|| format!("حجز المتغير «{name}» تجاوز المجال."))?;
-        let physical_base = abjad_pages.map_root(identity, &name, allocation_size)?;
-        let length_address = physical_base.checked_add(aligned_capacity as u32)
+        let virtual_base = abjad_pages.map_root(identity, &name, allocation_size)?;
+        let physical_base = abjad_pages.translate_physical(AbjadPageKind::Roots, identity, 0)
+            .ok_or_else(|| format!("تعذر حجز الإطار الفيزيائي للمتغير «{name}»."))?;
+        let length_address = virtual_base.checked_add(aligned_capacity as u32)
             .ok_or_else(|| format!("عنوان طول المتغير «{name}» تجاوز المجال."))?;
-        variable_addresses.insert(name, (physical_base, length_address, identity));
+        variable_addresses.insert(name, (virtual_base, length_address, identity, physical_base));
     }
 
     if !variables.is_empty() {
@@ -3181,6 +3183,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         }
     }
     let kernel_bss_size = abjad_pages.total_bytes();
+    let page_mapping_records = abjad_pages.pte_mappings();
 
     let keyboard_isr = build_keyboard_isr();
     let timer_isr = build_cursor_timer_isr();
@@ -3216,7 +3219,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     }
 
     let mut statement_offsets = Vec::with_capacity(statements.len());
-    let mut statement_code_size = build_baremetal_preamble(0, kernel_bss_size, &weight_page_records).len();
+    let mut statement_code_size = build_baremetal_preamble(0, kernel_bss_size, &page_mapping_records, &weight_page_records).len();
     for statement in &statements {
         statement_offsets.push(statement_code_size);
         statement_code_size = statement_code_size
@@ -3473,8 +3476,8 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .checked_add(u32::try_from(idtr_offset).map_err(|_| "عنوان IDTR تجاوز المجال.".to_owned())?)
         .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
 
-    let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size, &weight_page_records);
-    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0, kernel_bss_size, &weight_page_records).len());
+    let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size, &page_mapping_records, &weight_page_records);
+    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0, kernel_bss_size, &page_mapping_records, &weight_page_records).len());
 
     let mut code_labels = HashMap::<String, usize>::new();
     let mut function_labels = HashMap::<String, usize>::new();
@@ -3566,7 +3569,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
             Statement::AssignVariable { name, bytes } => {
-                let (value_address, length_address, logical_id) = variable_addresses
+                let (value_address, length_address, logical_id, _physical_base) = variable_addresses
                     .get(name)
                     .copied()
                     .ok_or_else(|| format!("المتغير «{name}» غير موجود في جدول AbjadPageTable."))?;
@@ -3578,7 +3581,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 emit_baremetal_variable_assignment(&mut code, value_address, length_address, bytes);
             }
             Statement::PointerLoad { name, register } => {
-                let (value_address, _, logical_id) = variable_addresses
+                let (value_address, _, logical_id, _physical_base) = variable_addresses
                     .get(name)
                     .copied()
                     .ok_or_else(|| format!("المتغير «{name}» غير موجود في جدول AbjadPageTable."))?;
