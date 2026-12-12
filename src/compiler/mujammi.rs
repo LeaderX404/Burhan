@@ -4760,8 +4760,9 @@ mod fission_frontend_tests {
 #[cfg(all(test, feature = "unit-tests"))]
 mod bootstrap_frontend_tests {
     use super::{
-        build_static_print_positions, compile_bootstrap_compiler, compile_program,
-        encode_baremetal_instruction, lex_arabic_words, parse_program, ArabicAssembler,
+        build_static_print_positions, compile_baremetal_program, compile_bootstrap_compiler,
+        compile_program, encode_baremetal_instruction, lex_arabic_words, parse_program,
+        ArabicAssembler,
     };
     use crate::compiler::elf_builder::build_elf_with_bss;
 
@@ -4817,6 +4818,27 @@ mod bootstrap_frontend_tests {
         assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
         assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
         assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
+    }
+
+    #[test]
+    fn core_burhan_examples_compile_to_baremetal_payloads() {
+        let examples = [
+            ("math.burhan", include_str!("../../examples/math.burhan")),
+            ("loops.burhan", include_str!("../../examples/loops.burhan")),
+            ("shell.burhan", include_str!("../../examples/shell.burhan")),
+            ("bfs.burhan", include_str!("../../examples/bfs.burhan")),
+            ("hello.burhan", include_str!("../../examples/hello.burhan")),
+        ];
+
+        for (name, source) in examples {
+            let payload = compile_baremetal_program(source)
+                .unwrap_or_else(|error| panic!("{name} failed to compile: {error}"));
+            assert!(!payload.is_empty(), "{name} produced an empty payload");
+            assert!(
+                payload.len() <= super::super::boot_sector::MAX_BOOT_PAYLOAD_SIZE,
+                "{name} exceeds the BIOS staging limit"
+            );
+        }
     }
 
     #[test]
