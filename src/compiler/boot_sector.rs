@@ -22,6 +22,8 @@ pub const ATA_LBA_HIGH_PORT: u16 = 0x1F5;
 pub const ATA_DRIVE_HEAD_PORT: u16 = 0x1F6;
 pub const ATA_STATUS_COMMAND_PORT: u16 = 0x1F7;
 pub const ATA_READ_SECTORS: u8 = 0x20;
+/// Bounded polling budget for each protected-mode ATA status wait.
+pub const ATA_PIO_POLL_LIMIT: u32 = 1_000_000;
 pub const VGA_MODE: u8 = 0x13;
 pub const FRAMEBUFFER_ADDRESS: u32 = 0x000A_0000;
 pub const SCREEN_WIDTH: usize = 320;
@@ -335,7 +337,10 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     // BIOS keyboard services may alter ES/DI; restore the stage-two transfer target.
     boot.extend_from_slice(&[
         0x31, 0xC0,             // XOR AX, AX
+        0x8E, 0xD8,             // MOV DS, AX
         0x8E, 0xC0,             // MOV ES, AX
+        0x8E, 0xD0,             // MOV SS, AX
+        0xBC, 0x00, 0x7C,       // MOV SP, 7C00h
         0xBF, 0x00, 0x80,       // MOV DI, 8000h
     ]);
 
@@ -503,7 +508,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
         0xEE,                   // OUT DX, AL
         0xBA, 0xF6, 0x03,       // MOV DX, alternate status/control (3F6h)
         0xEC, 0xEC, 0xEC, 0xEC, // 400ns device-select delay
-        0xB9, 0x00, 0x00, 0x00, 0x00, // MOV ECX, 0 (bounded !BSY wait)
+        0xB9, 0x40, 0x42, 0x0F, 0x00, // MOV ECX, ATA_PIO_POLL_LIMIT
     ]);
     let busy_wait = code.len();
     code.extend_from_slice(&[
@@ -534,7 +539,7 @@ pub fn build_second_stage_loader(payload_sectors: u32) -> Vec<u8> {
     ]);
 
     code.extend_from_slice(&[
-        0xB9, 0x00, 0x00, 0x00, 0x00, // MOV ECX, 0 (bounded DRQ wait)
+        0xB9, 0x40, 0x42, 0x0F, 0x00, // MOV ECX, ATA_PIO_POLL_LIMIT
     ]);
     let drq_wait = code.len();
     code.extend_from_slice(&[
@@ -706,6 +711,7 @@ mod tests {
         assert!(stage2.windows(2).any(|w| w == [0xA8, 0x80]));
         assert!(stage2.windows(2).any(|w| w == [0xA8, 0x21]));
         assert!(stage2.windows(2).any(|w| w == [0xA8, 0x08]));
+        assert!(stage2.windows(5).any(|w| w == [0xB9, 0x40, 0x42, 0x0F, 0x00]));
         assert!(stage2.windows(5).any(|w| w == [0xBF, 0x00, 0x00, 0x10, 0x00]));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x100000);
     }
@@ -720,8 +726,10 @@ mod tests {
             .position(|bytes| bytes == [0xBA, 0xF7, 0x01])
             .unwrap();
         assert!(select < status);
-        assert!(boot.windows(4).any(|bytes| bytes == [0x31, 0xC0, 0x8E, 0xC0]));
-        assert!(boot.windows(3).any(|bytes| bytes == [0xBF, 0x00, 0x80]));
+        assert!(boot.windows(14).any(|bytes| bytes == [
+            0x31, 0xC0, 0x8E, 0xD8, 0x8E, 0xC0, 0x8E, 0xD0,
+            0xBC, 0x00, 0x7C, 0xBF, 0x00, 0x80
+        ]));
         assert!(boot.windows(5).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB9, 0x00]));
     }
 
