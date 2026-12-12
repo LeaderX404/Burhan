@@ -4238,38 +4238,61 @@ mod abjad_kernel_page_table_tests {
         calculate_abjad, compile_baremetal_program, AbjadPageKind, AbjadPageTable,
         ABJAD_KERNEL_BSS_BASE,
     };
+    use crate::compiler::boot_sector::ABJAD_KERNEL_VIRTUAL_BASE;
 
     #[test]
-    fn maps_root_pages_before_independent_morphological_weight_pages() {
+    fn maps_logical_roots_and_morphology_to_distinct_virtual_and_physical_pages() {
         let mut table = AbjadPageTable::new();
         let ahmed_id = calculate_abjad("أحمد");
         let ahmed_page = table.map_root(ahmed_id, "أحمد", 32).unwrap();
-        assert_eq!(ahmed_page, ABJAD_KERNEL_BSS_BASE);
+        assert_eq!(ahmed_page, ABJAD_KERNEL_VIRTUAL_BASE);
         assert_eq!(table.translate(AbjadPageKind::Roots, ahmed_id, 17), Some(ahmed_page + 17));
         assert_eq!(table.translate(AbjadPageKind::Roots, ahmed_id, 4096), None);
+        assert_eq!(
+            table.translate_physical(AbjadPageKind::Roots, ahmed_id, 0),
+            Some(ABJAD_KERNEL_BSS_BASE)
+        );
 
-        let pattern_page = table.map_weight_pattern("AlTaf3ila", 128).unwrap();
-        assert_eq!(pattern_page, ABJAD_KERNEL_BSS_BASE + 4096);
+        let pattern_id = super::stable_weight_identity("AlTaf3ila");
+        let pattern_page = table.map_weight(pattern_id, "AlTaf3ila", 128).unwrap();
+        assert_eq!(pattern_page, ABJAD_KERNEL_VIRTUAL_BASE + 4096);
+        assert_eq!(
+            table.translate_physical(AbjadPageKind::Weights, pattern_id, 0),
+            Some(ABJAD_KERNEL_BSS_BASE + 4096)
+        );
         assert_eq!(table.root_pages(), 1);
         assert_eq!(table.weight_pages(), 1);
         assert_eq!(table.total_bytes(), 8192);
+
+        let mappings = table.pte_mappings();
+        assert_eq!(mappings, vec![
+            (ABJAD_KERNEL_VIRTUAL_BASE, ABJAD_KERNEL_BSS_BASE, 0x03),
+            (ABJAD_KERNEL_VIRTUAL_BASE + 4096, ABJAD_KERNEL_BSS_BASE + 4096, 0x01),
+        ]);
         assert!(table.map_root(calculate_abjad("برهان"), "برهان", 32).is_err());
     }
 
     #[test]
-    fn baremetal_variable_initialization_and_pointer_load_use_abjad_translation() {
+    fn baremetal_variables_are_referenced_through_the_abjad_virtual_window() {
         let code = compile_baremetal_program(
             "اجعل أحمد = \"abc\"\nاحمل [أحمد] في المسجل_الأول",
         ).unwrap();
-        let address = ABJAD_KERNEL_BSS_BASE.to_le_bytes();
+        let virtual_address = ABJAD_KERNEL_VIRTUAL_BASE.to_le_bytes();
         let mut store = vec![0xC6, 0x05];
-        store.extend_from_slice(&address);
+        store.extend_from_slice(&virtual_address);
         store.push(b'a');
         assert!(code.windows(store.len()).any(|window| window == store.as_slice()));
+
         let mut pointer = vec![0xB8];
-        pointer.extend_from_slice(&address);
+        pointer.extend_from_slice(&virtual_address);
         assert!(code.windows(pointer.len()).any(|window| window == pointer.as_slice()));
-        assert!(code.windows(2).any(|window| window == [0xC7, 0x05]));
+
+        // The preamble writes the first root-page PTE to the dedicated Abjad table.
+        let root_pte = [
+            0xC7, 0x05, 0x00, 0x50, 0x07, 0x00,
+            0x03, 0x00, 0x60, 0x00,
+        ];
+        assert!(code.windows(root_pte.len()).any(|window| window == root_pte));
     }
 
     #[test]
@@ -4280,7 +4303,7 @@ mod abjad_kernel_page_table_tests {
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xC0])); // Write CR0
         assert!(code.windows(5).any(|window| window == [0xBF, 0x00, 0x00, 0x07, 0x00])); // Page directory
         assert!(code.windows(3).any(|window| window == [0xFC, 0xF3, 0xAB])); // Bounded scrub
-        assert!(code.windows(2).any(|window| window == [0x81, 0x25])); // PTE write-protect
+        assert!(code.windows(2).any(|window| window == [0x81, 0x25])); // Read-only identity alias
         assert!(code.windows(5).any(|window| window == [0x0D, 0x00, 0x00, 0x01, 0x00])); // CR0.WP
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xDB])); // Reload CR3
         for character in "احرق".chars() {
