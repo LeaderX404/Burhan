@@ -45,9 +45,10 @@ fn main() {
                 std::process::exit(2);
             }
         }
+        Some("boot-smoke-test") => build_vga_smoke_test_image(),
         None => build_boot_image(BARE_METAL_PROGRAM),
         Some(other) => {
-            eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
+            eprintln!("أمر غير معروف «{other}». استخدم build أو boot-smoke-test أو emulate أو asm أو logic.");
             std::process::exit(2);
         }
     }
@@ -162,6 +163,23 @@ fn run_baremetal_assembler(source: &str) {
     }
 }
 
+/// Write a one-sector VGA diagnostic image that bypasses ATA PIO and protected mode.
+fn build_vga_smoke_test_image() {
+    let image = compiler::boot_sector::build_vga_smoke_test_image();
+    let output = "burhan-vga-smoke.img";
+
+    if let Err(error) = std::fs::write(output, &image) {
+        eprintln!("تعذرت كتابة {output}: {error}");
+        std::process::exit(1);
+    }
+
+    println!("تم إنشاء صورة اختبار VGA: {output} ({} بايت).", image.len());
+    println!("هذه الصورة تستخدم قطاع الإقلاع الأول فقط، وتعرض الحرف A في VGA Mode 13h.");
+    println!(
+        "التشغيل: qemu-system-x86_64 -drive format=raw,file={output},if=ide,index=0 -boot c -m 64M"
+    );
+}
+
 fn build_boot_image(source: &str) {
     println!("برهان — بناء صورة إقلاع مستقلة");
 
@@ -194,6 +212,7 @@ fn build_boot_image(source: &str) {
     println!("واجهة القرص: ATA PIO primary master (LBA28)");
     println!("عنوان تحميل النواة: 0x00100000");
     println!("توقيع الإقلاع: 0xAA55 (البايتات على القرص: 55 AA)");
+    println!("رمز الإقلاع الافتراضي لصورة التطوير: {}", compiler::boot_sector::DEFAULT_BOOT_PIN);
     println!("تم بناء burhan.img — يمكنك تشغيله على QEMU أو حقيقي");
 }
 
@@ -302,6 +321,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     println!("الهدف: x86 32-bit Bare-Metal | VGA Mode 13h | framebuffer 0xA0000");
     println!("نوع الصورة: raw IDE disk | الحجم: {} بايت", image.len());
     println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
+    println!("رمز الإقلاع الافتراضي لصورة التطوير: {}", compiler::boot_sector::DEFAULT_BOOT_PIN);
     println!(
         "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\"" ,
         output_path.display()
