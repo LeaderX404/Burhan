@@ -8,6 +8,12 @@ use std::collections::HashMap;
 
 pub type AtomId = u64;
 pub const MAX_CATALYST_ACTIVATIONS: u32 = 4096;
+pub const MAX_CHEMICAL_ATOMS: usize = 4096;
+pub const MAX_CHEMICAL_MOLECULES: usize = 1024;
+pub const MAX_ATOMS_PER_MOLECULE: usize = 256;
+pub const MAX_BONDS_PER_MOLECULE: usize = 256;
+pub const MAX_CHEMICAL_CATALYSTS: usize = 1024;
+pub const MAX_ATOM_VALUE_BYTES: usize = 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AtomKind {
@@ -110,6 +116,7 @@ pub enum ChemistryError {
     UnknownReaction(String),
     InvalidCatalystLimit,
     ActivationLimitReached(String),
+    CapacityExceeded,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -125,6 +132,9 @@ impl ChemicalSystem {
     }
 
     pub fn register_atom(&mut self, atom: Atom) -> Result<(), ChemistryError> {
+        if self.atoms.len() >= MAX_CHEMICAL_ATOMS || atom.value.len() > MAX_ATOM_VALUE_BYTES {
+            return Err(ChemistryError::CapacityExceeded);
+        }
         if self.atoms.contains_key(&atom.id) {
             return Err(ChemistryError::DuplicateAtom(atom.id));
         }
@@ -133,6 +143,9 @@ impl ChemicalSystem {
     }
 
     pub fn set_atom_value(&mut self, atom_id: AtomId, value: Vec<u8>) -> Result<(), ChemistryError> {
+        if value.len() > MAX_ATOM_VALUE_BYTES {
+            return Err(ChemistryError::CapacityExceeded);
+        }
         let atom = self.atoms.get_mut(&atom_id).ok_or(ChemistryError::UnknownAtom(atom_id))?;
         atom.value = value;
         Ok(())
@@ -157,6 +170,12 @@ impl ChemicalSystem {
     }
 
     pub fn register_molecule(&mut self, molecule: Molecule) -> Result<(), ChemistryError> {
+        if self.molecules.len() >= MAX_CHEMICAL_MOLECULES
+            || molecule.atoms.len() > MAX_ATOMS_PER_MOLECULE
+            || molecule.bonds.len() > MAX_BONDS_PER_MOLECULE
+        {
+            return Err(ChemistryError::CapacityExceeded);
+        }
         if self.molecules.contains_key(&molecule.id) {
             return Err(ChemistryError::DuplicateMolecule(molecule.id));
         }
@@ -175,6 +194,9 @@ impl ChemicalSystem {
         let molecule = self.molecules.get_mut(&molecule_id)
             .ok_or(ChemistryError::InvalidMolecule)?;
         if !molecule.atoms.contains(&atom_id) {
+            if molecule.atoms.len() >= MAX_ATOMS_PER_MOLECULE {
+                return Err(ChemistryError::CapacityExceeded);
+            }
             molecule.atoms.push(atom_id);
         }
         Ok(())
@@ -207,11 +229,17 @@ impl ChemicalSystem {
         }) {
             return Err(ChemistryError::DuplicateBond);
         }
+        if molecule.bonds.len() >= MAX_BONDS_PER_MOLECULE {
+            return Err(ChemistryError::CapacityExceeded);
+        }
         molecule.bonds.push(ChemicalBond { left, right, order });
         Ok(())
     }
 
     pub fn register_catalyst(&mut self, catalyst: Catalyst) -> Result<(), ChemistryError> {
+        if self.catalysts.len() >= MAX_CHEMICAL_CATALYSTS {
+            return Err(ChemistryError::CapacityExceeded);
+        }
         if catalyst.reaction_id.trim().is_empty()
             || catalyst.max_activations == 0
             || catalyst.max_activations > MAX_CATALYST_ACTIVATIONS
