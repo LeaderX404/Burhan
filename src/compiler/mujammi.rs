@@ -4181,5 +4181,9 @@ mod abjad_kernel_page_table_tests {
         assert!(code.windows(3).any(|window| window == [0x0F, 0x22, 0xC0])); // Write CR0
         assert!(code.windows(5).any(|window| window == [0xBF, 0x00, 0x00, 0x07, 0x00])); // Page directory
         assert!(code.windows(3).any(|window| window == [0xFC, 0xF3, 0xAB])); // Bounded scrub
+        for character in "احرق".chars() {
+            let codepoint = (character as u32).to_le_bytes();
+            assert!(code.windows(4).any(|window| window == codepoint));
+        }
     }
 }
