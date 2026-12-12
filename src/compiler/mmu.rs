@@ -296,19 +296,10 @@ impl AbjadPageFaultHandler {
             });
         }
 
-        let page_index = ((virtual_page - ABJAD_VIRTUAL_BASE) / PAGE_SIZE as u32) as u64;
-        let logical_id = page_index.saturating_add(1);
-        let root_name = format!("جذر-{logical_id:x}");
-        let pattern = self.closest_pattern(stable_root_hash(&root_name), 3)
-            .map(|pattern| pattern.name.clone())
-            .unwrap_or_else(|| "none".to_owned());
-        Ok(PageLocationInference {
-            virtual_page,
-            logical_id,
-            kind,
-            root_name,
-            selected_pattern: pattern,
-        })
+        // An address carries no linguistic identity by itself. Refuse to invent
+        // a root name: the kernel must register its backing metadata before paging.
+        let _ = kind;
+        Err(PageFaultError::InvalidBackingPage)
     }
 
     /// Resolve a read fault by default. Use resolve_page_fault_with_access when
@@ -346,31 +337,6 @@ impl AbjadPageFaultHandler {
         }
 
         let inferred = self.infer_page_location(address as usize)?;
-        if !self.bindings.contains_key(&virtual_page) {
-            let pattern = self.patterns.iter()
-                .find(|candidate| candidate.name == inferred.selected_pattern);
-            let initial_data = if inferred.kind == AbjadPageKind::Pattern {
-                pattern.map(|candidate| candidate.template.clone()).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            self.bindings.insert(virtual_page, PageBinding {
-                virtual_page,
-                logical_id: inferred.logical_id,
-                root_name: inferred.root_name.clone(),
-                kind: inferred.kind,
-                irab_state: if inferred.kind == AbjadPageKind::Root {
-                    IrabState::Marfoo
-                } else {
-                    IrabState::Majroor
-                },
-                writable: inferred.kind == AbjadPageKind::Root,
-                pinned: false,
-                initial_data,
-                selected_pattern: inferred.selected_pattern.clone(),
-            });
-        }
-
         let binding = self.bindings.get(&virtual_page)
             .cloned().ok_or(PageFaultError::InvalidBackingPage)?;
         if access == PageAccess::Write && (!binding.writable || binding.kind == AbjadPageKind::Pattern) {
@@ -379,7 +345,16 @@ impl AbjadPageFaultHandler {
 
         let (frame, swapped_out) = self.allocate_frame()?;
         let mut page_data = Box::new([0u8; PAGE_SIZE]);
-        let source = self.swapped.remove(&virtual_page).unwrap_or(binding.initial_data);
+        let source = if let Some(swapped) = self.swapped.remove(&virtual_page) {
+            swapped
+        } else if binding.kind == AbjadPageKind::Pattern && binding.initial_data.is_empty() {
+            self.patterns.iter()
+                .find(|pattern| pattern.name == binding.selected_pattern)
+                .map(|pattern| pattern.template.clone())
+                .unwrap_or_default()
+        } else {
+            binding.initial_data
+        };
         if source.len() > PAGE_SIZE {
             self.free_frames.push(frame);
             return Err(PageFaultError::InvalidBackingPage);
@@ -672,6 +647,10 @@ mod tests {
     fn absent_pattern_page_uses_closest_pattern_and_is_read_only() {
         let mut handler = AbjadPageFaultHandler::new();
         let address = DEMAND_WEIGHT_BASE as usize + 12;
+        handler.register_page(
+            DEMAND_WEIGHT_BASE, 0x99, "فعل", AbjadPageKind::Pattern,
+            IrabState::Majroor, false, Vec::new(),
+        ).unwrap();
         let inference = handler.infer_page_location(address).unwrap();
         assert_eq!(inference.kind, AbjadPageKind::Pattern);
         let expected = handler.patterns.iter()
@@ -730,6 +709,15 @@ mod tests {
         ));
         assert!(task.alive);
         assert_eq!(task.run_state, TaskRunState::BlockedOnPermission);
+    }
+
+    #[test]
+    fn unknown_address_without_backing_metadata_is_not_filled_with_fabricated_data() {
+        let handler = AbjadPageFaultHandler::new();
+        assert_eq!(
+            handler.infer_page_location(DEMAND_ROOT_BASE as usize),
+            Err(PageFaultError::InvalidBackingPage)
+        );
     }
 
     #[test]
