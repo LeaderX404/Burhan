@@ -399,6 +399,12 @@ impl FissionEngine {
 
 }
 
+impl Default for FissionEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 fn fragment_identity(task_id: u64, index: u16) -> u64 {
     task_id.rotate_left(13) ^ (index as u64 + 1)
 }
