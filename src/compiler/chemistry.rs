@@ -138,6 +138,24 @@ impl ChemicalSystem {
         Ok(())
     }
 
+    /// Update an atom and run catalysts subscribed to the resulting variable-change event.
+    pub fn update_atom_value(
+        &mut self,
+        atom_id: AtomId,
+        value: Vec<u8>,
+    ) -> Result<Vec<(String, ChemicalEffect)>, ChemistryError> {
+        self.set_atom_value(atom_id, value)?;
+        let trigger = ChemicalTrigger::VariableChanged { atom_id };
+        let reaction_ids = self.reaction_ids_for_trigger(&trigger);
+        let mut effects = Vec::new();
+        for reaction_id in reaction_ids {
+            if let Some(effect) = self.catalyze(&reaction_id, &trigger)? {
+                effects.push((reaction_id, effect));
+            }
+        }
+        Ok(effects)
+    }
+
     pub fn register_molecule(&mut self, molecule: Molecule) -> Result<(), ChemistryError> {
         if self.molecules.contains_key(&molecule.id) {
             return Err(ChemistryError::DuplicateMolecule(molecule.id));
