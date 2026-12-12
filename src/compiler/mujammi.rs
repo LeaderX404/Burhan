@@ -3853,6 +3853,26 @@ mod tests {
     use super::super::elf_builder::{bss_file_offset, data_file_offset, file_offset_to_vaddr};
 
     #[test]
+    fn compiles_fission_and_catalyst_directives_to_hosted_interrupt_abi() {
+        let source = include_str!("../../fission_demo.burhan");
+        let assembly = translate_to_asm(source);
+        assert!(assembly.contains("INT 0x98 ; BURHAN_FISSION_TASK"));
+        assert!(assembly.contains("INT 0x97 ; BURHAN_CATALYZE"));
+        assert!(assembly.contains("MOV RBX, 3"));
+        assert!(assembly.contains("الشظية_الثانية"));
+
+        let program = compile_program(source).unwrap();
+        assert!(program.code.windows(2).any(|bytes| bytes == [0xCD, 0x98]));
+        assert!(program.code.windows(2).any(|bytes| bytes == [0xCD, 0x97]));
+    }
+
+    #[test]
+    fn rejects_fission_fragment_counts_outside_runtime_budget() {
+        assert!(translate_to_asm("انشطر المهمة_الكبرى إلى 0 شظايا").starts_with("; خطأ"));
+        assert!(translate_to_asm("انشطر المهمة_الكبرى إلى 257 شظايا").starts_with("; خطأ"));
+    }
+
+    #[test]
     fn يبني_عارض_خطوط_رسوميا_على_a0000_دون_syscall() {
         let code = super::compile_baremetal_program("ارسم \"برهان\" في 312، 64").unwrap();
         assert_eq!(&code[..5], &[0xBF, 0x00, 0x00, 0x0A, 0x00]);
