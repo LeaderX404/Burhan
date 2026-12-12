@@ -4269,6 +4269,19 @@ mod abjad_kernel_page_table_tests {
     use crate::compiler::boot_sector::ABJAD_KERNEL_VIRTUAL_BASE;
 
     #[test]
+    fn static_abjad_pages_stop_before_the_reserved_demand_arena() {
+        let mut table = AbjadPageTable::new();
+        for logical_id in 1..=super::super::mmu::STATIC_VIRTUAL_PAGE_COUNT as u64 {
+            table.map_root(logical_id, "جذر", 1).unwrap();
+        }
+        assert!(table.map_root(10_000, "خارج-المجال", 1).is_err());
+        assert_eq!(
+            table.total_bytes(),
+            super::super::mmu::STATIC_VIRTUAL_PAGE_COUNT as usize * 4096
+        );
+    }
+
+    #[test]
     fn maps_logical_roots_and_morphology_to_distinct_virtual_and_physical_pages() {
         let mut table = AbjadPageTable::new();
         let ahmed_id = calculate_abjad("أحمد");
@@ -4321,6 +4334,34 @@ mod abjad_kernel_page_table_tests {
             0x03, 0x00, 0x60, 0x00,
         ];
         assert!(code.windows(root_pte.len()).any(|window| window == root_pte));
+    }
+
+    #[test]
+    fn page_fault_vector_fourteen_is_installed_and_targets_the_cr2_resolver() {
+        let code = compile_baremetal_program("اطبع \"PF\"").unwrap();
+        let idtr_offset = code.len() - 6;
+        let idt_address = u32::from_le_bytes(
+            code[idtr_offset + 2..idtr_offset + 6].try_into().unwrap(),
+        );
+        let idt_offset =
+            (idt_address - super::super::boot_sector::PAYLOAD_LOAD_ADDRESS) as usize;
+        let gate = &code[idt_offset + 14 * 8..idt_offset + 14 * 8 + 8];
+
+        assert_eq!(&gate[2..4], &0x0008u16.to_le_bytes());
+        assert_eq!(gate[5], 0x8E);
+        let handler = u32::from_le_bytes([gate[0], gate[1], gate[6], gate[7]]);
+        assert!(handler >= super::super::boot_sector::PAYLOAD_LOAD_ADDRESS);
+        assert!(handler < idt_address);
+
+        assert!(code.windows(3).any(|bytes| bytes == [0x0F, 0x20, 0xD0])); // MOV EAX, CR2
+        assert!(code.windows(3).any(|bytes| bytes == [0x0F, 0x01, 0x39])); // INVLPG [ECX]
+        assert!(code.windows(3).any(|bytes| bytes == [0xFC, 0xF3, 0xAB])); // zero demand frame
+        let allocator_init = [
+            0xC7, 0x05, 0x00, 0x60, 0x07, 0x00,
+            0x00, 0x00, 0xB0, 0x00,
+        ];
+        assert!(code.windows(allocator_init.len())
+            .any(|bytes| bytes == allocator_init));
     }
 
     #[test]
