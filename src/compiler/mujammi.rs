@@ -1631,7 +1631,13 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
             _ => None,
         }
     };
-
+    let memory_register = |operand: &str| -> Option<u8> {
+        operand
+            .trim()
+            .strip_prefix('[')
+            .and_then(|value| value.strip_suffix(']'))
+            .and_then(register_code)
+    };
     let immediate = |text: &str| -> Result<u32, String> {
         let value = text.trim();
         if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
@@ -1655,16 +1661,44 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
             .map_err(|_| format!("متجه INT خارج المجال 0..255: «{operands}». "))?;
         return Ok(vec![0xCD, vector]);
     }
+    if mnemonic == "INC" {
+        let register = register_code(operands)
+            .ok_or_else(|| format!("مسجل INC غير مدعوم: «{operands}». "))?;
+        return Ok(vec![0x40 + register]);
+    }
 
     let (destination, source) = operands
         .split_once(',')
         .ok_or_else(|| format!("التعليمة {mnemonic} تتطلب معاملين مفصولين بفاصلة."))?;
     let destination = destination.trim();
     let source = source.trim();
-    let dst = register_code(destination)
-        .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
 
     if mnemonic == "MOV" {
+        if let Some(dst_memory) = memory_register(destination) {
+            let src = register_code(source)
+                .ok_or_else(|| "خزّن يدعم حالياً تخزين مسجل 32-bit إلى [مسجل].".to_owned())?;
+            // MOV r/m32, r32 with a no-displacement [base-register] operand.
+            if dst_memory == 4 {
+                return Err("عنونة [ESP] تتطلب SIB ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            if dst_memory == 5 {
+                return Err("عنونة [EBP] تتطلب displacement ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            return Ok(vec![0x89, (src << 3) | dst_memory]);
+        }
+
+        let dst = register_code(destination)
+            .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
+        if let Some(src_memory) = memory_register(source) {
+            if src_memory == 4 {
+                return Err("عنونة [ESP] تتطلب SIB ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            if src_memory == 5 {
+                return Err("عنونة [EBP] تتطلب displacement ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            // MOV r32, r/m32.
+            return Ok(vec![0x8B, (dst << 3) | src_memory]);
+        }
         if let Some(src) = register_code(source) {
             return Ok(vec![0x89, 0xC0 | (src << 3) | dst]);
         }
@@ -1674,14 +1708,26 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
         return Ok(bytes);
     }
 
-    if mnemonic == "XOR" {
+    let dst = register_code(destination)
+        .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
+
+    if mnemonic == "XOR" || mnemonic == "OR" {
         let src = register_code(source)
-            .ok_or_else(|| format!("XOR في هدف 32-bit يتطلب مسجلين؛ المعامل «{source}» غير صالح."))?;
-        return Ok(vec![0x31, 0xC0 | (src << 3) | dst]);
+            .ok_or_else(|| format!("{mnemonic} في هدف 32-bit يتطلب مسجلين."))?;
+        let opcode = if mnemonic == "XOR" { 0x31 } else { 0x09 };
+        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+    }
+
+    if mnemonic == "SHL" {
+        let count = u8::try_from(immediate(source)?)
+            .map_err(|_| "قيمة إزاحة SHL يجب أن تقع في المجال 0..255.".to_owned())?;
+        return Ok(vec![0xC1, 0xE0 | dst, count]); // C1 /4 ib
     }
 
     let group = match mnemonic.as_str() {
         "ADD" => 0,
+        "OR" => 1,
+        "AND" => 4,
         "SUB" => 5,
         "CMP" => 7,
         _ => return Err(format!("تعليمة 32-bit غير مدعومة في هذا المسار: «{mnemonic}». ")),
@@ -1692,7 +1738,9 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
             "ADD" => 0x01,
             "SUB" => 0x29,
             "CMP" => 0x39,
-            _ => unreachable!(),
+            "AND" => 0x21,
+            "OR" => 0x09,
+            _ => return Err(format!("المعامل المسجلي غير مدعوم في {mnemonic}.")),
         };
         return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
     }
