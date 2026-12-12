@@ -1639,6 +1639,12 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
         return Ok(bytes);
     }
 
+    if mnemonic == "XOR" {
+        let src = register_code(source)
+            .ok_or_else(|| format!("XOR في هدف 32-bit يتطلب مسجلين؛ المعامل «{source}» غير صالح."))?;
+        return Ok(vec![0x31, 0xC0 | (src << 3) | dst]);
+    }
+
     let group = match mnemonic.as_str() {
         "ADD" => 0,
         "SUB" => 5,
