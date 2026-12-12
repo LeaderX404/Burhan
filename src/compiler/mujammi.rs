@@ -3311,7 +3311,7 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "عنوان IDTR تجاوز المجال.".to_owned())?;
 
     let preamble = build_baremetal_preamble(idtr_address, kernel_bss_size);
-    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0).len());
+    debug_assert_eq!(preamble.len(), build_baremetal_preamble(0, kernel_bss_size).len());
 
     let mut code_labels = HashMap::<String, usize>::new();
     let mut function_labels = HashMap::<String, usize>::new();
@@ -4060,5 +4060,47 @@ mod abjad_mmu_tests {
         mmu.map_root(1, "أ", 8).unwrap();
         mmu.map_weight_pattern("AlTaf3ila", 8).unwrap();
         assert!(mmu.map_root(2, "ب", 8).is_err());
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod abjad_kernel_page_table_tests {
+    use super::{
+        calculate_abjad, compile_baremetal_program, AbjadPageKind, AbjadPageTable,
+        ABJAD_KERNEL_BSS_BASE,
+    };
+
+    #[test]
+    fn maps_root_pages_before_independent_morphological_weight_pages() {
+        let mut table = AbjadPageTable::new();
+        let ahmed_id = calculate_abjad("أحمد");
+        let ahmed_page = table.map_root(ahmed_id, "أحمد", 32).unwrap();
+        assert_eq!(ahmed_page, ABJAD_KERNEL_BSS_BASE);
+        assert_eq!(table.translate(AbjadPageKind::Roots, ahmed_id, 17), Some(ahmed_page + 17));
+        assert_eq!(table.translate(AbjadPageKind::Roots, ahmed_id, 4096), None);
+
+        let pattern_page = table.map_weight_pattern("AlTaf3ila", 128).unwrap();
+        assert_eq!(pattern_page, ABJAD_KERNEL_BSS_BASE + 4096);
+        assert_eq!(table.root_pages(), 1);
+        assert_eq!(table.weight_pages(), 1);
+        assert_eq!(table.total_bytes(), 8192);
+        assert!(table.map_root(calculate_abjad("برهان"), "برهان", 32).is_err());
+    }
+
+    #[test]
+    fn baremetal_variable_initialization_and_pointer_load_use_abjad_translation() {
+        let code = compile_baremetal_program(
+            "اجعل أحمد = \"abc\"\nاحمل [أحمد] في المسجل_الأول",
+        ).unwrap();
+        let address = ABJAD_KERNEL_BSS_BASE.to_le_bytes();
+        let mut store = vec![0xC6, 0x05];
+        store.extend_from_slice(&address);
+        store.push(b'a');
+        assert!(code.windows(store.len()).any(|window| window == store));
+        let mut pointer = vec![0xB8];
+        pointer.extend_from_slice(&address);
+        assert!(code.windows(pointer.len()).any(|window| window == pointer));
+        assert!(code.windows(2).any(|window| window == [0xC7, 0x05]));
     }
 }
