@@ -388,7 +388,7 @@ pub fn build_boot_sector_with_pin(pin: &str) -> Vec<u8> {
     boot[lock_message_operand..lock_message_operand + 2]
         .copy_from_slice(&physical(lock_message_offset).to_le_bytes());
 
-remove distant error stub    assert!(boot.len() <= SECTOR_SIZE - 2, "ATA boot sector exceeds 510 bytes");
+    assert!(boot.len() <= SECTOR_SIZE - 2, "ATA boot sector exceeds 510 bytes");
     boot.resize(SECTOR_SIZE - 2, 0);
     boot.extend_from_slice(&BOOT_SIGNATURE);
     boot
