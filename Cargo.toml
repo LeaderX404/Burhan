@@ -20,3 +20,7 @@ bench = false
 
 [features]
 unit-tests = []
+
+[[bin]]
+name = "burhan-bootstrap"
+path = "src/bin/burhan_bootstrap.rs"
