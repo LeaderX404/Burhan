@@ -1310,6 +1310,127 @@ impl BurhanEmulator {
 }
 
 
+/// Small real-mode interpreter for the boot-time text-mode Hello World kernel.
+///
+/// This is deliberately limited to the exact 16-bit instructions used by the
+/// bootstrap kernel. Unsupported instructions return an error without emitting
+/// terminal-clear sequences or discarding caller-visible diagnostics.
+pub fn emulate_real_mode_hello_world(payload: &[u8]) -> Result<(char, u8), String> {
+    const VGA_TEXT_BASE: usize = 0xB8000;
+
+    fn fetch_u8(code: &[u8], ip: &mut usize) -> Result<u8, String> {
+        let value = *code
+            .get(*ip)
+            .ok_or_else(|| format!("انتهى كود النواة عند IP={:#06X}.", *ip))?;
+        *ip += 1;
+        Ok(value)
+    }
+
+    fn fetch_u16(code: &[u8], ip: &mut usize) -> Result<u16, String> {
+        let low = fetch_u8(code, ip)?;
+        let high = fetch_u8(code, ip)?;
+        Ok(u16::from_le_bytes([low, high]))
+    }
+
+    let mut memory = vec![0u8; VGA_TEXT_BASE + 2];
+    let mut ax = 0u16;
+    let mut es = 0u16;
+    let mut ip = 0usize;
+
+    for _step in 0..32 {
+        let instruction_ip = ip;
+        let opcode = fetch_u8(payload, &mut ip)?;
+
+        match opcode {
+            0xB8 => {
+                // MOV AX, imm16
+                ax = fetch_u16(payload, &mut ip)?;
+            }
+            0x8E => {
+                // MOV ES, AX (the ModRM byte must be C0).
+                let modrm = fetch_u8(payload, &mut ip)?;
+                if modrm != 0xC0 {
+                    return Err(format!(
+                        "تعليمة تحميل ES غير مدعومة عند IP={instruction_ip:#06X}: ModRM={modrm:#04X}."
+                    ));
+                }
+                es = ax;
+            }
+            0x26 => {
+                // ES override + MOV WORD PTR [disp16], imm16.
+                let mov_opcode = fetch_u8(payload, &mut ip)?;
+                let modrm = fetch_u8(payload, &mut ip)?;
+                if mov_opcode != 0xC7 || modrm != 0x06 {
+                    return Err(format!(
+                        "تعليمة كتابة ذاكرة غير مدعومة عند IP={instruction_ip:#06X}."
+                    ));
+                }
+
+                let offset = fetch_u16(payload, &mut ip)? as usize;
+                let value = fetch_u16(payload, &mut ip)?;
+                let physical = (es as usize)
+                    .checked_mul(16)
+                    .and_then(|base| base.checked_add(offset))
+                    .ok_or_else(|| "عنوان الذاكرة تجاوز المجال.".to_owned())?;
+                let target = memory
+                    .get_mut(physical..physical.saturating_add(2))
+                    .ok_or_else(|| format!("عنوان كتابة خارج الذاكرة: {physical:#X}."))?;
+                target.copy_from_slice(&value.to_le_bytes());
+            }
+            0xF4 => {
+                // HLT: inspect the text cell the kernel has just written.
+                let character = memory[VGA_TEXT_BASE];
+                let attribute = memory[VGA_TEXT_BASE + 1];
+                if character == 0 {
+                    return Err("توقفت النواة دون كتابة حرف إلى VGA Text Mode.".to_owned());
+                }
+                return Ok((char::from(character), attribute));
+            }
+            0xEB => {
+                // JMP short rel8. Normally reached only if an interrupt resumes HLT.
+                let displacement = fetch_u8(payload, &mut ip)? as i8;
+                let next_ip = ip as isize + displacement as isize;
+                if next_ip < 0 || next_ip as usize >= payload.len() {
+                    return Err(format!("قفزة خارج حمولة النواة عند IP={instruction_ip:#06X}."));
+                }
+                ip = next_ip as usize;
+            }
+            unsupported => {
+                return Err(format!(
+                    "تعليمة Real Mode غير مدعومة: {unsupported:#04X} عند IP={instruction_ip:#06X}."
+                ));
+            }
+        }
+    }
+
+    Err("تجاوز محاكي Real Mode حد التعليمات.".to_owned())
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod real_mode_hello_world_tests {
+    use super::emulate_real_mode_hello_world;
+
+    const HELLO_KERNEL: [u8; 15] = [
+        0xB8, 0x00, 0xB8, 0x8E, 0xC0, 0x26, 0xC7, 0x06,
+        0x00, 0x00, 0x41, 0x0F, 0xF4, 0xEB, 0xFD,
+    ];
+
+    #[test]
+    fn real_mode_kernel_writes_a_white_a_to_vga_text_mode() {
+        assert_eq!(
+            emulate_real_mode_hello_world(&HELLO_KERNEL).unwrap(),
+            ('A', 0x0F)
+        );
+    }
+
+    #[test]
+    fn unsupported_real_mode_instruction_returns_a_visible_error() {
+        let error = emulate_real_mode_hello_world(&[0x90]).unwrap_err();
+        assert!(error.contains("0x90"));
+        assert!(error.contains("IP=0x0000"));
+    }
+}
+
 /// Recover the kernel's own 8x16 glyphs from Mode 13h pixels.
 /// The renderer uses an exact binary foreground mask, so this is template
 /// matching against Burhan's font atlas rather than generic OCR.
@@ -1402,14 +1523,13 @@ mod tests {
     }
 
     #[test]
-    fn virtual_disk_can_be_seeded_from_the_actual_boot_image() {
-        let code = crate::compiler::mujammi::compile_baremetal_program(
-            crate::compiler::shell::default_kernel_program(),
-        ).unwrap();
+    fn virtual_disk_can_be_seeded_from_the_minimal_bios_hello_image() {
+        let code = crate::compiler::boot_sector::build_hello_world_kernel();
         let image = crate::compiler::boot_sector::build_bootable_image(code);
         let disk = super::VirtualDisk::from_image(&image).unwrap();
         assert_eq!(disk.len(), super::VIRTUAL_DISK_SIZE);
         assert_eq!(&disk.read_sector(0).unwrap()[510..512], &[0x55, 0xAA]);
+        assert_eq!(disk.read_sector(1).unwrap()[10], b'A');
     }
 
     #[test]

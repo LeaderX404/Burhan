@@ -35,7 +35,7 @@ jobs:
       - name: Build the browser application
         run: trunk build
 
-      - name: Install QEMU for ATA image verification
+      - name: Install QEMU for optional BIOS image verification
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils

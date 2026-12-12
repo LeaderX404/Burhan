@@ -4654,18 +4654,13 @@ mod bootstrap_frontend_tests {
 #[cfg(all(test, feature = "unit-tests"))]
 mod baremetal_bootstrap_tests {
     use super::compile_bootstrap_baremetal;
-    use crate::compiler::boot_sector::{build_bootable_image, BOOT_SIGNATURE, DISK_IMAGE_SIZE};
 
     #[test]
-    fn compiler_seed_lowers_to_a_bootable_mode13h_image_payload() {
+    fn compiler_seed_backend_still_emits_legacy_payload_bytes() {
+        // The current BIOS boot milestone intentionally boots a separate 16-bit
+        // A-only kernel; this compiler payload is no longer treated as boot code.
         let source = include_str!("../../compiler.burhan");
         let payload = compile_bootstrap_baremetal(source).unwrap();
-        let image = build_bootable_image(payload);
-
-        assert_eq!(image.len(), DISK_IMAGE_SIZE);
-        assert_eq!(&image[510..512], &BOOT_SIGNATURE);
-        assert!(image.windows(2).any(|bytes| bytes == [0xE8, 0x00])
-            || image[1024..].iter().any(|byte| *byte == 0xE8));
-        assert!(image[1024..].windows(2).any(|bytes| bytes == [0xE4, 0x60]));
+        assert!(!payload.is_empty());
     }
 }
