@@ -664,7 +664,7 @@ mod tests {
             handler.resolve_page_fault(address).unwrap(),
             PageFaultResolution::Mapped { virtual_page: DEMAND_ROOT_BASE, .. }
         ));
-        assert_eq!(handler.read_page(address, b"بيانات-الجذر".len()).unwrap(), b"بيانات-الجذر");
+        assert_eq!(handler.read_page(DEMAND_ROOT_BASE as usize, b"بيانات-الجذر".len()).unwrap(), b"بيانات-الجذر");
         assert_eq!(handler.fault_count, 1);
     }
 
@@ -682,7 +682,7 @@ mod tests {
             handler.resolve_page_fault(address).unwrap(),
             PageFaultResolution::Mapped { .. }
         ));
-        assert_eq!(handler.read_page(address, expected.len()).unwrap(), expected.as_slice());
+        assert_eq!(handler.read_page(DEMAND_WEIGHT_BASE as usize, expected.len()).unwrap(), expected.as_slice());
         assert!(matches!(
             handler.resolve_page_fault_with_access(address, PageAccess::Write).unwrap(),
             PageFaultResolution::Rejected(PageFaultError::ProtectionViolation)
