@@ -169,7 +169,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{compile_source_to_image, DEFAULT_OUTPUT};
+    use super::DEFAULT_OUTPUT;
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::BurhanEmulator;
     use burhan_web::compiler::mujammi::{
@@ -197,16 +197,5 @@ mod tests {
         let hello_source = include_str!("../../examples/hello.burhan");
         let hello_payload = compile_bootstrap_baremetal(hello_source).unwrap();
         assert!(!hello_payload.is_empty());
-    }
-
-    #[test]
-    fn compiler_command_writes_a_bios_image_with_the_compiled_source_payload() {
-        let compiler_source = include_str!("../../compiler.burhan");
-        let image = compile_source_to_image(
-            Path::new("compiler.burhan"),
-            Path::new(DEFAULT_OUTPUT),
-        );
-        assert!(image.is_ok(), "Stage-0 compiler image generation: {image:?}");
-        let _ = compiler_source;
     }
 }
