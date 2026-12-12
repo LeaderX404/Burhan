@@ -690,13 +690,13 @@ mod tests {
         let fragments = fission_task(&mut engine, 10).unwrap();
 
         assert_eq!(fragments.len(), 3);
-        assert_eq!(fragments[0].bytes, b"ABC");
-        assert_eq!(fragments[1].bytes, b"DEF");
-        assert_eq!(fragments[2].bytes, b"GHI");
+        assert_eq!(fragments[0].bytes.as_slice(), b"ABC");
+        assert_eq!(fragments[1].bytes.as_slice(), b"DEF");
+        assert_eq!(fragments[2].bytes.as_slice(), b"GHI");
         let reconstructed = fragments.iter()
             .flat_map(|fragment| fragment.bytes.iter().copied())
             .collect::<Vec<_>>();
-        assert_eq!(reconstructed, payload);
+        assert_eq!(reconstructed.as_slice(), payload);
         assert_eq!(engine.pending_neutron_count(), 1);
     }
 
@@ -773,7 +773,7 @@ mod tests {
             vec![2, 4, 2]
         );
         assert_eq!(
-            fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>(),
+            fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>().as_slice(),
             b"ABCDEFGH"
         );
     }
