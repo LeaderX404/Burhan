@@ -45,6 +45,7 @@ fn main() {
                 std::process::exit(2);
             }
         }
+        Some("boot-smoke-test") => build_vga_smoke_test_image(),
         None => build_boot_image(BARE_METAL_PROGRAM),
         Some(other) => {
             eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
@@ -160,6 +161,23 @@ fn run_baremetal_assembler(source: &str) {
             std::process::exit(2);
         }
     }
+}
+
+/// Write a one-sector VGA diagnostic image that bypasses ATA PIO and protected mode.
+fn build_vga_smoke_test_image() {
+    let image = compiler::boot_sector::build_vga_smoke_test_image();
+    let output = "burhan-vga-smoke.img";
+
+    if let Err(error) = std::fs::write(output, &image) {
+        eprintln!("تعذرت كتابة {output}: {error}");
+        std::process::exit(1);
+    }
+
+    println!("تم إنشاء صورة اختبار VGA: {output} ({} بايت).", image.len());
+    println!("هذه الصورة تستخدم قطاع الإقلاع الأول فقط، وتعرض الحرف A في VGA Mode 13h.");
+    println!(
+        "التشغيل: qemu-system-x86_64 -drive format=raw,file={output},if=ide,index=0 -boot c -m 64M"
+    );
 }
 
 fn build_boot_image(source: &str) {
