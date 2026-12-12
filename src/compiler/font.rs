@@ -198,7 +198,9 @@ pub fn joining_flags(character: char) -> u8 {
 }
 
 pub fn shape_text(text: &str) -> Vec<ShapedGlyph> {
-    let characters: Vec<char> = text.chars().filter(|ch| !is_diacritic(*ch)).collect();
+    let characters: Vec<char> = text.chars()
+        .filter(|ch| !is_diacritic(*ch) && !matches!(*ch, '\n' | '\r'))
+        .collect();
     let mut shaped = Vec::with_capacity(characters.len());
 
     for (index, character) in characters.iter().copied().enumerate() {
@@ -272,6 +274,16 @@ mod tests {
         assert_eq!(joining_flags('ر'), 0b01);
         assert_eq!(joining_flags('ا'), 0b01);
         assert_eq!(joining_flags(' '), 0);
+    }
+
+    #[test]
+    fn ignores_line_breaks_when_building_static_glyph_runs() {
+        let glyphs = shape_text("أ\nب\r\nج");
+        assert_eq!(glyphs.len(), 3);
+        assert_eq!(
+            glyphs.iter().map(|glyph| glyph.character).collect::<Vec<_>>(),
+            vec!['ا', 'ب', 'ج']
+        );
     }
 
     #[test]
