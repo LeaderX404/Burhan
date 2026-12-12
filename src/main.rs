@@ -34,7 +34,7 @@ fn main() {
         }
         Some("logic") => run_logic_engine(),
         Some("build") => {
-            // All build flags are consumed here; only file contents reach the compiler.
+            // Parse build paths; the bootstrap target emits a fixed A-only kernel.
             if let Err(error) = build_source_file(&cli_args[1..]) {
                 eprintln!("{error}");
                 std::process::exit(2);
@@ -176,7 +176,7 @@ fn parse_build_options(args: &[String]) -> Result<BuildOptions, String> {
     })
 }
 
-/// Compile a Burhan source file into a raw, bootable x86 disk image.
+/// Build the fixed A-only BIOS bootstrap image for a source-build request.
 fn build_source_file(args: &[String]) -> Result<(), String> {
     let options = parse_build_options(args)?;
     let BuildOptions {
@@ -185,7 +185,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
         used_default_input,
     } = options;
 
-    // Read the file before invoking the compiler. CLI flags never enter this string.
+    // Validate the requested source path exists; the bootstrap kernel is deliberately fixed.
     let source = std::fs::read_to_string(&input_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", input_path.display()))?;
     println!("جاري بناء {}...", input_path.display());
@@ -228,7 +228,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
     println!("نواة الإقلاع تكتب الحرف A فقط؛ ملف المصدر مقروء لكنه غير مترجم في هذه المرحلة.");
     println!(
-        "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\"" ,
+        "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\",if=ide,index=0 -boot c" ,
         output_path.display()
     );
     Ok(())
