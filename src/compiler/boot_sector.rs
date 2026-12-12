@@ -14,13 +14,37 @@ pub const BOOT_SIGNATURE: [u8; 2] = [0x55, 0xAA];
 pub const DISK_LOAD_SECTOR_COUNT: u8 = 9;
 pub const BIOS_TOTAL_BOOT_SECTORS: usize = 1 + DISK_LOAD_SECTOR_COUNT as usize;
 pub const STAGE2_LBA: u32 = 1;
-pub const PAYLOAD_LBA: u32 = STAGE2_LBA;
+/// Direct real-mode kernel location in this reduced boot path.
+pub const BOOT_PAYLOAD_LBA: u32 = 1;
 pub const STAGE2_LOAD_ADDRESS: u32 = 0x0000_7E00;
-pub const PAYLOAD_LOAD_ADDRESS: u32 = STAGE2_LOAD_ADDRESS;
-pub const MAX_PAYLOAD_SIZE: usize = DISK_LOAD_SECTOR_COUNT as usize * SECTOR_SIZE;
 
-/// Keep the existing data partition outside the small boot payload window.
+/// Legacy compiler backend placement is retained for its independent tests;
+/// the minimal BIOS image does not use this 32-bit load address.
+pub const PAYLOAD_LBA: u32 = 2;
+pub const PAYLOAD_LOAD_ADDRESS: u32 = 0x0010_0000;
+
+/// Maximum payload for the minimal BIOS loader: nine sectors after the boot sector.
+pub const MAX_BOOT_PAYLOAD_SIZE: usize = DISK_LOAD_SECTOR_COUNT as usize * SECTOR_SIZE;
+
+/// Legacy compiler backend capacity, kept separate from the BIOS bootstrap window.
 pub const BFS_RESERVED_BASE_LBA: usize = super::bfs::BFS_DATA_LBA_BASE as usize;
+pub const MAX_PAYLOAD_SIZE: usize = (BFS_RESERVED_BASE_LBA - PAYLOAD_LBA as usize) * SECTOR_SIZE;
+
+/// Constants still consumed by the dormant 32-bit compiler backend. They do not
+/// participate in the minimal BIOS boot path below.
+pub const VGA_MODE: u8 = 0x13;
+pub const FRAMEBUFFER_ADDRESS: u32 = 0x000A_0000;
+pub const SCREEN_WIDTH: usize = 320;
+pub const SCREEN_HEIGHT: usize = 200;
+pub const BYTES_PER_PIXEL: usize = 1;
+pub const X86_PAGE_SIZE: u32 = 4096;
+pub const PAGE_DIRECTORY_PHYSICAL: u32 = 0x0007_0000;
+pub const PAGE_TABLES_PHYSICAL: u32 = 0x0007_1000;
+pub const PAGE_TABLE_COUNT: u32 = 4;
+pub const ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL: u32 = 0x0007_5000;
+pub const ABJAD_KERNEL_VIRTUAL_BASE: u32 = 0x4000_0000;
+pub const ABJAD_VIRTUAL_PAGE_COUNT: u32 = 1024;
+pub const IDENTITY_MAPPED_BYTES: u32 = X86_PAGE_SIZE * 1024 * PAGE_TABLE_COUNT;
 
 /// The first kernel used to validate the boot chain: write one white 'A'
 /// into the first VGA text cell, then halt. No mode switch or screen clear.
