@@ -4011,15 +4011,26 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     Ok(code)
 }
 
-/// Compile compiler.burhan with the Rust stage-0 compiler into a native
-/// 32-bit Bare-Metal payload. This bootstraps the lexer demonstration; it is
-/// not yet a self-hosting compiler capable of compiling arbitrary source at runtime.
+/// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
+/// The source contains a runtime UTF-8 token check and emits a small x86-32
+/// VGA pixel-writing program into its output buffer. It currently accepts only
+/// one "اطبع " command followed by ASCII bytes; it is not a general compiler.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
-    if !source.lines().any(|line| line.trim_start().starts_with("قسّم ")) {
-        return Err(
-            "ملف التمهيد لا يحتوي على تعليمة «قسّم ... إلى كلمات» الخاصة بنواة المحلل المعجمي."
-                .to_owned(),
-        );
+    let required_fragments = [
+        "اجعل المصدر =",
+        "احمل [المسجل_الخامس] في المسجل_الأول",
+        "قارن المسجل_الأول بـ 0xB7D8A7D8",
+        "خزّن المسجل_الأول في [المسجل_السادس]",
+        "قناع 255 في المسجل_الأول",
+        "أزح 8 في المسجل_الثالث",
+        "حلقة_المصدر:",
+    ];
+    for fragment in required_fragments {
+        if !source.contains(fragment) {
+            return Err(format!(
+                "ملف Stage 1 يفتقد جزء المترجم وقت التشغيل: «{fragment}»."
+            ));
+        }
     }
 
     compile_baremetal_program(source)
