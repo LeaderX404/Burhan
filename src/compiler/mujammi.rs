@@ -1607,6 +1607,7 @@ fn emit_baremetal_pointer_load(code: &mut Vec<u8>, address: u32, register: &str)
 fn build_baremetal_preamble(
     idtr_address: u32,
     bss_size: u32,
+    page_mappings: &[(u32, u32, u32)],
     weight_pages: &[(u32, u64)],
 ) -> Vec<u8> {
     let mut code = Vec::new();
@@ -1623,24 +1624,42 @@ fn build_baremetal_preamble(
     code.extend_from_slice(&(bss_size / 4).to_le_bytes()); // MOV ECX, .bss dword count
     code.extend_from_slice(&[0xFC, 0xF3, 0xAB]); // CLD; REP STOSD
 
-    // Populate morphology-page identities, then protect those pages read-only.
+    // Write morphological IDs through the identity map before making their frames read-only.
     for (page_base, logical_id) in weight_pages {
-        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [page], identity low
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [physical page], identity low
         code.extend_from_slice(&page_base.to_le_bytes());
         code.extend_from_slice(&(*logical_id as u32).to_le_bytes());
-        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [page + 4], identity high
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [physical page + 4], identity high
         code.extend_from_slice(&page_base.checked_add(4).expect("weight page offset fits").to_le_bytes());
         code.extend_from_slice(&((*logical_id >> 32) as u32).to_le_bytes());
-
-        let pte_address = super::boot_sector::PAGE_TABLES_PHYSICAL
-            .checked_add((*page_base / super::boot_sector::X86_PAGE_SIZE) * 4)
-            .expect("Abjad page-table entry address fits");
-        code.extend_from_slice(&[0x81, 0x25]); // AND dword [PTE], 0xFFFFFFFD (clear RW)
-        code.extend_from_slice(&pte_address.to_le_bytes());
-        code.extend_from_slice(&0xFFFF_FFFDu32.to_le_bytes());
     }
-    if !weight_pages.is_empty() {
-        // CR0.WP makes supervisor writes obey read-only PTE permissions.
+
+    // Materialize Abjad virtual -> physical mappings in the dedicated hardware PTE page.
+    for (virtual_base, physical_base, flags) in page_mappings {
+        let virtual_page = virtual_base
+            .checked_sub(super::boot_sector::ABJAD_KERNEL_VIRTUAL_BASE)
+            .expect("Abjad virtual page is inside its reserved window")
+            / super::boot_sector::X86_PAGE_SIZE;
+        let pte_address = super::boot_sector::ABJAD_VIRTUAL_PAGE_TABLE_PHYSICAL
+            .checked_add(virtual_page * 4)
+            .expect("Abjad virtual PTE address fits");
+        code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [virtual PTE], physical frame | flags
+        code.extend_from_slice(&pte_address.to_le_bytes());
+        code.extend_from_slice(&(physical_base | flags).to_le_bytes());
+
+        if flags & 0x02 == 0 {
+            // Also remove the writable identity alias to enforce frame immutability.
+            let identity_pte = super::boot_sector::PAGE_TABLES_PHYSICAL
+                .checked_add((*physical_base / super::boot_sector::X86_PAGE_SIZE) * 4)
+                .expect("Abjad identity PTE address fits");
+            code.extend_from_slice(&[0x81, 0x25]); // AND dword [identity PTE], ~RW
+            code.extend_from_slice(&identity_pte.to_le_bytes());
+            code.extend_from_slice(&0xFFFF_FFFDu32.to_le_bytes());
+        }
+    }
+
+    if page_mappings.iter().any(|(_, _, flags)| flags & 0x02 == 0) {
+        // CR0.WP makes supervisor writes obey read-only PTEs; reload CR3 to flush the TLB.
         code.extend_from_slice(&[0x0F, 0x20, 0xC0]); // MOV EAX, CR0
         code.extend_from_slice(&[0x0D, 0x00, 0x00, 0x01, 0x00]); // OR EAX, CR0.WP
         code.extend_from_slice(&[0x0F, 0x22, 0xC0]); // MOV CR0, EAX
