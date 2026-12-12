@@ -3439,8 +3439,14 @@ mod tests {
     }
 
     #[test]
-    fn يرفض_تصادم_قيم_حساب_الجمل_بين_المتغيرات() {
-        assert!(compile_program("اجعل أب = 1\nاجعل ج = 2").is_err());
+    fn يحل_تصادم_قيم_حساب_الجمل_بين_المتغيرات() {
+        let program = compile_program("اجعل أب = 1\nاجعل ج = 2").unwrap();
+        let first = &program.variables["أب"];
+        let second = &program.variables["ج"];
+
+        assert_eq!(first.abjad_value, second.abjad_value);
+        assert_ne!(first.resolved_address, second.resolved_address);
+        assert_ne!(first.bss_offset, second.bss_offset);
     }
 
     #[test]

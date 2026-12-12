@@ -108,8 +108,12 @@ impl Shell {
             }
             '\n' | '\r' => {
                 let line = std::mem::take(&mut self.input);
-                self.history.push(line.clone());
-                Some(ShellEvent::Execute(parse_command(&line)))
+                let command = parse_command(&line);
+                // لا تُسجّل مفاتيح التشفير في سجل الأوامر.
+                if !matches!(&command, ShellCommand::EncryptProgram { .. }) {
+                    self.history.push(line);
+                }
+                Some(ShellEvent::Execute(command))
             }
             ch if !ch.is_control() && self.input.chars().count() < MAX_LINE_CHARS => {
                 self.input.push(ch);
@@ -358,6 +362,18 @@ mod tests {
         assert_eq!(shell.feed('\n'), Some(ShellEvent::Execute(ShellCommand::Clear)));
         assert_eq!(shell.input(), "");
         assert_eq!(shell.history()[0], "امسح");
+    }
+
+    #[test]
+    fn encryption_key_is_not_saved_in_shell_history() {
+        let mut shell = Shell::new();
+        for character in "شفّر أ".chars() {
+            shell.feed(character);
+        }
+        let Some(ShellEvent::Execute(ShellCommand::EncryptProgram { key: 'أ' })) = shell.feed('\n') else {
+            panic!("the encryption command should be parsed");
+        };
+        assert!(shell.history().is_empty());
     }
 
     #[test]
