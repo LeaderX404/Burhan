@@ -392,8 +392,13 @@ impl ArabicAssembler {
     pub fn new() -> Self {
         let mapping = HashMap::from([
             ("احمل", "MOV"),
+            ("خزّن", "MOV"),
             ("اجمع", "ADD"),
             ("اطرح", "SUB"),
+            ("قناع", "AND"),
+            ("ضم", "OR"),
+            ("أزح", "SHL"),
+            ("زد", "INC"),
             ("اقفز", "JMP"),
             ("قارن", "CMP"),
             ("صفّر", "XOR RAX, RAX"),
@@ -432,7 +437,7 @@ impl ArabicAssembler {
             })?;
 
             let instruction = match command {
-                "احمل" | "اجمع" | "اطرح" => {
+                "احمل" | "اجمع" | "اطرح" | "قناع" | "ضم" | "أزح" => {
                     if tokens.len() != 4 {
                         return Err(format!(
                             "السطر {line_number}: صيغة الأمر «{command}» غير مكتملة."
@@ -450,6 +455,28 @@ impl ArabicAssembler {
                     };
 
                     format!("{opcode} {destination}, {source}")
+                }
+                "خزّن" => {
+                    if tokens.len() != 4 || tokens[2] != "في" {
+                        return Err(format!(
+                            "السطر {line_number}: الصيغة هي «خزّن المسجل_المصدر في [المسجل_العنوان]»."
+                        ));
+                    }
+                    let source = self.operand(tokens[1], line_number)?;
+                    let destination_name = tokens[3]
+                        .strip_prefix('[')
+                        .and_then(|value| value.strip_suffix(']'))
+                        .ok_or_else(|| format!(
+                            "السطر {line_number}: وجهة التخزين يجب أن تكون بين قوسين مربعين."
+                        ))?;
+                    let destination = self.register(destination_name, line_number)?;
+                    format!("MOV [{destination}], {source}")
+                }
+                "زد" => {
+                    if tokens.len() != 2 {
+                        return Err(format!("السطر {line_number}: الصيغة هي «زد المسجل»."));
+                    }
+                    format!("INC {}", self.register(tokens[1], line_number)?)
                 }
                 "اقفز" => {
                     let label = match tokens.as_slice() {
@@ -544,6 +571,14 @@ impl ArabicAssembler {
     fn operand(&self, value: &str, line_number: usize) -> Result<String, String> {
         if let Some(register) = self.registers.get(value) {
             return Ok((*register).to_owned());
+        }
+        if let Some(register_name) = value
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+        {
+            if let Some(register) = self.registers.get(register_name) {
+                return Ok(format!("[{register}]"));
+            }
         }
         if let Some(number) = parse_arabic_number(value) {
             return Ok(number.to_string());
