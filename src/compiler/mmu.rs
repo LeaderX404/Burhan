@@ -7,6 +7,8 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use super::fission::{FissionEngine, Fragment};
+
 pub const PAGE_SIZE: usize = 4096;
 pub const ABJAD_VIRTUAL_BASE: u32 = 0x4000_0000;
 pub const ABJAD_VIRTUAL_END: u32 = 0x4040_0000;
@@ -134,6 +136,14 @@ pub enum PageFaultError {
     ProtectionViolation,
     OutOfFrames,
     InvalidBackingPage,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FissionedPageFault {
+    pub page_resolution: PageFaultResolution,
+    /// Logical fragments within the resolved 4 KiB frame; x86 does not support
+    /// sub-4-KiB hardware pages in this paging mode.
+    pub fragments: Vec<Fragment>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -368,6 +378,86 @@ impl AbjadPageFaultHandler {
             selected_pattern: binding.selected_pattern,
             swapped_out,
         })
+    }
+
+    /// Resolve a registered backing page and split its payload into bounded
+    /// logical fragments. The hardware MMU still maps one 4 KiB frame; the
+    /// fragment engine schedules smaller payload slices within that frame.
+    pub fn resolve_page_fault_with_fission(
+        &mut self,
+        address: usize,
+        access: PageAccess,
+        fission: &mut FissionEngine,
+        task_id: u64,
+        fragment_count: usize,
+    ) -> Result<FissionedPageFault, PageFaultError> {
+        let address_u32 = u32::try_from(address)
+            .map_err(|_| PageFaultError::OutsideAbjadWindow)?;
+        let virtual_page = align_page(address_u32);
+        if !is_demand_page(virtual_page) {
+            return Err(PageFaultError::OutsideAbjadWindow);
+        }
+
+        if self.resident.contains_key(&virtual_page) {
+            return Ok(FissionedPageFault {
+                page_resolution: self.resolve_page_fault_with_access(address, access)?,
+                fragments: Vec::new(),
+            });
+        }
+
+        let binding = self.bindings.get(&virtual_page)
+            .cloned().ok_or(PageFaultError::InvalidBackingPage)?;
+        if access == PageAccess::Write && (!binding.writable || binding.kind == AbjadPageKind::Pattern) {
+            return Ok(FissionedPageFault {
+                page_resolution: PageFaultResolution::Rejected(PageFaultError::ProtectionViolation),
+                fragments: Vec::new(),
+            });
+        }
+
+        let payload = if let Some(swapped) = self.swapped.get(&virtual_page) {
+            swapped.clone()
+        } else if binding.kind == AbjadPageKind::Pattern && binding.initial_data.is_empty() {
+            self.patterns.iter()
+                .find(|pattern| pattern.name == binding.selected_pattern)
+                .map(|pattern| pattern.template.clone())
+                .unwrap_or_default()
+        } else {
+            binding.initial_data.clone()
+        };
+        if payload.is_empty() || fragment_count == 0 || fragment_count > payload.len() {
+            return Err(PageFaultError::InvalidBackingPage);
+        }
+
+        fission.register_task(
+            task_id,
+            binding.root_name.clone(),
+            payload,
+            fragment_count,
+        ).map_err(|_| PageFaultError::InvalidBackingPage)?;
+        // The selected morphology pattern supplies a bounded scheduler weight profile.
+        let fragments = match fission.fission_task_with_pattern(task_id, &binding.selected_pattern) {
+            Ok(fragments) => fragments,
+            Err(_) => {
+                fission.discard_task(task_id);
+                return Err(PageFaultError::InvalidBackingPage);
+            }
+        };
+
+        let page_resolution = match self.resolve_page_fault_with_access(address, access) {
+            Ok(resolution) => resolution,
+            Err(error) => {
+                fission.discard_task(task_id);
+                return Err(error);
+            }
+        };
+        if matches!(page_resolution, PageFaultResolution::Rejected(_)) {
+            fission.discard_task(task_id);
+            return Ok(FissionedPageFault {
+                page_resolution,
+                fragments: Vec::new(),
+            });
+        }
+        Ok(FissionedPageFault { page_resolution, fragments })
     }
 
     pub fn handle_task_fault(
@@ -719,6 +809,33 @@ mod tests {
         ));
         assert!(task.alive);
         assert_eq!(task.run_state, TaskRunState::BlockedOnPermission);
+    }
+
+    #[test]
+    fn page_fault_can_split_registered_backing_payload_into_logical_fragments() {
+        use super::super::fission::FissionEngine;
+        let mut handler = AbjadPageFaultHandler::new();
+        handler.register_page(
+            DEMAND_ROOT_BASE, 0x55, "كتب", AbjadPageKind::Root,
+            IrabState::Marfoo, true, b"ABCDEFGHI".to_vec(),
+        ).unwrap();
+        let mut fission = FissionEngine::new();
+        let result = handler.resolve_page_fault_with_fission(
+            DEMAND_ROOT_BASE as usize + 3,
+            PageAccess::Read,
+            &mut fission,
+            500,
+            3,
+        ).unwrap();
+
+        assert!(matches!(result.page_resolution, PageFaultResolution::Mapped { .. }));
+        assert_eq!(result.fragments.len(), 3);
+        assert!(result.fragments.iter().all(|fragment| !fragment.bytes.is_empty()));
+        assert_eq!(
+            result.fragments.iter().flat_map(|fragment| fragment.bytes.iter().copied()).collect::<Vec<_>>().as_slice(),
+            b"ABCDEFGHI"
+        );
+        assert_eq!(fission.pending_neutron_count(), 1);
     }
 
     #[test]

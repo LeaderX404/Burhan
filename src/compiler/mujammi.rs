@@ -3709,10 +3709,23 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
 pub fn translate_to_asm(arabic_code: &str) -> String {
+    if super::fission::is_fission_source(arabic_code) {
+        return match super::fission::translate_fission_to_assembly(arabic_code) {
+            Ok(assembly) => assembly,
+            Err(error) => format!("; خطأ في مُجمّع الانشطار: {error}"),
+        };
+    }
     match render_assembly(arabic_code) {
         Ok(assembly) => assembly,
         Err(error) => format!("; خطأ في المُجمّع العربي: {error}"),
     }
+}
+
+/// Compile the fission-specific Burhan source into its typed scheduler IR.
+pub fn compile_fission_program(
+    source: &str,
+) -> Result<super::fission::FissionProgram, String> {
+    super::fission::compile_fission_source(source)
 }
 
 fn render_assembly(source: &str) -> Result<String, String> {
@@ -4389,5 +4402,27 @@ mod abjad_kernel_page_table_tests {
             let codepoint = (character as u32).to_le_bytes();
             assert!(code.windows(4).any(|window| window == codepoint));
         }
+    }
+}
+
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod fission_frontend_tests {
+    use super::{compile_fission_program, translate_to_asm};
+
+    #[test]
+    fn translates_arabic_fission_and_catalyst_commands_through_the_compiler_entrypoint() {
+        let source = concat!(
+            "انشطر المهمة_الكبرى إلى 3 شظايا\n",
+            "حفز التفاعل عند الوصول إلى الشظية_الثانية\n",
+        );
+        let program = compile_fission_program(source).unwrap();
+        assert_eq!(program.tasks[0].fragment_count, 3);
+        assert_eq!(program.catalysts[0].fragment_index, 1);
+
+        let assembly = translate_to_asm(source);
+        assert!(assembly.contains("FISSION TASK"));
+        assert!(assembly.contains("CATALYZE REACTION"));
+        assert!(assembly.contains("ON_FRAGMENT_REACHED"));
     }
 }
