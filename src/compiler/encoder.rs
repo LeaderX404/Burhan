@@ -870,6 +870,14 @@ mod burhan_cipher_tests {
     }
 
     #[test]
+    fn reversible_morphology_covers_every_possible_byte_value() {
+        let original: Vec<u8> = (0u8..=u8::MAX).collect();
+        let encrypted = encrypt_morphological(&original, &['ح', 'ي', 'ي']).unwrap();
+        assert_eq!(encrypted.len(), original.len() * 4);
+        assert_eq!(decrypt_morphological(&encrypted, &['ح', 'ي', 'ي']).unwrap(), original);
+    }
+
+    #[test]
     fn derived_root_and_position_change_the_morphological_code() {
         let original = [0, 1, 2, 27, 28, 127, 128, 254, 255];
         let first = encrypt_morphological(&original, &['ح', 'ي', 'ي']).unwrap();
