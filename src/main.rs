@@ -34,7 +34,7 @@ fn main() {
         }
         Some("logic") => run_logic_engine(),
         Some("build") => {
-            // Parse build paths; each requested .burhan file is compiled into its own kernel payload.
+            // Parse the source/output paths before compiling the requested file.
             if let Err(error) = build_source_file(&cli_args[1..]) {
                 eprintln!("{error}");
                 std::process::exit(2);
