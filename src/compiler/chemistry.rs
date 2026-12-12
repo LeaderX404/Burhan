@@ -304,7 +304,7 @@ mod tests {
         }).unwrap();
 
         let effects = system.update_atom_value(9, b"new".to_vec()).unwrap();
-        assert_eq!(system.atoms[&9].value, b"new");
+        assert_eq!(system.atoms[&9].value.as_slice(), b"new");
         assert_eq!(effects, vec![(
             "تحديث_آلي".to_owned(),
             ChemicalEffect::SignalEmitted { signal: "تغيرت_القيمة".to_owned() },
@@ -332,7 +332,7 @@ mod tests {
             system.catalyze("تفاعل_التحديث", &ChemicalTrigger::VariableChanged { atom_id: 7 }).unwrap(),
             Some(ChemicalEffect::AtomUpdated { atom_id: 7 })
         );
-        assert_eq!(system.atoms[&7].value, b"updated");
+        assert_eq!(system.atoms[&7].value.as_slice(), b"updated");
         assert_eq!(
             system.catalyze("تفاعل_التحديث", &ChemicalTrigger::VariableChanged { atom_id: 7 }),
             Err(ChemistryError::ActivationLimitReached("تفاعل_التحديث".into()))
