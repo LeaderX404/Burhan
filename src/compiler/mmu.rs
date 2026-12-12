@@ -356,7 +356,8 @@ impl AbjadPageFaultHandler {
         // Morphological weighting fissions the backing payload into ordered subsegments.
         // Reassembly is lossless; the hardware page remains a standard 4 KiB frame.
         let weighted_fragments =
-            super::fission::fission_payload_by_weights(&source, &[1, 2, 3])?;
+            super::fission::fission_payload_by_weights(&source, &[1, 2, 3])
+                .map_err(|_| PageFaultError::InvalidBackingPage)?;
         let mut cursor = 0usize;
         for fragment in weighted_fragments {
             let end = cursor.checked_add(fragment.len())
