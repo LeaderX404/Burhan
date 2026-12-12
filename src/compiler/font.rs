@@ -199,7 +199,7 @@ pub fn joining_flags(character: char) -> u8 {
 
 pub fn shape_text(text: &str) -> Vec<ShapedGlyph> {
     let characters: Vec<char> = text.chars()
-        .filter(|ch| !is_diacritic(*ch) && !matches!(*ch, '\\n' | '\\r'))
+        .filter(|ch| !is_diacritic(*ch) && !matches!(*ch, '\n' | '\r'))
         .collect();
     let mut shaped = Vec::with_capacity(characters.len());
 
