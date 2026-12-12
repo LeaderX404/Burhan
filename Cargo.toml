@@ -2,6 +2,7 @@
 name = "burhan_logic_engine"
 version = "0.1.0"
 edition = "2021"
+default-run = "burhan_logic_engine"
 
 [dependencies]
 
@@ -20,3 +21,7 @@ bench = false
 
 [features]
 unit-tests = []
+
+[[bin]]
+name = "burhan-bootstrap"
+path = "src/bin/burhan_bootstrap.rs"
