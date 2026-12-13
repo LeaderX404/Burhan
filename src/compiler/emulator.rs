@@ -7,6 +7,9 @@ pub const RAM_SIZE: usize = 2 * 1024 * 1024;
 pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
+/// Guest-memory contract used by compiler.burhan when the emulator loads a source file.
+pub const STAGE1_SOURCE_BASE: usize = 0x80000;
+pub const STAGE1_OUTPUT_BASE: usize = 0x90000;
 pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
 pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
 pub const ATA_SECTOR_SIZE: usize = 512;
@@ -120,6 +123,8 @@ pub struct BurhanEmulator {
     pub sign_flag: bool,
     pub overflow_flag: bool,
     pub vga: Vec<u8>,
+    /// Bytes emitted by the guest terminal ABI (INT 30h, character in DL).
+    pub console_output: Vec<u8>,
     pub virtual_disk: VirtualDisk,
     pub steps: usize,
     pub stop_reason: Option<StopReason>,
@@ -157,6 +162,7 @@ impl Default for BurhanEmulator {
             sign_flag: false,
             overflow_flag: false,
             vga: vec![0; VGA_SIZE],
+            console_output: Vec::new(),
             virtual_disk: VirtualDisk::new(),
             steps: 0,
             stop_reason: None,
@@ -191,6 +197,46 @@ impl BurhanEmulator {
 
     pub fn run_kernel_with_limit(payload: &[u8], step_limit: usize) -> Self {
         Self::run_kernel_with_scan_codes_and_limit(payload, &[], step_limit)
+    }
+
+    /// Run a guest compiler after loading a NUL-terminated UTF-8 source file at STAGE1_SOURCE_BASE.
+    /// compiler.burhan reads the file from this guest RAM buffer and writes its x86-32 output
+    /// at STAGE1_OUTPUT_BASE. The host only performs file-to-memory loading; parsing and
+    /// emission happen in the guest program.
+    pub fn run_kernel_with_memory_input(payload: &[u8], input: &[u8], step_limit: usize) -> Self {
+        let mut emu = Self::default();
+        let Some(payload_end) = PAYLOAD_BASE.checked_add(payload.len()) else {
+            emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
+            return emu;
+        };
+        let Some(input_end) = STAGE1_SOURCE_BASE.checked_add(input.len()) else {
+            emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
+            return emu;
+        };
+        let input_end_with_nul = match input_end.checked_add(1) {
+            Some(end) => end,
+            None => {
+                emu.stop_reason = Some(StopReason::MemoryFault(usize::MAX));
+                return emu;
+            }
+        };
+
+        if payload_end > emu.ram.len()
+            || input_end_with_nul > STAGE1_OUTPUT_BASE
+            || input_end_with_nul > emu.ram.len()
+        {
+            emu.stop_reason = Some(StopReason::MemoryFault(input_end_with_nul.max(payload_end)));
+            return emu;
+        }
+
+        emu.ram[STAGE1_SOURCE_BASE..input_end].copy_from_slice(input);
+        emu.ram[input_end] = 0;
+        emu.ram[PAYLOAD_BASE..payload_end].copy_from_slice(payload);
+        emu.program_size = payload.len();
+        emu.set_reg(4, (RAM_SIZE - 16) as u32); // ESP
+        emu.registers[8] = PAYLOAD_BASE as u32; // EIP
+        emu.execute(step_limit);
+        emu
     }
 
     /// Execute the payload and deliver the supplied Set-1 make scan codes through IRQ1.
@@ -1070,8 +1116,10 @@ impl BurhanEmulator {
                     if vector == 0x20 {
                         self.stop_reason = Some(StopReason::Halted);
                         return;
-                    }
-                    if vector == 0x99 {
+                    } else if vector == 0x30 {
+                        // Burhan terminal ABI: MOV DL, byte; INT 30h.
+                        self.console_output.push(self.read_reg8(2));
+                    } else if vector == 0x99 {
                         self.hell_active = true;
                         // يتغير أول opcode قابل للتحويل بعد INT 99h، داخل البرنامج الضيف فقط.
                         let target = self.eip() as usize;
