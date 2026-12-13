@@ -102,8 +102,9 @@ fn compile_hello_example() -> Result<(), String> {
 
 /// Run compiler.burhan as a guest compiler, then execute the x86 bytes it emitted.
 fn run_guest_stage1_file(source_path: &Path) -> Result<String, String> {
-    let source = fs::read(source_path)
-        .map_err(|error| format!("تعذرت قراءة {}: {error}", source_path.display()))?;
+    let source = fs::read_to_string(source_path)
+        .map_err(|error| format!("تعذرت قراءة مصدر UTF-8 {}: {error}", source_path.display()))?
+        .into_bytes();
     if source.len() > STAGE1_MAX_SOURCE_SIZE {
         return Err(format!(
             "حجم المصدر {} بايت يتجاوز حد Stage 1 البالغ {} بايت.",
