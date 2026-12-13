@@ -197,7 +197,7 @@ mod tests {
         );
         assert_eq!(compilation.stop_reason, Some(StopReason::Halted));
 
-        let output_end = compilation.registers[7] as usize;
+        let output_end = compilation.registers[5] as usize;
         assert!(output_end >= STAGE1_OUTPUT_BASE + 2);
         let output_len = output_end - STAGE1_OUTPUT_BASE + 2;
         let generated = compilation.ram
