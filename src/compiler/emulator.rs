@@ -203,8 +203,8 @@ impl BurhanEmulator {
 
     /// Run a guest compiler after loading a NUL-terminated UTF-8 source file at STAGE1_SOURCE_BASE.
     /// compiler.burhan reads the file from this guest RAM buffer and writes its x86-32 output
-    /// at STAGE1_OUTPUT_BASE. The host only performs file-to-memory loading; parsing and
-    /// emission happen in the guest program.
+    /// at STAGE1_OUTPUT_BASE. Inputs are capped so worst-case output stays below VGA.
+    /// The host only performs file-to-memory loading; parsing and emission happen in the guest.
     pub fn run_kernel_with_memory_input(payload: &[u8], input: &[u8], step_limit: usize) -> Self {
         let mut emu = Self::default();
         let Some(payload_end) = PAYLOAD_BASE.checked_add(payload.len()) else {
