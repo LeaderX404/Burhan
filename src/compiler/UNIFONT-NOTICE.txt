@@ -1,0 +1,13 @@
+The Arabic 8x16 bitmap subset in font.rs is adapted from GNU Unifont 15.1.01,
+specifically its Arabic presentation-form glyphs. The glyphs were rasterized
+from the Unifont OpenType font and positioned in 8x16 cells.
+
+Copyright: 1998-? Jungshik Shin; 1998-2014 Roman Czyborra; 2004-2013 Qianqian
+Fang; 2005 Luis Alejandro Gonzalez Miranda; 2007-2019 Paul Hardy;
+2013-2014 Andrew Miller; 2017-2019 David Corbett; 2018 Johnnie Weaver.
+
+GNU Unifont is licensed under the GNU General Public License, version 2 or
+(at your option) any later version. The complete license text is in
+UNIFONT-COPYING. The font data was adapted for Burhan on 2026-12-13.
+
+Source: https://unifoundry.com/unifont/

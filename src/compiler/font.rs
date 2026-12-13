@@ -1,7 +1,7 @@
-//! Original compact Arabic bitmap font for the Burhan VGA Mode 13h renderer.
+//! Arabic bitmap font for the Burhan VGA Mode 13h renderer.
 //!
-//! Each glyph is 8 pixels wide by 16 pixels high. The source shapes are hand-authored
-//! 8x8 masks expanded vertically; joining variants add left/right connector strokes.
+//! The 8x16 glyphs are rasterized from GNU Unifont 15.1.01 Arabic presentation forms.
+//! This file's font data was adapted on 2026-12-13; see `UNIFONT-NOTICE.txt`.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JoiningKind {
@@ -36,50 +36,320 @@ pub struct ShapedGlyph {
 #[derive(Debug, Clone, Copy)]
 struct BaseGlyph {
     character: char,
-    rows: [u8; 8],
     joining: JoiningKind,
+    forms: [u128; 4],
 }
 
 /// The 28 Arabic alphabet letters plus hamza as an independent glyph.
 pub const ARABIC_LETTERS: [char; 29] = [
-    'ء', 'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ',
-    'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ',
-    'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
+    'ء', 'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع',
+    'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
 ];
 
-const BASE_GLYPHS: [BaseGlyph; 29] = [
-    BaseGlyph { character: 'ء', rows: [0x00, 0x00, 0x18, 0x24, 0x3C, 0x08, 0x10, 0x00], joining: JoiningKind::NonJoining },
-    BaseGlyph { character: 'ا', rows: [0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x00], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ب', rows: [0x00, 0x00, 0x18, 0x24, 0x42, 0x42, 0x7E, 0x08], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ت', rows: [0x24, 0x00, 0x18, 0x24, 0x42, 0x42, 0x7E, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ث', rows: [0x24, 0x42, 0x00, 0x18, 0x24, 0x42, 0x7E, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ج', rows: [0x00, 0x00, 0x3C, 0x42, 0x40, 0x5E, 0x20, 0x18], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ح', rows: [0x00, 0x00, 0x3C, 0x42, 0x40, 0x5E, 0x20, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'خ', rows: [0x18, 0x00, 0x3C, 0x42, 0x40, 0x5E, 0x20, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'د', rows: [0x00, 0x00, 0x00, 0x3C, 0x42, 0x40, 0x30, 0x00], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ذ', rows: [0x18, 0x00, 0x00, 0x3C, 0x42, 0x40, 0x30, 0x00], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ر', rows: [0x00, 0x00, 0x00, 0x20, 0x40, 0x40, 0x30, 0x18], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ز', rows: [0x18, 0x00, 0x00, 0x20, 0x40, 0x40, 0x30, 0x18], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'س', rows: [0x00, 0x00, 0x00, 0x54, 0xAA, 0xAA, 0x7E, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ش', rows: [0x24, 0x42, 0x16, 0x2A, 0x52, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ص', rows: [0x00, 0x00, 0x3C, 0x42, 0x5E, 0x42, 0x7C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ض', rows: [0x18, 0x00, 0x3C, 0x42, 0x5E, 0x42, 0x7C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ط', rows: [0x18, 0x18, 0x7E, 0x42, 0x42, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ظ', rows: [0x24, 0x00, 0x7E, 0x42, 0x42, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ع', rows: [0x00, 0x00, 0x18, 0x24, 0x44, 0x3A, 0x04, 0x38], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'غ', rows: [0x18, 0x00, 0x18, 0x24, 0x44, 0x3A, 0x04, 0x38], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ف', rows: [0x18, 0x00, 0x3C, 0x42, 0x42, 0x7E, 0x42, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ق', rows: [0x24, 0x00, 0x3C, 0x42, 0x42, 0x7E, 0x42, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ك', rows: [0x00, 0x42, 0x44, 0x48, 0x70, 0x48, 0x44, 0x3E], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ل', rows: [0x08, 0x18, 0x28, 0x48, 0x48, 0x48, 0x3E, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'م', rows: [0x00, 0x00, 0x3C, 0x42, 0x5A, 0x66, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ن', rows: [0x18, 0x00, 0x18, 0x24, 0x42, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'ه', rows: [0x00, 0x00, 0x3C, 0x42, 0x5A, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
-    BaseGlyph { character: 'و', rows: [0x00, 0x00, 0x18, 0x24, 0x24, 0x18, 0x20, 0x10], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ي', rows: [0x00, 0x00, 0x18, 0x24, 0x42, 0x42, 0x3C, 0x24], joining: JoiningKind::DualJoining },
+const UNIFONT_GLYPHS: [BaseGlyph; 30] = [
+    BaseGlyph {
+        character: '\u{0621}',
+        joining: JoiningKind::NonJoining,
+        forms: [
+            0x000000000000001C203C102000000000,
+            0x000000000000001C203C102000000000,
+            0x000000000000001C203C102000000000,
+            0x000000000000001C203C102000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0627}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x00000008080808080808080000000000,
+            0x000000202020202020201F0000000000,
+            0x00000008080808080808080000000000,
+            0x000000202020202020201F0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0628}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000000000422423C0000080000,
+            0x000000000000000422423F0000080000,
+            0x00000000000000080404FC0000100000,
+            0x00000000000000080404FF0000100000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062A}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000001400000422423C0000000000,
+            0x000000001400000422423F0000000000,
+            0x00000000280000080404F80000000000,
+            0x00000000280000080404FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062B}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000010002400000422423C0000000000,
+            0x000010002400000422423F0000000000,
+            0x00002000480000080404F80000000000,
+            0x00002000480000080404FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062C}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000000000000007E1020404840221C,
+            0x00000000000000007E1423404840211E,
+            0x00000000000000003806FE0010000000,
+            0x00000000000000003806FF0010000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062D}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000000000000007E1020404040221C,
+            0x00000000000000007E1423404040211E,
+            0x0000000000000000700CFC0000000000,
+            0x0000000000000000700CFF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062E}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000000001000007E1020404040221C,
+            0x00000000001000007E1423404040211E,
+            0x0000000000200000700CFC0000000000,
+            0x0000000000200000700CFF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{062F}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x000000000000080402427C0000000000,
+            0x000000000000080402427F0000000000,
+            0x000000000000080402427C0000000000,
+            0x000000000000080402427F0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0630}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x000000002000080402427C0000000000,
+            0x000000002000080402427F0000000000,
+            0x000000002000080402427C0000000000,
+            0x000000002000080402427F0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0631}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x00000000000000000402020204483000,
+            0x00000000000000000402030204483000,
+            0x00000000000000000402020204483000,
+            0x00000000000000000402030204483000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0632}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x00000000001000000402020204483000,
+            0x00000000001000000402030204483000,
+            0x00000000001000000402020204483000,
+            0x00000000001000000402030204483000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0633}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000000000115155E4848300000,
+            0x000000000000000115155F4848300000,
+            0x00000000000000022A2AFC0000000000,
+            0x00000000000000022A2AFF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0634}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000008001200000115155E48483000,
+            0x000000080012000115155F4848300000,
+            0x00000010002400022A2AFC0000000000,
+            0x00000010002400022A2AFF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0635}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000000000006194E4848300000,
+            0x000000000000000006194F4848300000,
+            0x00000000000000000C52FC0000000000,
+            0x00000000000000000C52FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0636}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000004000006194E4848300000,
+            0x000000000004000006194F4848300000,
+            0x00000000000800000C52FC0000000000,
+            0x00000000000800000C52FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0637}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000202020202C32227C0000000000,
+            0x000000202020202C32227F0000000000,
+            0x000000202020202C3222FC0000000000,
+            0x000000202020202C3222FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0638}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000202420202C32227C0000000000,
+            0x000000202420202C32227F0000000000,
+            0x000000202420202C3222FC0000000000,
+            0x000000202420202C3222FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0639}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000000001824201C204040423C,
+            0x000000000000000030301F204040423C,
+            0x00000000000000182420FE0000000000,
+            0x00000000000000181808F70000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{063A}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000800001824201C204040423C,
+            0x000000000010000030301F204040423C,
+            0x00000000080000182420FE0000000000,
+            0x00000000080000181808F70000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0641}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x0000000800060A0642423C0000000000,
+            0x0000000800060A0642423F0000000000,
+            0x0000001000003824140CF80000000000,
+            0x0000001000003824140CFB0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0642}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000002400001C120A264244380000,
+            0x000000002400001C120A274244380000,
+            0x0000004800003824140CF80000000000,
+            0x0000004800003824140CFB0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0643}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000020A120A2242423C0000000000,
+            0x000000020A120A2242423F0000000000,
+            0x00000004081020403C02FE0000000000,
+            0x00000004081020403C02FF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0644}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000020202020202224242443C0000,
+            0x000000020202020202234242443C0000,
+            0x00000004040404040404F80000000000,
+            0x00000004040404040404FB0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0645}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000000000000001C061E2020202020,
+            0x00000000000000001C061F2020202020,
+            0x00000000000000081432EE0000000000,
+            0x00000000000000081432EF0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0646}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x00000000001000000422424244380000,
+            0x00000000001000000422434244380000,
+            0x00000000100000080404F80000000000,
+            0x00000000100000080404FB0000000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0647}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x000000000000101824243C0000000000,
+            0x0000000004040C14243C070000000000,
+            0x000000000010083C2A3AF60000000000,
+            0x000000000000000C1414FF140C000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0648}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x000000000000000C12121E0204483000,
+            0x000000000000000C12121F0204483000,
+            0x000000000000000C12121E0204483000,
+            0x000000000000000C12121F0204483000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{064A}',
+        joining: JoiningKind::DualJoining,
+        forms: [
+            0x0000000000000000044A4844423C0028,
+            0x000000000000000000004344423C0028,
+            0x00000000000000080804F80028000000,
+            0x00000000000000080804FB0028000000,
+        ],
+    },
+    BaseGlyph {
+        character: '\u{0629}',
+        joining: JoiningKind::RightJoining,
+        forms: [
+            0x000000002400101824243C0000000000,
+            0x0000001200040C14243C070000000000,
+            0x000000002400101824243C0000000000,
+            0x0000001200040C14243C070000000000,
+        ],
+    },
 ];
 
-const FALLBACK_ROWS: [u8; 8] = [0x7E, 0x42, 0x5A, 0x5A, 0x5A, 0x42, 0x7E, 0x00];
+const FALLBACK_BITMAP: u128 = 0x7E425A5A5A427E007E425A5A5A427E00;
 
 fn normalize_arabic(character: char) -> char {
     match character {
@@ -95,114 +365,27 @@ fn is_diacritic(character: char) -> bool {
 }
 
 fn base_glyph(character: char) -> Option<BaseGlyph> {
-    let normalized = match character {
-        'ة' => 'ه',
-        _ => normalize_arabic(character),
-    };
-    BASE_GLYPHS.iter().copied().find(|glyph| glyph.character == normalized)
+    let normalized = normalize_arabic(character);
+    UNIFONT_GLYPHS
+        .iter()
+        .copied()
+        .find(|glyph| glyph.character == normalized)
 }
 
-fn build_bitmap(rows: [u8; 8], connect_previous: bool, connect_next: bool) -> [u8; 16] {
-    let mut bitmap = [0u8; 16];
-    for (index, source_row) in rows.into_iter().enumerate() {
-        let mut row = source_row;
-        if index == 5 || index == 6 {
-            if connect_previous {
-                row |= 0x01;
-            }
-            if connect_next {
-                row |= 0x80;
-            }
-        }
-        bitmap[index * 2] = row;
-        bitmap[index * 2 + 1] = row;
-    }
-    bitmap
-}
-
-fn target_glyph_bitmap(character: char) -> Option<([u8; 16], JoiningKind)> {
-    let glyph = match character {
-        'س' => (
-            [
-                0x00, 0x00, 0x00, 0x00, 0x66, 0x93, 0x93, 0x93, 0x93, 0x7E, 0x3C, 0x00, 0x00,
-                0x00, 0x00, 0x00,
-            ],
-            JoiningKind::DualJoining,
-        ),
-        'ي' => (
-            [
-                0x00, 0x00, 0x00, 0x00, 0x18, 0x24, 0x42, 0x42, 0x42, 0x42, 0x3C, 0x18, 0x24,
-                0x24, 0x00, 0x00,
-            ],
-            JoiningKind::DualJoining,
-        ),
-        'ا' => (
-            [
-                0x00, 0x00, 0x00, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18,
-                0x00, 0x00, 0x00,
-            ],
-            JoiningKind::RightJoining,
-        ),
-        'د' => (
-            [
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x3C, 0x42, 0x42, 0x40, 0x30, 0x1C, 0x06, 0x00,
-                0x00, 0x00, 0x00,
-            ],
-            JoiningKind::RightJoining,
-        ),
-        'ة' => (
-            [
-                0x24, 0x24, 0x00, 0x00, 0x00, 0x3C, 0x42, 0x81, 0x81, 0x81, 0x81, 0x42, 0x3C,
-                0x00, 0x00, 0x00,
-            ],
-            JoiningKind::RightJoining,
-        ),
-        _ => return None,
-    };
-    Some(glyph)
-}
-
-fn add_joining_edges(
-    mut bitmap: [u8; 16],
-    connect_previous: bool,
-    connect_next: bool,
-) -> [u8; 16] {
-    for row in 9..=11 {
-        if connect_previous {
-            bitmap[row] |= 0x01;
-        }
-        if connect_next {
-            bitmap[row] |= 0x80;
-        }
-    }
-    bitmap
-}
-
-fn target_glyph_forms(bitmap: [u8; 16], joining: JoiningKind) -> GlyphForms {
-    let connects_next = joining == JoiningKind::DualJoining;
+fn glyph_forms_from_data(forms: [u128; 4]) -> GlyphForms {
     GlyphForms {
-        isolated: bitmap,
-        final_form: add_joining_edges(bitmap, true, false),
-        initial: add_joining_edges(bitmap, false, connects_next),
-        medial: add_joining_edges(bitmap, true, connects_next),
-    }
-}
-
-fn fallback_forms() -> GlyphForms {
-    let isolated = build_bitmap(FALLBACK_ROWS, false, false);
-    GlyphForms {
-        isolated,
-        final_form: build_bitmap(FALLBACK_ROWS, true, false),
-        initial: build_bitmap(FALLBACK_ROWS, false, true),
-        medial: build_bitmap(FALLBACK_ROWS, true, true),
+        isolated: forms[0].to_be_bytes(),
+        final_form: forms[1].to_be_bytes(),
+        initial: forms[2].to_be_bytes(),
+        medial: forms[3].to_be_bytes(),
     }
 }
 
 pub fn glyph_forms(character: char) -> GlyphForms {
     if character == '>' {
         let chevron = [
-            0x00, 0x00, 0x80, 0x40, 0x20, 0x10, 0x20, 0x40,
-            0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x80, 0x40, 0x20, 0x10, 0x20, 0x40, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00,
         ];
         return GlyphForms {
             isolated: chevron,
@@ -212,32 +395,18 @@ pub fn glyph_forms(character: char) -> GlyphForms {
         };
     }
 
-    if let Some((bitmap, joining)) = target_glyph_bitmap(normalize_arabic(character)) {
-        return target_glyph_forms(bitmap, joining);
+    if character == ' ' {
+        return GlyphForms {
+            isolated: [0; 16],
+            final_form: [0; 16],
+            initial: [0; 16],
+            medial: [0; 16],
+        };
     }
 
-    let Some(glyph) = base_glyph(character) else {
-        if character == ' ' {
-            return GlyphForms {
-                isolated: [0; 16],
-                final_form: [0; 16],
-                initial: [0; 16],
-                medial: [0; 16],
-            };
-        }
-        return fallback_forms();
-    };
-
-    GlyphForms {
-        isolated: build_bitmap(glyph.rows, false, false),
-        final_form: build_bitmap(glyph.rows, true, false),
-        initial: build_bitmap(glyph.rows, false, glyph.joining == JoiningKind::DualJoining),
-        medial: build_bitmap(
-            glyph.rows,
-            true,
-            glyph.joining == JoiningKind::DualJoining,
-        ),
-    }
+    base_glyph(character)
+        .map(|glyph| glyph_forms_from_data(glyph.forms))
+        .unwrap_or_else(|| glyph_forms_from_data([FALLBACK_BITMAP; 4]))
 }
 
 pub fn bitmap_for(character: char, form: Form) -> [u8; 16] {
@@ -251,8 +420,7 @@ pub fn bitmap_for(character: char, form: Form) -> [u8; 16] {
 }
 
 fn can_connect_to_previous(character: char) -> bool {
-    base_glyph(character)
-        .is_some_and(|glyph| glyph.joining != JoiningKind::NonJoining)
+    base_glyph(character).is_some_and(|glyph| glyph.joining != JoiningKind::NonJoining)
 }
 
 fn can_connect_to_next(character: char) -> bool {
@@ -260,8 +428,7 @@ fn can_connect_to_next(character: char) -> bool {
     if matches!(character, 'أ' | 'إ' | 'آ' | 'ؤ' | 'ة' | 'ى') {
         return false;
     }
-    base_glyph(character)
-        .is_some_and(|glyph| glyph.joining == JoiningKind::DualJoining)
+    base_glyph(character).is_some_and(|glyph| glyph.joining == JoiningKind::DualJoining)
 }
 
 /// Bit 0: can join to a preceding letter; bit 1: can join to a following letter.
@@ -272,7 +439,8 @@ pub fn joining_flags(character: char) -> u8 {
 }
 
 pub fn shape_text(text: &str) -> Vec<ShapedGlyph> {
-    let characters: Vec<char> = text.chars()
+    let characters: Vec<char> = text
+        .chars()
         .filter(|ch| !is_diacritic(*ch) && !matches!(*ch, '\n' | '\r'))
         .collect();
     let mut shaped = Vec::with_capacity(characters.len());
@@ -323,7 +491,9 @@ mod tests {
             let forms = glyph_forms(character);
             assert_eq!(forms.isolated.len(), 16);
             assert!(forms.isolated.iter().any(|row| *row != 0));
+            assert_ne!(forms.isolated, glyph_forms('?').isolated);
         }
+        assert_ne!(glyph_forms('ة').isolated, glyph_forms('?').isolated);
     }
 
     #[test]
@@ -332,6 +502,15 @@ mod tests {
         assert_ne!(forms.isolated, forms.final_form);
         assert_ne!(forms.isolated, forms.initial);
         assert_ne!(forms.medial, forms.isolated);
+    }
+
+    #[test]
+    fn preserves_distinct_dots_and_native_contextual_forms() {
+        assert_ne!(glyph_forms('ب').isolated, glyph_forms('ت').isolated);
+        assert_ne!(glyph_forms('ت').isolated, glyph_forms('ث').isolated);
+        assert_ne!(glyph_forms('س').isolated, glyph_forms('ش').isolated);
+        assert_ne!(glyph_forms('ب').initial, glyph_forms('ب').isolated);
+        assert_ne!(glyph_forms('ب').medial, glyph_forms('ب').final_form);
     }
 
     #[test]
@@ -355,7 +534,10 @@ mod tests {
         let glyphs = shape_text("أ\nب\r\nج");
         assert_eq!(glyphs.len(), 3);
         assert_eq!(
-            glyphs.iter().map(|glyph| glyph.character).collect::<Vec<_>>(),
+            glyphs
+                .iter()
+                .map(|glyph| glyph.character)
+                .collect::<Vec<_>>(),
             vec!['ا', 'ب', 'ج']
         );
     }
@@ -385,7 +567,10 @@ mod tests {
     fn shapes_sovereign_word_with_contextual_forms_and_ta_marbuta() {
         let glyphs = shape_text("سيادة");
         assert_eq!(
-            glyphs.iter().map(|glyph| glyph.character).collect::<Vec<_>>(),
+            glyphs
+                .iter()
+                .map(|glyph| glyph.character)
+                .collect::<Vec<_>>(),
             vec!['س', 'ي', 'ا', 'د', 'ة']
         );
         assert_eq!(
@@ -398,10 +583,9 @@ mod tests {
                 Form::Isolated,
             ]
         );
-        assert_eq!(glyphs[1].bitmap[12], 0x24);
-        assert_eq!(glyphs[1].bitmap[13], 0x24);
-        assert_eq!(glyphs[4].bitmap[0], 0x24);
-        assert_eq!(glyphs[4].bitmap[1], 0x24);
+        assert_ne!(glyphs[1].bitmap, glyph_forms('ي').isolated);
+        assert_ne!(glyphs[4].bitmap, glyph_forms('ة').final_form);
+        assert!(glyphs[4].bitmap[4] & 0x24 != 0);
     }
 
     #[test]
