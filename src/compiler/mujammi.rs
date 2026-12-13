@@ -403,6 +403,7 @@ impl ArabicAssembler {
             ("قارن", "CMP"),
             ("صفّر", "XOR RAX, RAX"),
             ("ارجع", "RET"),
+            ("مقاطعة", "INT"),
             ("الجحيم", "INT 0x99"),
         ]);
 
@@ -509,6 +510,12 @@ impl ArabicAssembler {
                     let left = self.register(tokens[1], line_number)?;
                     let right = self.operand(tokens[3], line_number)?;
                     format!("{opcode} {left}, {right}")
+                }
+                "مقاطعة" => {
+                    if tokens.len() != 2 {
+                        return Err(format!("السطر {line_number}: الصيغة هي «مقاطعة رقم_المقاطعة»."));
+                    }
+                    format!("{opcode} {}", tokens[1])
                 }
                 "صفّر" | "ارجع" | "الجحيم" => {
                     if tokens.len() != 1 {
@@ -4012,23 +4019,25 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
-/// The source contains a runtime UTF-8 token check and emits a small x86-32
-/// VGA pixel-writing program into its output buffer. It currently accepts only
-/// one "اطبع " command followed by ASCII bytes; it is not a general compiler.
+/// The source scans a guest-memory UTF-8 file at runtime and emits x86-32
+/// terminal writes into a separate output buffer. The guest parser currently
+/// handles اطبع string literals; the Rust Stage 1 reference handles the first
+/// four language constructs.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     let required_fragments = [
-        "اجعل المصدر =",
-        "احمل [المسجل_الخامس] في المسجل_الأول",
+        "احمل 0x00080000 في المسجل_الخامس",
+        "احمل 0x00090000 في المسجل_السادس",
+        "بحث_عن_أمر:",
         "قارن المسجل_الأول بـ 0xB7D8A7D8",
-        "خزّن المسجل_الأول في [المسجل_السادس]",
-        "قناع 255 في المسجل_الأول",
+        "قارن المسجل_الأول بـ 0xB9D8A8D8",
         "أزح 8 في المسجل_الثالث",
-        "حلقة_المصدر:",
+        "احمل 0x30CD00B2 في المسجل_الأول",
+        "مقاطعة 0x20",
     ];
     for fragment in required_fragments {
         if !source.contains(fragment) {
             return Err(format!(
-                "ملف Stage 1 يفتقد جزء المترجم وقت التشغيل: «{fragment}»."
+                "ملف Stage 1 يفتقد جزء قارئ المصدر ومولّد x86 وقت التشغيل: «{fragment}»."
             ));
         }
     }
@@ -4767,33 +4776,34 @@ mod bootstrap_frontend_tests {
     use crate::compiler::elf_builder::build_elf_with_bss;
 
     #[test]
-    fn stage_zero_compiles_the_stage_one_runtime_compiler_seed() {
-        let source = include_str!("../../compiler.burhan");
-        let code = compile_bootstrap_compiler(source).unwrap();
-
-        assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
-        assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
-        assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
-    }
-
-    #[test]
-    fn stage_one_payload_contains_a_runtime_lexer_and_x86_vga_emitter() {
+    fn stage_zero_compiles_the_stage_one_file_reader_seed() {
         let source = include_str!("../../compiler.burhan");
         let code = compile_bootstrap_compiler(source).unwrap();
         let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
 
-        // Runtime reads the source string from [ESI], masks ASCII bytes,
-        // builds a MOV AL,imm8 / MOV moffs8,AL instruction stream in [EDI].
+        assert!(!code.is_empty());
+        assert!(contains(&[0xCD, 0x20])); // INT 20h guest exit.
+        assert!(contains(&[0x8B, 0x06])); // Runtime reads [ESI] from guest RAM.
+        assert!(contains(&[0x81, 0xE0, 0xFF, 0x00, 0x00, 0x00])); // Byte extraction.
+    }
+
+    #[test]
+    fn stage_one_payload_contains_a_guest_file_lexer_and_terminal_codegen() {
+        let source = include_str!("../../compiler.burhan");
+        let code = compile_bootstrap_compiler(source).unwrap();
+        let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
+
+        // The guest compiler scans externally loaded source and emits
+        // MOV DL,imm8 / INT 30h records into the output buffer.
         assert!(contains(&[0x8B, 0x06])); // MOV EAX, [ESI]
         assert!(contains(&[0x81, 0xE0, 0xFF, 0x00, 0x00, 0x00])); // AND EAX, 255
         assert!(contains(&[0xC1, 0xE1, 0x08])); // SHL ECX, 8
         assert!(contains(&[0x09, 0xC8])); // OR EAX, ECX
         assert!(contains(&[0x89, 0x07])); // MOV [EDI], EAX
-        assert!(contains(&[0x89, 0x1F])); // MOV [EDI], EBX
         assert!(contains(&[0x81, 0xF8, 0x22, 0x00, 0x00, 0x00])); // CMP EAX, quote
-        assert!(contains(&[0xB8, 0xF4, 0x00, 0x00, 0x00])); // MOV EAX, HLT
-        assert!(contains(&[0x43])); // INC EBX (next VGA pixel)
+        assert!(contains(&[0x81, 0xF8, 0x0A, 0x00, 0x00, 0x00])); // CMP EAX, newline
         assert!(contains(&[0x46])); // INC ESI (next source byte)
+        assert!(contains(&[0xCD, 0x20])); // INT 20h exits the compiler guest.
     }
 
     #[test]
@@ -4819,6 +4829,13 @@ mod bootstrap_frontend_tests {
         assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
         assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
         assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
+    }
+
+    #[test]
+    fn arabic_interrupt_command_emits_the_exact_x86_int_encoding() {
+        let assembler = ArabicAssembler::new();
+        assert_eq!(assembler.translate("مقاطعة 0x20").unwrap(), "INT 0x20");
+        assert_eq!(assembler.translate_to_bytes("مقاطعة 0x20").unwrap(), [0xCD, 0x20]);
     }
 
     #[test]

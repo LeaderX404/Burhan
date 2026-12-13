@@ -1,4 +1,4 @@
-# Minimal Arabic source used to verify the Stage-0 compiler input path.
+# This comment contains اطبع "NOT OUTPUT"; Stage 1 must ignore the whole line.
 
 علامة_البداية:
 اطبع "التحية"

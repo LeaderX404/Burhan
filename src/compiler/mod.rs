@@ -19,3 +19,4 @@ pub mod shell;
 pub mod bfs;
 
 pub mod emulator;
+pub mod stage1;
