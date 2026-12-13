@@ -4831,6 +4831,13 @@ mod bootstrap_frontend_tests {
     }
 
     #[test]
+    fn arabic_interrupt_command_emits_the_exact_x86_int_encoding() {
+        let assembler = ArabicAssembler::new();
+        assert_eq!(assembler.translate("مقاطعة 0x20").unwrap(), "INT 0x20");
+        assert_eq!(assembler.translate_to_bytes("مقاطعة 0x20").unwrap(), [0xCD, 0x20]);
+    }
+
+    #[test]
     fn core_burhan_examples_compile_to_baremetal_payloads() {
         let examples = [
             ("math.burhan", include_str!("../../examples/math.burhan")),
