@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
+use burhan_web::compiler::emulator::{screen_text_preview, BurhanEmulator, StopReason};
 use burhan_web::compiler::boot_sector::{
     build_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE,
     SECTOR_SIZE,
@@ -98,6 +99,60 @@ fn compile_hello_example() -> Result<(), String> {
     Ok(())
 }
 
+
+/// Result of compiling a UTF-8 source file and executing its x86-32 payload.
+#[derive(Debug)]
+struct EmulationReport {
+    payload_size: usize,
+    steps: usize,
+    eax: u32,
+    stop_reason: StopReason,
+    screen: String,
+}
+
+/// Read a real source file, compile it with the shared Burhan parser/code generator,
+/// then immediately execute the generated payload in the Rust x86-32 emulator.
+fn compile_and_emulate_file(source_path: &Path) -> Result<EmulationReport, String> {
+    let source = fs::read_to_string(source_path)
+        .map_err(|error| format!("تعذرت قراءة مصدر UTF-8 {}: {error}", source_path.display()))?;
+
+    let payload = compile_bootstrap_baremetal(&source)?;
+    if payload.is_empty() {
+        return Err("لم ينتج المترجم أي تعليمات قابلة للتنفيذ.".to_owned());
+    }
+
+    let execution = BurhanEmulator::run_kernel(&payload);
+    let stop_reason = execution.stop_reason.clone().ok_or_else(|| {
+        "انتهى المحاكي دون تسجيل سبب توقف.".to_owned()
+    })?;
+
+    match stop_reason {
+        StopReason::Halted | StopReason::WaitingForInput => {}
+        ref reason => {
+            return Err(format!(
+                "توقّف تنفيذ {} قبل بلوغ حالة نجاح: {reason:?}.",
+                source_path.display()
+            ));
+        }
+    }
+
+    let screen = screen_text_preview(&execution.vga);
+    if screen.trim().is_empty() {
+        return Err(format!(
+            "اكتمل التنفيذ، لكن المحاكي لم يرصد نصاً على شاشة VGA لملف {}.",
+            source_path.display()
+        ));
+    }
+
+    Ok(EmulationReport {
+        payload_size: payload.len(),
+        steps: execution.steps,
+        eax: execution.registers[0],
+        stop_reason,
+        screen,
+    })
+}
+
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let mode = args.next();
@@ -108,6 +163,28 @@ fn run() -> Result<(), String> {
                 Path::new(DEFAULT_SOURCE),
                 Path::new(DEFAULT_OUTPUT),
             )?;
+            Ok(())
+        }
+        Some("--run") => {
+            let source = args
+                .next()
+                .ok_or_else(|| {
+                    "الاستخدام: cargo run --bin burhan_bootstrap -- --run <source.burhan>"
+                        .to_owned()
+                })?;
+            if args.next().is_some() {
+                return Err("الأمر --run يقبل ملف مصدر واحداً فقط.".to_owned());
+            }
+
+            let source_path = PathBuf::from(source);
+            let report = compile_and_emulate_file(&source_path)?;
+            println!("نجح تنفيذ {} داخل محاكي x86-32.", source_path.display());
+            println!("حجم الكود المولّد: {} بايت.", report.payload_size);
+            println!("تعليمات المعالج المنفذة: {}.", report.steps);
+            println!("EAX بعد التنفيذ: {:#010X}.", report.eax);
+            println!("سبب التوقف: {:?}.", report.stop_reason);
+            println!("--- شاشة VGA (Mode 13h) ---");
+            println!("{}", report.screen);
             Ok(())
         }
         Some("--compile") => {
@@ -150,8 +227,9 @@ fn run() -> Result<(), String> {
             println!("  cargo run --bin burhan_bootstrap");
             println!("      compiler.burhan -> compiler.img");
             println!("  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]");
+            println!("  cargo run --bin burhan_bootstrap -- --run <source.burhan>");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
-            println!("Stage 1 currently translates one embedded اطبع \"ASCII\" literal into x86-32 VGA pixel stores.");
+            println!("--run reads a source file, compiles it, and executes the x86-32 payload in the Rust emulator.");
             Ok(())
         }
         Some(other) => Err(format!(
@@ -171,10 +249,41 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
-    use burhan_web::compiler::emulator::BurhanEmulator;
+    use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
     use burhan_web::compiler::mujammi::{
         compile_bootstrap_baremetal, compile_bootstrap_compiler,
     };
+
+    #[test]
+    fn reads_hello_source_file_compiles_it_and_executes_its_vga_output() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("examples/hello.burhan");
+        let report = super::compile_and_emulate_file(&path).unwrap();
+
+        assert_eq!(report.stop_reason, StopReason::WaitingForInput);
+        assert!(report.steps > 0);
+        assert!(report.payload_size > 0);
+        assert!(report.screen.contains("التحية"), "VGA output: {:?}", report.screen);
+    }
+
+    #[test]
+    fn parses_load_add_and_jump_from_a_file_and_executes_the_generated_code() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("examples/compiler_features.burhan");
+        let report = super::compile_and_emulate_file(&path).unwrap();
+
+        assert_eq!(report.eax, 12, "MOV 7 followed by ADD 5 must leave EAX=12");
+        assert!(report.screen.contains("نجاح برهان"), "VGA output: {:?}", report.screen);
+        assert!(
+            !report.screen.contains("يجب تجاوز هذا السطر"),
+            "JMP must skip the unreachable print statement: {:?}",
+            report.screen
+        );
+        assert!(matches!(
+            report.stop_reason,
+            StopReason::WaitingForInput | StopReason::Halted
+        ));
+    }
 
     #[test]
     fn compiler_image_contains_the_stage_one_runtime_payload() {
