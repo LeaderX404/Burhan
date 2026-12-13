@@ -4031,7 +4031,7 @@ pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
         "قارن المسجل_الأول بـ 0xB7D8A7D8",
         "قارن المسجل_الأول بـ 0xB9D8A8D8",
         "أزح 8 في المسجل_الثالث",
-        "احمل 0x30CDB200 في المسجل_الأول",
+        "احمل 0x30CD00B2 في المسجل_الأول",
         "مقاطعة 0x20",
     ];
     for fragment in required_fragments {
