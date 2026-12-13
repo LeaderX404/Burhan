@@ -49,19 +49,28 @@ fn strip_comment(line: &str) -> String {
 }
 
 fn parse_number(raw: &str, line: usize) -> Result<u32, String> {
-    let value = raw.trim().trim_start_matches('[').trim_end_matches(']').trim();
+    let value = raw.trim();
+    let value = if value.starts_with('[') || value.ends_with(']') {
+        value.strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+            .map(str::trim)
+            .ok_or_else(|| format!("السطر {line}: الأقواس العددية غير متطابقة «{raw}»."))?
+    } else {
+        value
+    };
+
     let mut normalized = String::with_capacity(value.len());
     for ch in value.chars() {
         let digit = match ch {
-            '٠' => Some('0'), '١' => Some('1'), '٢' => Some('2'),
-            '٣' => Some('3'), '٤' => Some('4'), '٥' => Some('5'),
-            '٦' => Some('6'), '٧' => Some('7'), '٨' => Some('8'),
-            '٩' => Some('9'), '۰' => Some('0'), '۱' => Some('1'),
-            '۲' => Some('2'), '۳' => Some('3'), '۴' => Some('4'),
-            '۵' => Some('5'), '۶' => Some('6'), '۷' => Some('7'),
-            '۸' => Some('8'), '۹' => Some('9'),
-            other => Some(other),
-        }.expect("every character is preserved or normalized");
+            '٠' => '0', '١' => '1', '٢' => '2',
+            '٣' => '3', '٤' => '4', '٥' => '5',
+            '٦' => '6', '٧' => '7', '٨' => '8',
+            '٩' => '9', '۰' => '0', '۱' => '1',
+            '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7',
+            '۸' => '8', '۹' => '9',
+            other => other,
+        };
         normalized.push(digit);
     }
 
@@ -121,8 +130,12 @@ fn parse_print(line_text: &str, line_number: usize) -> Result<Vec<u8>, String> {
 }
 
 fn valid_label(name: &str) -> bool {
-    !name.is_empty()
-        && name.chars().all(|ch| ch == '_' || ch.is_alphanumeric())
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first == '_' || first.is_alphabetic())
+        && chars.all(|ch| ch == '_' || ch.is_alphanumeric())
 }
 
 pub fn parse_source(source: &str) -> Result<Vec<Statement>, String> {
@@ -158,8 +171,17 @@ pub fn parse_source(source: &str) -> Result<Vec<Statement>, String> {
             ["اجمع", value, "في", "المسجل_الأول"] => {
                 statements.push(Statement::AddEax(parse_number(value, line_number)?));
             }
-            ["اقفز", "إلى", label] => {
-                let label = label.trim_start_matches('[').trim_end_matches(']');
+            ["اقفز", "إلى", raw_label] => {
+                let label = raw_label.trim();
+                let label = if label.starts_with('[') || label.ends_with(']') {
+                    label.strip_prefix('[')
+                        .and_then(|inner| inner.strip_suffix(']'))
+                        .ok_or_else(|| format!(
+                            "السطر {line_number}: أقواس اسم العلامة غير متطابقة «{raw_label}»."
+                        ))?
+                } else {
+                    label
+                };
                 if !valid_label(label) {
                     return Err(format!("السطر {line_number}: اسم علامة غير صالح «{label}»."));
                 }
@@ -309,6 +331,13 @@ mod tests {
         assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
         assert_eq!(emulator.registers[0], 12);
         assert_eq!(emulator.console_output, b"OK");
+    }
+
+    #[test]
+    fn rejects_malformed_numeric_brackets_and_invalid_label_starts() {
+        assert!(parse_source("احمل [٧ في المسجل_الأول").is_err());
+        assert!(parse_source("اقفز إلى [النهاية").is_err());
+        assert!(parse_source("اقفز إلى 9نهاية").is_err());
     }
 
     #[test]
