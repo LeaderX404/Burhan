@@ -1771,7 +1771,7 @@ mod sovereignty_tests {
         assert!(compiler.steps > 0);
 
         // EDI is the end of the generated stream; INT 20h occupies the next two bytes.
-        let output_end = compiler.registers[7] as usize;
+        let output_end = compiler.registers[5] as usize;
         assert!(output_end >= STAGE1_OUTPUT_BASE + 2);
         let output_len = output_end - STAGE1_OUTPUT_BASE + 2;
         let generated = compiler.ram[STAGE1_OUTPUT_BASE..STAGE1_OUTPUT_BASE + output_len].to_vec();
