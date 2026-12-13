@@ -443,17 +443,12 @@ fn write_idt_gate(idt: &mut [u8], vector: usize, handler: u32) {
 }
 
 const STAGE1_TEXT: &str = "سيادة";
-const STAGE1_TEXT_RIGHTMOST_GLYPH_X: u32 = SCREEN_WIDTH as u32 - 8;
+const TEXT_RIGHT_EDGE_X: u32 = SCREEN_WIDTH as u32 - 8;
 const STAGE1_TEXT_TOP_Y: u32 = 40;
-const STAGE1_TEXT_CODEPOINTS: [u32; 5] = [0x0633, 0x064A, 0x0627, 0x062F, 0x0629];
-const STAGE1_TEXT_GLYPH_X: [u32; 5] = [
-    STAGE1_TEXT_RIGHTMOST_GLYPH_X,
-    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 8,
-    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 16,
-    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 24,
-    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 32,
-];
+const TEXT_GLYPH_WIDTH: u32 = 8;
+const TEXT_GLYPH_HEIGHT: u32 = 16;
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn glyph_pixel_writes(bitmap: &[u8; 16], x: u32, y: u32) -> Result<Vec<(u32, u8)>, String> {
     if x > SCREEN_WIDTH as u32 - 8 || y > SCREEN_HEIGHT as u32 - 16 {
         return Err("موضع محرف Stage 1 يتجاوز إطار VGA Mode 13h.".to_owned());
@@ -474,6 +469,7 @@ fn glyph_pixel_writes(bitmap: &[u8; 16], x: u32, y: u32) -> Result<Vec<(u32, u8)
     Ok(writes)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn append_glyph_pixels(
     code: &mut Vec<u8>,
     bitmap: &[u8; 16],
@@ -486,6 +482,252 @@ fn append_glyph_pixels(
         code.push(pixel);
     }
     Ok(())
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+fn layout_text_positions(text: &str) -> Vec<Option<(u32, u32)>> {
+    let mut x = TEXT_RIGHT_EDGE_X as i64;
+    let mut y = STAGE1_TEXT_TOP_Y;
+    let mut positions = Vec::with_capacity(text.chars().count());
+
+    for character in text.chars() {
+        match character {
+            '\n' => {
+                x = TEXT_RIGHT_EDGE_X as i64;
+                y = y.saturating_add(TEXT_GLYPH_HEIGHT);
+                positions.push(None);
+                continue;
+            }
+            '\r' => {
+                x = TEXT_RIGHT_EDGE_X as i64;
+                positions.push(None);
+                continue;
+            }
+            _ => {}
+        }
+
+        if x < 0 {
+            x = TEXT_RIGHT_EDGE_X as i64;
+            y = y.saturating_add(TEXT_GLYPH_HEIGHT);
+        }
+        let position = (y <= SCREEN_HEIGHT as u32 - TEXT_GLYPH_HEIGHT)
+            .then_some((x as u32, y));
+        positions.push(position);
+        x -= TEXT_GLYPH_WIDTH as i64;
+    }
+
+    positions
+}
+
+fn append_stage1_text_handler(
+    code: &mut Vec<u8>,
+    runtime_state: u32,
+) -> Result<(usize, Vec<[u8; 16]>, Vec<usize>), String> {
+    let handler_offset = code.len();
+    code.push(0x60); // PUSHAD
+    code.extend_from_slice(&[0x88, 0xD0]); // MOV AL, DL
+    code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [utf8_pending], 0
+    code.extend_from_slice(&(runtime_state + 1).to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE continuation
+    let continuation_branch = code.len() - 4;
+    code.extend_from_slice(&[0xF6, 0xC0, 0x80]); // TEST AL, 80h
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNZ UTF-8 lead
+    let lead_branch = code.len() - 4;
+    code.extend_from_slice(&[0x0F, 0xB6, 0xC0]); // MOVZX EAX, AL
+    code.push(0xE9); // JMP decoded code point
+    let ascii_dispatch_branch = code.len();
+    code.extend_from_slice(&[0; 4]);
+
+    let lead_offset = code.len();
+    patch_rel32(code, lead_branch, lead_offset)?;
+    code.push(0xA2); // MOV [utf8_lead], AL
+    code.extend_from_slice(&(runtime_state + 2).to_le_bytes());
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 1
+    code.extend_from_slice(&(runtime_state + 1).to_le_bytes());
+    code.push(1);
+    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
+
+    let continuation_offset = code.len();
+    patch_rel32(code, continuation_branch, continuation_offset)?;
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 0
+    code.extend_from_slice(&(runtime_state + 1).to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0xB6, 0x05]); // MOVZX EAX, byte [utf8_lead]
+    code.extend_from_slice(&(runtime_state + 2).to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xE0, 0x1F, 0xC1, 0xE0, 0x06]); // UTF-8 lead bits.
+    code.extend_from_slice(&[0x0F, 0xB6, 0xDA, 0x83, 0xE3, 0x3F, 0x09, 0xD8]); // Add continuation bits.
+
+    let dispatch_offset = code.len();
+    patch_rel32(code, ascii_dispatch_branch, dispatch_offset)?;
+    let mut handler_exit_branches = Vec::new();
+
+    code.push(0x3D); // CMP EAX, newline
+    code.extend_from_slice(&10u32.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE carriage return
+    let newline_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_x], right edge
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], glyph height
+    code.extend_from_slice(&(runtime_state + 8).to_le_bytes());
+    code.push(TEXT_GLYPH_HEIGHT as u8);
+    code.push(0xE9); // JMP handler exit
+    handler_exit_branches.push(code.len());
+    code.extend_from_slice(&[0; 4]);
+
+    let carriage_return_offset = code.len();
+    patch_rel32(code, newline_branch, carriage_return_offset)?;
+    code.push(0x3D); // CMP EAX, carriage return
+    code.extend_from_slice(&13u32.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE space
+    let carriage_return_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_x], right edge
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+    code.push(0xE9); // JMP handler exit
+    handler_exit_branches.push(code.len());
+    code.extend_from_slice(&[0; 4]);
+
+    let space_offset = code.len();
+    patch_rel32(code, carriage_return_branch, space_offset)?;
+    code.push(0x3D); // CMP EAX, space
+    code.extend_from_slice(&32u32.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE glyph dispatch
+    let space_branch = code.len() - 4;
+    code.extend_from_slice(&[0x83, 0x2D]); // SUB dword [cursor_x], glyph width
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.push(TEXT_GLYPH_WIDTH as u8);
+    code.push(0xE9); // JMP handler exit
+    handler_exit_branches.push(code.len());
+    code.extend_from_slice(&[0; 4]);
+
+    let glyph_dispatch_offset = code.len();
+    patch_rel32(code, space_branch, glyph_dispatch_offset)?;
+
+    let mut glyphs = Vec::new();
+    for (character, glyph) in STAGE1_TEXT.chars().zip(super::font::shape_text(STAGE1_TEXT)) {
+        glyphs.push((character as u32, glyph.bitmap));
+    }
+    for character in super::font::ARABIC_LETTERS {
+        if !STAGE1_TEXT.contains(character) {
+            glyphs.push((
+                character as u32,
+                super::font::glyph_forms(character).isolated,
+            ));
+        }
+    }
+    for character in ['أ', 'إ', 'آ', 'ؤ', 'ئ', 'ى'] {
+        glyphs.push((
+            character as u32,
+            super::font::glyph_forms(character).isolated,
+        ));
+    }
+
+    let mut glyph_jumps = Vec::with_capacity(glyphs.len());
+    let mut bitmap_address_operands = Vec::with_capacity(glyphs.len());
+    let mut bitmaps = Vec::with_capacity(glyphs.len());
+    for (codepoint, bitmap) in glyphs {
+        code.push(0x3D); // CMP EAX, code point
+        code.extend_from_slice(&codepoint.to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
+        let next_mapping_branch = code.len() - 4;
+        code.push(0xBE); // MOV ESI, glyph bitmap
+        bitmap_address_operands.push(code.len());
+        code.extend_from_slice(&[0; 4]);
+        code.push(0xE9); // JMP draw_glyph
+        glyph_jumps.push(code.len());
+        code.extend_from_slice(&[0; 4]);
+        bitmaps.push(bitmap);
+        let next_mapping_offset = code.len();
+        patch_rel32(code, next_mapping_branch, next_mapping_offset)?;
+    }
+
+    code.extend_from_slice(&[0x83, 0x2D]); // Unsupported character: advance cursor.
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.push(TEXT_GLYPH_WIDTH as u8);
+    code.push(0xE9); // JMP handler exit
+    handler_exit_branches.push(code.len());
+    code.extend_from_slice(&[0; 4]);
+
+    let draw_glyph_offset = code.len();
+    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_x], right edge
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x86, 0, 0, 0, 0]); // JBE coordinates_valid
+    let wrap_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_x], right edge
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+    code.extend_from_slice(&[0x83, 0x05]); // ADD dword [cursor_y], glyph height
+    code.extend_from_slice(&(runtime_state + 8).to_le_bytes());
+    code.push(TEXT_GLYPH_HEIGHT as u8);
+    let coordinates_valid = code.len();
+    patch_rel32(code, wrap_branch, coordinates_valid)?;
+
+    code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [cursor_y], last valid top row
+    code.extend_from_slice(&(runtime_state + 8).to_le_bytes());
+    code.extend_from_slice(&((SCREEN_HEIGHT as u32) - TEXT_GLYPH_HEIGHT).to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x87, 0, 0, 0, 0]); // JA skip_drawing
+    let vertical_limit_branch = code.len() - 4;
+
+    code.push(0xA1); // MOV EAX, [cursor_y]
+    code.extend_from_slice(&(runtime_state + 8).to_le_bytes());
+    code.extend_from_slice(&[0x69, 0xC0, 0x40, 0x01, 0x00, 0x00]); // IMUL EAX, EAX, 320
+    code.extend_from_slice(&[0x8B, 0x1D]); // MOV EBX, [cursor_x]
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.extend_from_slice(&[0x01, 0xD8]); // ADD EAX, EBX
+    code.extend_from_slice(&[0x05, 0x00, 0x00, 0x0A, 0x00]); // ADD EAX, A0000h
+    code.extend_from_slice(&[0x89, 0xC7]); // MOV EDI, EAX
+    code.extend_from_slice(&[0xB9, 0x10, 0x00, 0x00, 0x00]); // MOV ECX, 16 rows
+
+    let row_loop = code.len();
+    code.extend_from_slice(&[0x0F, 0xB6, 0x16]); // MOVZX EDX, byte [ESI]
+    code.extend_from_slice(&[0xBB, 0x80, 0x00, 0x00, 0x00]); // MOV EBX, 80h
+    let bit_loop = code.len();
+    code.extend_from_slice(&[
+        0x85, 0xDA,       // TEST EDX, EBX
+        0x74, 0x05,       // JZ background pixel
+        0xC6, 0x07, 0x0F, // MOV byte [EDI], white
+        0xEB, 0x03,       // JMP next pixel
+        0xC6, 0x07, 0x00, // MOV byte [EDI], black
+        0x47,             // INC EDI
+        0xD1, 0xEB,       // SHR EBX, 1
+        0x75, 0x00,       // JNZ bit loop
+    ]);
+    let bit_loop_branch = code.len() - 1;
+    code.extend_from_slice(&[
+        0x81, 0xC7, 0x38, 0x01, 0x00, 0x00, // ADD EDI, 312
+        0x46,                               // INC ESI
+        0xE2, 0x00,                         // LOOP row loop
+    ]);
+    let row_loop_branch = code.len() - 1;
+
+    let skip_drawing = code.len();
+    code.extend_from_slice(&[0x83, 0x2D]); // SUB dword [cursor_x], glyph width
+    code.extend_from_slice(&(runtime_state + 4).to_le_bytes());
+    code.push(TEXT_GLYPH_WIDTH as u8);
+    code.push(0xE9); // JMP handler exit
+    handler_exit_branches.push(code.len());
+    code.extend_from_slice(&[0; 4]);
+    patch_rel32(code, vertical_limit_branch, skip_drawing)?;
+
+    let handler_exit = code.len();
+    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
+    for branch in handler_exit_branches {
+        patch_rel32(code, branch, handler_exit)?;
+    }
+    for jump in glyph_jumps {
+        patch_rel32(code, jump, draw_glyph_offset)?;
+    }
+    let bit_displacement = i8::try_from(bit_loop as isize - (bit_loop_branch + 1) as isize)
+        .map_err(|_| "حلقة رسم البكسل تتجاوز مجال rel8.".to_owned())?;
+    code[bit_loop_branch] = bit_displacement as u8;
+    let row_displacement = i8::try_from(row_loop as isize - (row_loop_branch + 1) as isize)
+        .map_err(|_| "حلقة رسم السطر تتجاوز مجال rel8.".to_owned())?;
+    code[row_loop_branch] = row_displacement as u8;
+
+    Ok((handler_offset, bitmaps, bitmap_address_operands))
 }
 
 fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
@@ -517,6 +759,12 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 0
     code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
     code.push(0);
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_x], right edge
+    code.extend_from_slice(&(RUNTIME_STATE + 4).to_le_bytes());
+    code.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_y], top
+    code.extend_from_slice(&(RUNTIME_STATE + 8).to_le_bytes());
+    code.extend_from_slice(&STAGE1_TEXT_TOP_Y.to_le_bytes());
 
     code.push(0xBE); // MOV ESI, source
     let source_address_operand = code.len();
@@ -549,62 +797,8 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&[0x83, 0xC4, 0x0C, 0xFA, 0xF4, 0xEB, 0xFD]); // HLT forever.
     patch_rel32(&mut code, halt_branch, halt_offset)?;
 
-    let int30_handler_offset = code.len();
-    code.push(0x60); // PUSHAD
-    code.extend_from_slice(&[0x88, 0xD0]); // MOV AL, DL
-    code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [utf8_pending], 0
-    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
-    code.push(0);
-    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE continuation
-    let continuation_branch = code.len() - 4;
-    code.push(0xA2); // MOV [utf8_lead], AL
-    code.extend_from_slice(&(RUNTIME_STATE + 2).to_le_bytes());
-    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 1
-    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
-    code.push(1);
-    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
-
-    let continuation_offset = code.len();
-    patch_rel32(&mut code, continuation_branch, continuation_offset)?;
-    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 0
-    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
-    code.push(0);
-    code.extend_from_slice(&[0x0F, 0xB6, 0x05]); // MOVZX EAX, byte [utf8_lead]
-    code.extend_from_slice(&(RUNTIME_STATE + 2).to_le_bytes());
-    code.extend_from_slice(&[0x83, 0xE0, 0x1F, 0xC1, 0xE0, 0x06]); // UTF-8 lead bits.
-    code.extend_from_slice(&[0x0F, 0xB6, 0xDA, 0x83, 0xE3, 0x3F, 0x09, 0xD8]); // Add continuation bits.
-
-    let shaped = super::font::shape_text(STAGE1_TEXT);
-    let mut glyph_jumps = Vec::with_capacity(STAGE1_TEXT_CODEPOINTS.len());
-    for ((codepoint, x), glyph) in STAGE1_TEXT_CODEPOINTS
-        .into_iter()
-        .zip(STAGE1_TEXT_GLYPH_X)
-        .zip(shaped)
-    {
-        code.push(0x3D); // CMP EAX, code point
-        code.extend_from_slice(&codepoint.to_le_bytes());
-        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
-        let next_mapping_branch = code.len() - 4;
-
-        append_glyph_pixels(&mut code, &glyph.bitmap, x, STAGE1_TEXT_TOP_Y)?;
-        code.push(0xE9); // JMP done
-        glyph_jumps.push(code.len());
-        code.extend_from_slice(&[0; 4]);
-
-        let next_mapping_offset = code.len();
-        patch_rel32(&mut code, next_mapping_branch, next_mapping_offset)?;
-    }
-
-    code.push(0xE9); // Unsupported code point: return without drawing.
-    let unsupported_jump = code.len();
-    code.extend_from_slice(&[0; 4]);
-    let done_offset = code.len();
-    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
-
-    for jump in glyph_jumps {
-        patch_rel32(&mut code, jump, done_offset)?;
-    }
-    patch_rel32(&mut code, unsupported_jump, done_offset)?;
+    let (int30_handler_offset, glyph_bitmaps, glyph_address_operands) =
+        append_stage1_text_handler(&mut code, RUNTIME_STATE)?;
 
     let mut idt = vec![0; IDT_LIMIT + 1];
     write_idt_gate(
@@ -618,6 +812,13 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
         PAYLOAD_LOAD_ADDRESS + int30_handler_offset as u32,
     );
     let mut payload = code;
+    for (index, bitmap) in glyph_bitmaps.into_iter().enumerate() {
+        let bitmap_offset = payload.len();
+        payload.extend_from_slice(&bitmap);
+        let address_operand = glyph_address_operands[index];
+        payload[address_operand..address_operand + 4]
+            .copy_from_slice(&(PAYLOAD_LOAD_ADDRESS + bitmap_offset as u32).to_le_bytes());
+    }
     let idt_offset = payload.len();
     payload.extend_from_slice(&idt);
     let idtr_offset = payload.len();
@@ -677,12 +878,12 @@ mod tests {
     use super::{
         append_glyph_pixels, build_boot_sector, build_bootable_image, build_hello_world_kernel,
         build_stage1_boot_payload, build_stage1_bootable_image, build_stage2_loader,
-        glyph_pixel_writes, BIOS_STAGING_ADDRESS, BIOS_STAGING_END, BIOS_TOTAL_BOOT_SECTORS,
-        BOOT_PAYLOAD_LBA, BOOT_SIGNATURE, DISK_IMAGE_SIZE, FRAMEBUFFER_ADDRESS,
-        MAX_BIOS_TRANSFER_SECTORS, MAX_BOOT_PAYLOAD_SIZE, MIN_PAYLOAD_SECTORS,
-        PAYLOAD_LOAD_ADDRESS, SCREEN_HEIGHT, SCREEN_WIDTH, SECTOR_SIZE, STAGE2_LBA,
-        STAGE2_LOAD_ADDRESS, STAGE2_SECTOR_COUNT, STAGE1_TEXT, STAGE1_TEXT_GLYPH_X,
-        STAGE1_TEXT_TOP_Y,
+        glyph_pixel_writes, layout_text_positions, BIOS_STAGING_ADDRESS, BIOS_STAGING_END,
+        BIOS_TOTAL_BOOT_SECTORS, BOOT_PAYLOAD_LBA, BOOT_SIGNATURE, DISK_IMAGE_SIZE,
+        FRAMEBUFFER_ADDRESS, MAX_BIOS_TRANSFER_SECTORS, MAX_BOOT_PAYLOAD_SIZE,
+        MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SCREEN_HEIGHT, SCREEN_WIDTH, SECTOR_SIZE,
+        STAGE2_LBA, STAGE2_LOAD_ADDRESS, STAGE2_SECTOR_COUNT, STAGE1_TEXT, STAGE1_TEXT_TOP_Y,
+        TEXT_GLYPH_HEIGHT, TEXT_GLYPH_WIDTH, TEXT_RIGHT_EDGE_X,
     };
 
     #[test]
@@ -715,13 +916,24 @@ mod tests {
     #[test]
     fn sovereign_word_writes_the_exact_rtl_framebuffer_footprint() {
         let glyphs = super::super::font::shape_text(STAGE1_TEXT);
-        assert_eq!(STAGE1_TEXT_GLYPH_X, [312, 304, 296, 288, 280]);
-        assert_eq!(glyphs.len(), STAGE1_TEXT_GLYPH_X.len());
+        let positions = layout_text_positions(STAGE1_TEXT);
+        assert_eq!(
+            &positions[..],
+            &[
+                Some((312, 40)),
+                Some((304, 40)),
+                Some((296, 40)),
+                Some((288, 40)),
+                Some((280, 40)),
+            ]
+        );
+        assert_eq!(glyphs.len(), positions.len());
 
         let mut framebuffer = vec![0xA5; SCREEN_WIDTH * SCREEN_HEIGHT];
-        for (glyph, x) in glyphs.iter().zip(STAGE1_TEXT_GLYPH_X) {
+        for (glyph, position) in glyphs.iter().zip(positions.iter().copied()) {
+            let (x, y) = position.unwrap();
             for (address, pixel) in
-                glyph_pixel_writes(&glyph.bitmap, x, STAGE1_TEXT_TOP_Y).unwrap()
+                glyph_pixel_writes(&glyph.bitmap, x, y).unwrap()
             {
                 framebuffer[(address - FRAMEBUFFER_ADDRESS) as usize] = pixel;
             }
@@ -733,11 +945,15 @@ mod tests {
                 {
                     if let Some((glyph, left)) = glyphs
                         .iter()
-                        .zip(STAGE1_TEXT_GLYPH_X)
-                        .find(|(_, left)| (x as u32) >= *left && (x as u32) < *left + 8)
+                        .zip(positions.iter().copied())
+                        .find(|(_, position)| {
+                            position.is_some_and(|(left, _)| {
+                                (x as u32) >= left && (x as u32) < left + TEXT_GLYPH_WIDTH
+                            })
+                        })
                     {
                         let row = (y as u32 - STAGE1_TEXT_TOP_Y) as usize;
-                        let column = (x as u32 - left) as usize;
+                        let column = (x as u32 - left.unwrap().0) as usize;
                         if glyph.bitmap[row] & (0x80 >> column) != 0 {
                             0x0F
                         } else {
@@ -754,6 +970,82 @@ mod tests {
                     expected,
                     "unexpected VGA byte at ({x}, {y})"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn long_arabic_output_wraps_and_stays_inside_the_vga_framebuffer() {
+        const RUNTIME_STATE: u32 = 0x0018_0000;
+        let text = "سيادة".repeat(25);
+        assert!(text.chars().count() > 100);
+
+        let positions = layout_text_positions(&text);
+        assert_eq!(positions.len(), text.chars().count());
+        for (index, position) in positions.iter().enumerate() {
+            let line = index / (SCREEN_WIDTH / TEXT_GLYPH_WIDTH as usize);
+            let column = index % (SCREEN_WIDTH / TEXT_GLYPH_WIDTH as usize);
+            assert_eq!(
+                *position,
+                Some((
+                    TEXT_RIGHT_EDGE_X - column as u32 * TEXT_GLYPH_WIDTH,
+                    STAGE1_TEXT_TOP_Y + line as u32 * TEXT_GLYPH_HEIGHT,
+                ))
+            );
+        }
+
+        let newline_positions = layout_text_positions(&format!("{}\nي", "س".repeat(40)));
+        assert_eq!(newline_positions[39], Some((0, STAGE1_TEXT_TOP_Y)));
+        assert_eq!(newline_positions[40], None);
+        assert_eq!(
+            newline_positions[41],
+            Some((TEXT_RIGHT_EDGE_X, STAGE1_TEXT_TOP_Y + TEXT_GLYPH_HEIGHT))
+        );
+        assert!(layout_text_positions(&format!("{}\nس", "\n".repeat(10)))[11].is_none());
+
+        let source = format!("اطبع \"{text}\\nسيادة\"");
+        let compiled = super::super::stage1::compile_source(&source).unwrap();
+        assert!(compiled.windows(2).any(|bytes| bytes == [0xCD, 0x30]));
+
+        let payload = build_stage1_boot_payload(source.as_bytes()).unwrap();
+        assert!(payload.ends_with(source.as_bytes()));
+        let compiler = include_bytes!("../bin/bootstrap_compiler.bin");
+        let compiler_offset = payload
+            .windows(compiler.len())
+            .position(|window| window == compiler)
+            .unwrap();
+        let idt_offset = compiler_offset - (256 * 8) - 6;
+        let handler_and_bitmaps = &payload[..idt_offset];
+
+        let mut wrap_compare = vec![0x81, 0x3D];
+        wrap_compare.extend_from_slice(&(RUNTIME_STATE + 4).to_le_bytes());
+        wrap_compare.extend_from_slice(&TEXT_RIGHT_EDGE_X.to_le_bytes());
+        assert!(handler_and_bitmaps
+            .windows(wrap_compare.len())
+            .any(|window| window == wrap_compare));
+
+        let mut newline_compare = vec![0x3D];
+        newline_compare.extend_from_slice(&10u32.to_le_bytes());
+        assert!(handler_and_bitmaps
+            .windows(newline_compare.len())
+            .any(|window| window == newline_compare));
+
+        let mut vertical_limit = vec![0x81, 0x3D];
+        vertical_limit.extend_from_slice(&(RUNTIME_STATE + 8).to_le_bytes());
+        vertical_limit.extend_from_slice(
+            &((SCREEN_HEIGHT as u32 - TEXT_GLYPH_HEIGHT) as u32).to_le_bytes(),
+        );
+        assert!(handler_and_bitmaps
+            .windows(vertical_limit.len())
+            .any(|window| window == vertical_limit));
+
+        for (x, y) in positions.into_iter().flatten() {
+            assert!(x <= TEXT_RIGHT_EDGE_X);
+            assert!(y <= SCREEN_HEIGHT as u32 - TEXT_GLYPH_HEIGHT);
+            for (address, _) in
+                glyph_pixel_writes(&[0xFF; 16], x, y).expect("glyph remains within the screen")
+            {
+                assert!(address < FRAMEBUFFER_ADDRESS + (SCREEN_WIDTH * SCREEN_HEIGHT) as u32);
             }
         }
     }
