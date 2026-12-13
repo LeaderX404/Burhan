@@ -86,10 +86,9 @@ fn compile_source_to_image(source_path: &Path, output_path: &Path) -> Result<usi
 
 /// Build hello.img through Stage 0 from examples/hello.burhan.
 ///
-/// compiler.burhan now contains a narrow runtime compiler for one embedded
-/// ASCII "اطبع" literal. This command remains the independent Stage-0 path
-/// for compiling the separate hello.burhan file; it does not feed that file
-/// through compiler.img or imply general self-hosting.
+/// compiler.burhan now reads a NUL-terminated source buffer supplied by its
+/// guest runtime environment. Its current in-guest parser emits terminal
+/// output for اطبع literals; the broader Stage 1 reference parser lives in Rust.
 fn compile_hello_example() -> Result<(), String> {
     compile_source_to_image(
         Path::new("examples/hello.burhan"),
@@ -151,7 +150,7 @@ fn run() -> Result<(), String> {
             println!("      compiler.burhan -> compiler.img");
             println!("  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
-            println!("Stage 1 currently translates one embedded اطبع \"ASCII\" literal into x86-32 VGA pixel stores.");
+            println!("Stage 1 reads UTF-8 source from guest RAM at 0x80000 and emits x86-32 terminal writes.");
             Ok(())
         }
         Some(other) => Err(format!(
@@ -171,13 +170,15 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
-    use burhan_web::compiler::emulator::BurhanEmulator;
+    use burhan_web::compiler::emulator::{
+        BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_OUTPUT_BASE,
+    };
     use burhan_web::compiler::mujammi::{
         compile_bootstrap_baremetal, compile_bootstrap_compiler,
     };
 
     #[test]
-    fn compiler_image_contains_the_stage_one_runtime_payload() {
+    fn compiler_image_reads_external_source_and_executes_its_generated_program() {
         let compiler_source = include_str!("../../compiler.burhan");
         let compiler_payload = compile_bootstrap_compiler(compiler_source).unwrap();
         let image = burhan_web::compiler::boot_sector::build_bootable_image(
@@ -187,14 +188,29 @@ mod tests {
         let embedded = &image[payload_offset..payload_offset + compiler_payload.len()];
         assert_eq!(embedded, compiler_payload.as_slice());
 
-        // This interpreter starts at the 32-bit kernel entry; it is not a BIOS emulator.
-        let execution = BurhanEmulator::run_kernel(embedded);
-        assert!(execution.steps > 0);
+        // The file is loaded into the guest's documented RAM input window.
+        let hello_source = std::fs::read_to_string("examples/hello.burhan").unwrap();
+        let compilation = BurhanEmulator::run_kernel_with_memory_input(
+            embedded,
+            hello_source.as_bytes(),
+            DEFAULT_STEP_LIMIT,
+        );
+        assert_eq!(compilation.stop_reason, Some(StopReason::Halted));
 
-        // Keep the hello fixture independent: Stage 0 compiles it today.
-        // This assertion is deliberately not presented as Stage-1 self-hosting.
-        let hello_source = include_str!("../../examples/hello.burhan");
-        let hello_payload = compile_bootstrap_baremetal(hello_source).unwrap();
+        let output_end = compilation.registers[7] as usize;
+        assert!(output_end >= STAGE1_OUTPUT_BASE + 2);
+        let output_len = output_end - STAGE1_OUTPUT_BASE + 2;
+        let generated = compilation.ram
+            [STAGE1_OUTPUT_BASE..STAGE1_OUTPUT_BASE + output_len]
+            .to_vec();
+
+        // Execute the exact bytes emitted by compiler.burhan, not a Rust recompile.
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(execution.console_output, "التحية".as_bytes());
+
+        // Preserve the independent Stage-0 path for building the BIOS hello image.
+        let hello_payload = compile_bootstrap_baremetal(&hello_source).unwrap();
         assert!(!hello_payload.is_empty());
     }
 }
