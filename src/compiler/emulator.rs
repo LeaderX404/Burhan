@@ -10,6 +10,8 @@ pub const VGA_SIZE: usize = 320 * 200;
 /// Guest-memory contract used by compiler.burhan when the emulator loads a source file.
 pub const STAGE1_SOURCE_BASE: usize = 0x80000;
 pub const STAGE1_OUTPUT_BASE: usize = 0x90000;
+/// Conservative cap: even four output bytes per source byte plus INT 20h fit before VGA.
+pub const STAGE1_MAX_SOURCE_SIZE: usize = 16_383;
 pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
 pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
 pub const ATA_SECTOR_SIZE: usize = 512;
@@ -221,7 +223,8 @@ impl BurhanEmulator {
             }
         };
 
-        if payload_end > emu.ram.len()
+        if input.len() > STAGE1_MAX_SOURCE_SIZE
+            || payload_end > emu.ram.len()
             || input_end_with_nul > STAGE1_OUTPUT_BASE
             || input_end_with_nul > emu.ram.len()
         {
