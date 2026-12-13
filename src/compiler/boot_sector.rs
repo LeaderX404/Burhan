@@ -956,10 +956,13 @@ mod tests {
 
         let mut handler = Vec::new();
         super::append_stage1_text_handler(&mut handler, RUNTIME_STATE).unwrap();
-        let row_advance_instruction = handler
+        let row_advance_instructions: Vec<_> = handler
             .windows(2)
-            .position(|bytes| bytes == [0x81, 0xC7])
-            .expect("handler contains ADD EDI, imm32 for row padding");
+            .enumerate()
+            .filter_map(|(index, bytes)| (bytes == [0x81, 0xC7]).then_some(index))
+            .collect();
+        assert_eq!(row_advance_instructions.len(), 1);
+        let row_advance_instruction = row_advance_instructions[0];
         let row_padding = u32::from_le_bytes(
             handler[row_advance_instruction + 2..row_advance_instruction + 6]
                 .try_into()
