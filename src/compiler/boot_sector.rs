@@ -759,6 +759,76 @@ mod tests {
     }
 
     #[test]
+    fn each_sovereign_glyph_matches_its_isolated_mock_framebuffer_grid() {
+        const EXPECTED: [(char, [&str; 16]); 5] = [
+            (
+                'س',
+                [
+                    "........", "........", "........", "........", ".##..##.", "#..#..##",
+                    "#..#..##", "#..#..##", "#..#..##", ".######.", "..####..", "........",
+                    "........", "........", "........", "........",
+                ],
+            ),
+            (
+                'ي',
+                [
+                    "........", "........", "........", "........", "...##...", "..#..#..",
+                    ".#....#.", ".#....#.", ".#....#.", ".#....#.", "..####..", "...##...",
+                    "..#..#..", "..#..#..", "........", "........",
+                ],
+            ),
+            (
+                'ا',
+                [
+                    "........", "........", "........", "...##...", "...##...", "...##...",
+                    "...##...", "...##...", "...##...", "...##...", "...##...", "...##...",
+                    "...##...", "........", "........", "........",
+                ],
+            ),
+            (
+                'د',
+                [
+                    "........", "........", "........", "........", "........", "..####..",
+                    ".#....#.", ".#....#.", ".#......", "..##....", "...###..", ".....##.",
+                    "........", "........", "........", "........",
+                ],
+            ),
+            (
+                'ة',
+                [
+                    "..#..#..", "..#..#..", "........", "........", "........", "..####..",
+                    ".#....#.", "#......#", "#......#", "#......#", "#......#", ".#....#.",
+                    "..####..", "........", "........", "........",
+                ],
+            ),
+        ];
+
+        for (character, expected_grid) in EXPECTED {
+            let bitmap = super::super::font::glyph_forms(character).isolated;
+            let mut framebuffer = vec![0xA5; SCREEN_WIDTH * 16];
+            for (address, pixel) in glyph_pixel_writes(&bitmap, 0, 0).unwrap() {
+                framebuffer[(address - FRAMEBUFFER_ADDRESS) as usize] = pixel;
+            }
+
+            for (row, expected_pixels) in expected_grid.iter().enumerate() {
+                for (column, expected_pixel) in expected_pixels.bytes().enumerate() {
+                    let expected_color = if expected_pixel == b'#' { 0x0F } else { 0x00 };
+                    assert_eq!(
+                        framebuffer[row * SCREEN_WIDTH + column],
+                        expected_color,
+                        "wrong pixel for {character} at ({column}, {row})"
+                    );
+                    assert_eq!(
+                        bitmap[row] & (0x80 >> column) != 0,
+                        expected_pixel == b'#',
+                        "wrong bitmap bit for {character} at ({column}, {row})"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn stage1_image_embeds_compiler_source_and_dispatch_idt() {
         let source = include_bytes!("../../examples/sovereign.burhan");
         let compiler = include_bytes!("../bin/bootstrap_compiler.bin");

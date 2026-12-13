@@ -120,6 +120,74 @@ fn build_bitmap(rows: [u8; 8], connect_previous: bool, connect_next: bool) -> [u
     bitmap
 }
 
+fn target_glyph_bitmap(character: char) -> Option<([u8; 16], JoiningKind)> {
+    let glyph = match character {
+        'س' => (
+            [
+                0x00, 0x00, 0x00, 0x00, 0x66, 0x93, 0x93, 0x93, 0x93, 0x7E, 0x3C, 0x00, 0x00,
+                0x00, 0x00, 0x00,
+            ],
+            JoiningKind::DualJoining,
+        ),
+        'ي' => (
+            [
+                0x00, 0x00, 0x00, 0x00, 0x18, 0x24, 0x42, 0x42, 0x42, 0x42, 0x3C, 0x18, 0x24,
+                0x24, 0x00, 0x00,
+            ],
+            JoiningKind::DualJoining,
+        ),
+        'ا' => (
+            [
+                0x00, 0x00, 0x00, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18,
+                0x00, 0x00, 0x00,
+            ],
+            JoiningKind::RightJoining,
+        ),
+        'د' => (
+            [
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x3C, 0x42, 0x42, 0x40, 0x30, 0x1C, 0x06, 0x00,
+                0x00, 0x00, 0x00,
+            ],
+            JoiningKind::RightJoining,
+        ),
+        'ة' => (
+            [
+                0x24, 0x24, 0x00, 0x00, 0x00, 0x3C, 0x42, 0x81, 0x81, 0x81, 0x81, 0x42, 0x3C,
+                0x00, 0x00, 0x00,
+            ],
+            JoiningKind::RightJoining,
+        ),
+        _ => return None,
+    };
+    Some(glyph)
+}
+
+fn add_joining_edges(
+    mut bitmap: [u8; 16],
+    connect_previous: bool,
+    connect_next: bool,
+) -> [u8; 16] {
+    for row in 9..=11 {
+        if connect_previous {
+            bitmap[row] |= 0x01;
+        }
+        if connect_next {
+            bitmap[row] |= 0x80;
+        }
+    }
+    bitmap
+}
+
+fn target_glyph_forms(bitmap: [u8; 16], joining: JoiningKind) -> GlyphForms {
+    let connects_next = joining == JoiningKind::DualJoining;
+    GlyphForms {
+        isolated: bitmap,
+        final_form: add_joining_edges(bitmap, true, false),
+        initial: add_joining_edges(bitmap, false, connects_next),
+        medial: add_joining_edges(bitmap, true, connects_next),
+    }
+}
+
 fn fallback_forms() -> GlyphForms {
     let isolated = build_bitmap(FALLBACK_ROWS, false, false);
     GlyphForms {
@@ -144,23 +212,8 @@ pub fn glyph_forms(character: char) -> GlyphForms {
         };
     }
 
-    if character == 'ة' {
-        let mut final_form = [
-            0x24, 0x24, 0x00, 0x00, 0x3C, 0x3C, 0x42, 0x42, 0x42, 0x42, 0x5A, 0x5A, 0x42, 0x42,
-            0x3C, 0x3C,
-        ];
-        final_form[10] |= 0x01;
-        final_form[11] |= 0x01;
-        let isolated = [
-            0x24, 0x24, 0x00, 0x00, 0x3C, 0x3C, 0x42, 0x42, 0x42, 0x42, 0x5A, 0x5A, 0x42, 0x42,
-            0x3C, 0x3C,
-        ];
-        return GlyphForms {
-            isolated,
-            final_form,
-            initial: isolated,
-            medial: final_form,
-        };
+    if let Some((bitmap, joining)) = target_glyph_bitmap(normalize_arabic(character)) {
+        return target_glyph_forms(bitmap, joining);
     }
 
     let Some(glyph) = base_glyph(character) else {
@@ -345,8 +398,8 @@ mod tests {
                 Form::Isolated,
             ]
         );
-        assert_eq!(glyphs[1].bitmap[14], 0x24);
-        assert_eq!(glyphs[1].bitmap[15], 0x24);
+        assert_eq!(glyphs[1].bitmap[12], 0x24);
+        assert_eq!(glyphs[1].bitmap[13], 0x24);
         assert_eq!(glyphs[4].bitmap[0], 0x24);
         assert_eq!(glyphs[4].bitmap[1], 0x24);
     }
