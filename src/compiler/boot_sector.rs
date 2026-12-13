@@ -442,16 +442,24 @@ fn write_idt_gate(idt: &mut [u8], vector: usize, handler: u32) {
     gate[6..8].copy_from_slice(&((handler >> 16) as u16).to_le_bytes());
 }
 
-fn append_glyph_pixels(
-    code: &mut Vec<u8>,
-    bitmap: &[u8; 16],
-    x: u32,
-    y: u32,
-) -> Result<(), String> {
+const STAGE1_TEXT: &str = "سيادة";
+const STAGE1_TEXT_RIGHTMOST_GLYPH_X: u32 = SCREEN_WIDTH as u32 - 8;
+const STAGE1_TEXT_TOP_Y: u32 = 40;
+const STAGE1_TEXT_CODEPOINTS: [u32; 5] = [0x0633, 0x064A, 0x0627, 0x062F, 0x0629];
+const STAGE1_TEXT_GLYPH_X: [u32; 5] = [
+    STAGE1_TEXT_RIGHTMOST_GLYPH_X,
+    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 8,
+    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 16,
+    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 24,
+    STAGE1_TEXT_RIGHTMOST_GLYPH_X - 32,
+];
+
+fn glyph_pixel_writes(bitmap: &[u8; 16], x: u32, y: u32) -> Result<Vec<(u32, u8)>, String> {
     if x > SCREEN_WIDTH as u32 - 8 || y > SCREEN_HEIGHT as u32 - 16 {
         return Err("موضع محرف Stage 1 يتجاوز إطار VGA Mode 13h.".to_owned());
     }
 
+    let mut writes = Vec::with_capacity(16 * 8);
     for (row, bits) in bitmap.iter().copied().enumerate() {
         for column in 0..8u32 {
             let pixel = if bits & (0x80 >> column) != 0 {
@@ -460,10 +468,22 @@ fn append_glyph_pixels(
                 0x00
             };
             let address = FRAMEBUFFER_ADDRESS + (y + row as u32) * SCREEN_WIDTH as u32 + x + column;
-            code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [absolute], imm8
-            code.extend_from_slice(&address.to_le_bytes());
-            code.push(pixel);
+            writes.push((address, pixel));
         }
+    }
+    Ok(writes)
+}
+
+fn append_glyph_pixels(
+    code: &mut Vec<u8>,
+    bitmap: &[u8; 16],
+    x: u32,
+    y: u32,
+) -> Result<(), String> {
+    for (address, pixel) in glyph_pixel_writes(bitmap, x, y)? {
+        code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [absolute], imm8
+        code.extend_from_slice(&address.to_le_bytes());
+        code.push(pixel);
     }
     Ok(())
 }
@@ -474,9 +494,6 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     const RUNTIME_STATE: u32 = 0x0018_0000;
     const IDT_LIMIT: usize = 256 * 8 - 1;
     const MAX_SOURCE_SIZE: usize = 16_383;
-    const TEXT_RIGHT_EDGE_X: u32 = 312;
-    const TEXT_TOP_Y: u32 = 40;
-    const TEXT_CODEPOINTS: [u32; 5] = [0x0633, 0x064A, 0x0627, 0x062F, 0x0629];
 
     if source.is_empty() || source.len() > MAX_SOURCE_SIZE {
         return Err(format!(
@@ -557,16 +574,19 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&[0x83, 0xE0, 0x1F, 0xC1, 0xE0, 0x06]); // UTF-8 lead bits.
     code.extend_from_slice(&[0x0F, 0xB6, 0xDA, 0x83, 0xE3, 0x3F, 0x09, 0xD8]); // Add continuation bits.
 
-    let shaped = super::font::shape_text("سيادة");
-    let mut glyph_jumps = Vec::with_capacity(TEXT_CODEPOINTS.len());
-    for (index, (codepoint, glyph)) in TEXT_CODEPOINTS.into_iter().zip(shaped).enumerate() {
+    let shaped = super::font::shape_text(STAGE1_TEXT);
+    let mut glyph_jumps = Vec::with_capacity(STAGE1_TEXT_CODEPOINTS.len());
+    for ((codepoint, x), glyph) in STAGE1_TEXT_CODEPOINTS
+        .into_iter()
+        .zip(STAGE1_TEXT_GLYPH_X)
+        .zip(shaped)
+    {
         code.push(0x3D); // CMP EAX, code point
         code.extend_from_slice(&codepoint.to_le_bytes());
         code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
         let next_mapping_branch = code.len() - 4;
 
-        let x = TEXT_RIGHT_EDGE_X - index as u32 * 8;
-        append_glyph_pixels(&mut code, &glyph.bitmap, x, TEXT_TOP_Y)?;
+        append_glyph_pixels(&mut code, &glyph.bitmap, x, STAGE1_TEXT_TOP_Y)?;
         code.push(0xE9); // JMP done
         glyph_jumps.push(code.len());
         code.extend_from_slice(&[0; 4]);
@@ -657,10 +677,12 @@ mod tests {
     use super::{
         append_glyph_pixels, build_boot_sector, build_bootable_image, build_hello_world_kernel,
         build_stage1_boot_payload, build_stage1_bootable_image, build_stage2_loader,
-        BIOS_STAGING_ADDRESS, BIOS_STAGING_END, BIOS_TOTAL_BOOT_SECTORS, BOOT_PAYLOAD_LBA,
-        BOOT_SIGNATURE, DISK_IMAGE_SIZE, FRAMEBUFFER_ADDRESS, MAX_BIOS_TRANSFER_SECTORS,
-        MAX_BOOT_PAYLOAD_SIZE, MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SCREEN_WIDTH,
-        SECTOR_SIZE, STAGE2_LBA, STAGE2_LOAD_ADDRESS, STAGE2_SECTOR_COUNT,
+        glyph_pixel_writes, BIOS_STAGING_ADDRESS, BIOS_STAGING_END, BIOS_TOTAL_BOOT_SECTORS,
+        BOOT_PAYLOAD_LBA, BOOT_SIGNATURE, DISK_IMAGE_SIZE, FRAMEBUFFER_ADDRESS,
+        MAX_BIOS_TRANSFER_SECTORS, MAX_BOOT_PAYLOAD_SIZE, MIN_PAYLOAD_SECTORS,
+        PAYLOAD_LOAD_ADDRESS, SCREEN_HEIGHT, SCREEN_WIDTH, SECTOR_SIZE, STAGE2_LBA,
+        STAGE2_LOAD_ADDRESS, STAGE2_SECTOR_COUNT, STAGE1_TEXT, STAGE1_TEXT_GLYPH_X,
+        STAGE1_TEXT_TOP_Y,
     };
 
     #[test]
@@ -688,6 +710,52 @@ mod tests {
             first_address + SCREEN_WIDTH as u32
         );
         assert!(append_glyph_pixels(&mut Vec::new(), &[0; 16], 313, 7).is_err());
+    }
+
+    #[test]
+    fn sovereign_word_writes_the_exact_rtl_framebuffer_footprint() {
+        let glyphs = super::super::font::shape_text(STAGE1_TEXT);
+        assert_eq!(STAGE1_TEXT_GLYPH_X, [312, 304, 296, 288, 280]);
+        assert_eq!(glyphs.len(), STAGE1_TEXT_GLYPH_X.len());
+
+        let mut framebuffer = vec![0xA5; SCREEN_WIDTH * SCREEN_HEIGHT];
+        for (glyph, x) in glyphs.iter().zip(STAGE1_TEXT_GLYPH_X) {
+            for (address, pixel) in
+                glyph_pixel_writes(&glyph.bitmap, x, STAGE1_TEXT_TOP_Y).unwrap()
+            {
+                framebuffer[(address - FRAMEBUFFER_ADDRESS) as usize] = pixel;
+            }
+        }
+
+        for y in 0..SCREEN_HEIGHT {
+            for x in 0..SCREEN_WIDTH {
+                let expected = if (STAGE1_TEXT_TOP_Y..STAGE1_TEXT_TOP_Y + 16).contains(&(y as u32))
+                {
+                    if let Some((glyph, left)) = glyphs
+                        .iter()
+                        .zip(STAGE1_TEXT_GLYPH_X)
+                        .find(|(_, left)| (x as u32) >= *left && (x as u32) < *left + 8)
+                    {
+                        let row = (y as u32 - STAGE1_TEXT_TOP_Y) as usize;
+                        let column = (x as u32 - left) as usize;
+                        if glyph.bitmap[row] & (0x80 >> column) != 0 {
+                            0x0F
+                        } else {
+                            0x00
+                        }
+                    } else {
+                        0xA5
+                    }
+                } else {
+                    0xA5
+                };
+                assert_eq!(
+                    framebuffer[y * SCREEN_WIDTH + x],
+                    expected,
+                    "unexpected VGA byte at ({x}, {y})"
+                );
+            }
+        }
     }
 
     #[test]

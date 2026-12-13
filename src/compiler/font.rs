@@ -60,7 +60,7 @@ const BASE_GLYPHS: [BaseGlyph; 29] = [
     BaseGlyph { character: 'ذ', rows: [0x18, 0x00, 0x00, 0x3C, 0x42, 0x40, 0x30, 0x00], joining: JoiningKind::RightJoining },
     BaseGlyph { character: 'ر', rows: [0x00, 0x00, 0x00, 0x20, 0x40, 0x40, 0x30, 0x18], joining: JoiningKind::RightJoining },
     BaseGlyph { character: 'ز', rows: [0x18, 0x00, 0x00, 0x20, 0x40, 0x40, 0x30, 0x18], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'س', rows: [0x00, 0x00, 0x16, 0x2A, 0x52, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
+    BaseGlyph { character: 'س', rows: [0x00, 0x00, 0x00, 0x54, 0xAA, 0xAA, 0x7E, 0x00], joining: JoiningKind::DualJoining },
     BaseGlyph { character: 'ش', rows: [0x24, 0x42, 0x16, 0x2A, 0x52, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
     BaseGlyph { character: 'ص', rows: [0x00, 0x00, 0x3C, 0x42, 0x5E, 0x42, 0x7C, 0x00], joining: JoiningKind::DualJoining },
     BaseGlyph { character: 'ض', rows: [0x18, 0x00, 0x3C, 0x42, 0x5E, 0x42, 0x7C, 0x00], joining: JoiningKind::DualJoining },
@@ -76,7 +76,7 @@ const BASE_GLYPHS: [BaseGlyph; 29] = [
     BaseGlyph { character: 'ن', rows: [0x18, 0x00, 0x18, 0x24, 0x42, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
     BaseGlyph { character: 'ه', rows: [0x00, 0x00, 0x3C, 0x42, 0x5A, 0x42, 0x3C, 0x00], joining: JoiningKind::DualJoining },
     BaseGlyph { character: 'و', rows: [0x00, 0x00, 0x18, 0x24, 0x24, 0x18, 0x20, 0x10], joining: JoiningKind::RightJoining },
-    BaseGlyph { character: 'ي', rows: [0x00, 0x00, 0x24, 0x00, 0x18, 0x24, 0x42, 0x3C], joining: JoiningKind::DualJoining },
+    BaseGlyph { character: 'ي', rows: [0x00, 0x00, 0x18, 0x24, 0x42, 0x42, 0x3C, 0x24], joining: JoiningKind::DualJoining },
 ];
 
 const FALLBACK_ROWS: [u8; 8] = [0x7E, 0x42, 0x5A, 0x5A, 0x5A, 0x42, 0x7E, 0x00];
@@ -86,7 +86,6 @@ fn normalize_arabic(character: char) -> char {
         'أ' | 'إ' | 'آ' => 'ا',
         'ؤ' => 'و',
         'ئ' | 'ى' => 'ي',
-        'ة' => 'ه',
         _ => character,
     }
 }
@@ -96,7 +95,10 @@ fn is_diacritic(character: char) -> bool {
 }
 
 fn base_glyph(character: char) -> Option<BaseGlyph> {
-    let normalized = normalize_arabic(character);
+    let normalized = match character {
+        'ة' => 'ه',
+        _ => normalize_arabic(character),
+    };
     BASE_GLYPHS.iter().copied().find(|glyph| glyph.character == normalized)
 }
 
@@ -139,6 +141,25 @@ pub fn glyph_forms(character: char) -> GlyphForms {
             final_form: chevron,
             initial: chevron,
             medial: chevron,
+        };
+    }
+
+    if character == 'ة' {
+        let mut final_form = [
+            0x24, 0x24, 0x00, 0x00, 0x3C, 0x3C, 0x42, 0x42, 0x42, 0x42, 0x5A, 0x5A, 0x42, 0x42,
+            0x3C, 0x3C,
+        ];
+        final_form[10] |= 0x01;
+        final_form[11] |= 0x01;
+        let isolated = [
+            0x24, 0x24, 0x00, 0x00, 0x3C, 0x3C, 0x42, 0x42, 0x42, 0x42, 0x5A, 0x5A, 0x42, 0x42,
+            0x3C, 0x3C,
+        ];
+        return GlyphForms {
+            isolated,
+            final_form,
+            initial: isolated,
+            medial: final_form,
         };
     }
 
@@ -305,6 +326,29 @@ mod tests {
         let glyphs = shape_text("بة");
         assert_eq!(glyphs[0].form, Form::Initial);
         assert_eq!(glyphs[1].form, Form::Final);
+    }
+
+    #[test]
+    fn shapes_sovereign_word_with_contextual_forms_and_ta_marbuta() {
+        let glyphs = shape_text("سيادة");
+        assert_eq!(
+            glyphs.iter().map(|glyph| glyph.character).collect::<Vec<_>>(),
+            vec!['س', 'ي', 'ا', 'د', 'ة']
+        );
+        assert_eq!(
+            glyphs.iter().map(|glyph| glyph.form).collect::<Vec<_>>(),
+            vec![
+                Form::Initial,
+                Form::Medial,
+                Form::Final,
+                Form::Isolated,
+                Form::Isolated,
+            ]
+        );
+        assert_eq!(glyphs[1].bitmap[14], 0x24);
+        assert_eq!(glyphs[1].bitmap[15], 0x24);
+        assert_eq!(glyphs[4].bitmap[0], 0x24);
+        assert_eq!(glyphs[4].bitmap[1], 0x24);
     }
 
     #[test]
