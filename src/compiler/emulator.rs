@@ -1745,6 +1745,40 @@ mod sovereignty_tests {
     }
 
     #[test]
+    fn guest_stage1_compiler_reads_hello_from_memory_emits_x86_and_executes_it() {
+        use super::{DEFAULT_STEP_LIMIT, STAGE1_OUTPUT_BASE};
+        use crate::compiler::mujammi::compile_bootstrap_compiler;
+
+        let compiler_source = include_str!("../../compiler.burhan");
+        let compiler_payload = compile_bootstrap_compiler(compiler_source).unwrap();
+        let source_file = std::fs::read("examples/hello.burhan").unwrap();
+
+        // The host only loads the file bytes into a fixed guest-RAM input buffer.
+        let compiler = BurhanEmulator::run_kernel_with_memory_input(
+            &compiler_payload,
+            &source_file,
+            DEFAULT_STEP_LIMIT,
+        );
+        assert_eq!(
+            compiler.stop_reason,
+            Some(StopReason::Halted),
+            "Stage 1 compiler did not terminate: {:?}",
+            compiler.stop_reason,
+        );
+        assert!(compiler.steps > 0);
+
+        // EDI is the end of the generated stream; INT 20h occupies the next two bytes.
+        let output_end = compiler.registers[7] as usize;
+        assert!(output_end >= STAGE1_OUTPUT_BASE + 2);
+        let output_len = output_end - STAGE1_OUTPUT_BASE + 2;
+        let generated = compiler.ram[STAGE1_OUTPUT_BASE..STAGE1_OUTPUT_BASE + output_len].to_vec();
+
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(execution.console_output, "التحية".as_bytes());
+    }
+
+    #[test]
     fn hell_burn_wipes_only_virtual_ram_and_vga_state() {
         let sealed = seal_payload(&[0xCD, 0x20], &['ح', 'ي', 'ي']).unwrap();
         let mut emulator = BurhanEmulator::run_kernel_with_key(&sealed, "حيي");
