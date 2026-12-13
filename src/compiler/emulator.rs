@@ -1753,10 +1753,8 @@ mod sovereignty_tests {
     #[test]
     fn guest_stage1_compiler_reads_hello_from_memory_emits_x86_and_executes_it() {
         use super::{DEFAULT_STEP_LIMIT, STAGE1_OUTPUT_BASE};
-        use crate::compiler::mujammi::compile_bootstrap_compiler;
 
-        let compiler_source = include_str!("../../compiler.burhan");
-        let compiler_payload = compile_bootstrap_compiler(compiler_source).unwrap();
+        let compiler_payload = include_bytes!("../bin/bootstrap_compiler.bin");
         let source_file = std::fs::read("examples/hello.burhan").unwrap();
 
         // The host only loads the file bytes into a fixed guest-RAM input buffer.
