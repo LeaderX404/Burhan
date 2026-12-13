@@ -126,9 +126,9 @@ fn compile_and_emulate_file(source_path: &Path) -> Result<EmulationReport, Strin
         "انتهى المحاكي دون تسجيل سبب توقف.".to_owned()
     })?;
 
-    match stop_reason {
+    match &stop_reason {
         StopReason::Halted | StopReason::WaitingForInput => {}
-        ref reason => {
+        reason => {
             return Err(format!(
                 "توقّف تنفيذ {} قبل بلوغ حالة نجاح: {reason:?}.",
                 source_path.display()
@@ -248,6 +248,8 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
     use burhan_web::compiler::mujammi::{
