@@ -16,6 +16,7 @@
 
 - \`cargo run --bin burhan_bootstrap\` يقرأ \`compiler.burhan\`، ويترجمه بواسطة Stage 0 المبني بـ Rust، ثم ينشئ \`compiler.img\`.
 - \`cargo run --bin burhan_bootstrap -- --hello\` يترجم \`examples/hello.burhan\` بواسطة Stage 0 وينشئ \`hello.img\`.
+- `cargo run --bin burhan_bootstrap -- --run-stage1 examples/hello.burhan` يشغّل `compiler.burhan` كمترجم ضيف: يحمّل الملف إلى ذاكرة الضيف، يستخرج بايتات x86-32 التي ولّدها، ثم ينفّذها في تشغيل مستقل للمحاكي ويعرض خرج الطرفية.
 - \`cargo run -- build -f examples/hello.burhan -o hello.img\` يمرر محتوى الملف المحدد إلى مترجم Bare-Metal بدلاً من إنشاء حمولة ثابتة.
 - محاكي \`BurhanEmulator\` يبدأ مباشرةً من حمولة x86-32؛ ليس محاكي BIOS/PC كاملاً، لذلك لا يثبت وحده نجاح الإقلاع الفعلي على QEMU أو عتاد حقيقي.
 
