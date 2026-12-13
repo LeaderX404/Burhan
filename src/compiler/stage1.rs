@@ -303,6 +303,15 @@ mod tests {
     }
 
     #[test]
+    fn compiles_and_executes_the_checked_in_four_instruction_example() {
+        let code = compile_file("examples/stage1_subset.burhan").unwrap();
+        let emulator = BurhanEmulator::run_kernel(&code);
+        assert_eq!(emulator.stop_reason, Some(StopReason::Halted));
+        assert_eq!(emulator.registers[0], 12);
+        assert_eq!(emulator.console_output, b"OK");
+    }
+
+    #[test]
     fn rejects_unresolved_jump_targets() {
         let error = compile_source("اقفز إلى مفقودة").unwrap_err();
         assert!(error.contains("غير معرّفة"));
