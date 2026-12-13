@@ -77,6 +77,19 @@ fn patch_u16(code: &mut [u8], operand_index: usize, value: usize) -> Result<(), 
     Ok(())
 }
 
+fn patch_rel32(code: &mut [u8], displacement_index: usize, target: usize) -> Result<(), String> {
+    let next = displacement_index
+        .checked_add(4)
+        .ok_or_else(|| "عنوان القفزة النسبية تجاوز المجال.".to_owned())?;
+    let displacement = i32::try_from(target as i64 - next as i64)
+        .map_err(|_| "قفزة BIOS النسبية خارج مجال rel32.".to_owned())?;
+    let target = code
+        .get_mut(displacement_index..displacement_index + 4)
+        .ok_or_else(|| "موضع معامل القفزة خارج الحمولة.".to_owned())?;
+    target.copy_from_slice(&displacement.to_le_bytes());
+    Ok(())
+}
+
 /// Build the 512-byte BIOS entry sector. This 16-bit shim is necessary because
 /// the BIOS disk interface is a real-mode service; it hands execution to Stage 2.
 pub fn build_boot_sector() -> Vec<u8> {
@@ -420,6 +433,234 @@ fn build_stage2_loader(payload_len: usize) -> Result<Vec<u8>, String> {
     Ok(code)
 }
 
+fn write_idt_gate(idt: &mut [u8], vector: usize, handler: u32) {
+    let offset = vector * 8;
+    let gate = &mut idt[offset..offset + 8];
+    gate[..2].copy_from_slice(&(handler as u16).to_le_bytes());
+    gate[2..4].copy_from_slice(&8u16.to_le_bytes());
+    gate[5] = 0x8E;
+    gate[6..8].copy_from_slice(&((handler >> 16) as u16).to_le_bytes());
+}
+
+fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
+    const SOURCE_BASE: u32 = 0x0008_0000;
+    const OUTPUT_BASE: u32 = 0x0009_0000;
+    const RUNTIME_STATE: u32 = 0x0018_0000;
+    const IDT_LIMIT: usize = 256 * 8 - 1;
+    const MAX_SOURCE_SIZE: usize = 16_383;
+    const TEXT_CODEPOINTS: [u32; 5] = [0x0633, 0x064A, 0x0627, 0x062F, 0x0629];
+
+    if source.is_empty() || source.len() > MAX_SOURCE_SIZE {
+        return Err(format!(
+            "حجم مصدر Stage 1 يجب أن يكون بين 1 و{MAX_SOURCE_SIZE} بايت."
+        ));
+    }
+    if source.contains(&0) {
+        return Err("مصدر Stage 1 لا يمكن أن يحتوي على محرف NUL.".to_owned());
+    }
+
+    let compiler_seed = include_bytes!("../bin/bootstrap_compiler.bin");
+    let mut code = vec![0xFA]; // CLI
+
+    code.extend_from_slice(&[0x0F, 0x01, 0x1D]); // LIDT [idtr]
+    let idtr_address_operand = code.len();
+    code.extend_from_slice(&[0; 4]);
+
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [phase], 0
+    code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 0
+    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0xC7, 0x05]); // MOV dword [cursor_x], 176
+    code.extend_from_slice(&(RUNTIME_STATE + 4).to_le_bytes());
+    code.extend_from_slice(&176u32.to_le_bytes());
+
+    code.push(0xBE); // MOV ESI, source
+    let source_address_operand = code.len();
+    code.extend_from_slice(&[0; 4]);
+    code.push(0xBF); // MOV EDI, SOURCE_BASE
+    code.extend_from_slice(&SOURCE_BASE.to_le_bytes());
+    code.push(0xB9); // MOV ECX, source length
+    code.extend_from_slice(&(source.len() as u32).to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA4]); // CLD; REP MOVSB
+    code.extend_from_slice(&[0xC6, 0x07, 0x00]); // NUL terminate source
+    code.push(0xB8); // MOV EAX, compiler seed
+    let compiler_address_operand = code.len();
+    code.extend_from_slice(&[0; 4]);
+    code.extend_from_slice(&[0xFF, 0xE0]); // JMP EAX
+
+    let int20_handler_offset = code.len();
+    code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [phase], 0
+    code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE halt
+    let halt_branch = code.len() - 4;
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [phase], 1
+    code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
+    code.push(1);
+    code.extend_from_slice(&[0x83, 0xC4, 0x0C]); // Discard the INT frame.
+    code.push(0xB8); // MOV EAX, OUTPUT_BASE
+    code.extend_from_slice(&OUTPUT_BASE.to_le_bytes());
+    code.extend_from_slice(&[0xFF, 0xE0]); // JMP EAX
+    let halt_offset = code.len();
+    code.extend_from_slice(&[0x83, 0xC4, 0x0C, 0xFA, 0xF4, 0xEB, 0xFD]); // HLT forever.
+    patch_rel32(&mut code, halt_branch, halt_offset)?;
+
+    let int30_handler_offset = code.len();
+    code.push(0x60); // PUSHAD
+    code.extend_from_slice(&[0x88, 0xD0]); // MOV AL, DL
+    code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [utf8_pending], 0
+    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE continuation
+    let continuation_branch = code.len() - 4;
+    code.push(0xA2); // MOV [utf8_lead], AL
+    code.extend_from_slice(&(RUNTIME_STATE + 2).to_le_bytes());
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 1
+    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
+    code.push(1);
+    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
+
+    let continuation_offset = code.len();
+    patch_rel32(&mut code, continuation_branch, continuation_offset)?;
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [utf8_pending], 0
+    code.extend_from_slice(&(RUNTIME_STATE + 1).to_le_bytes());
+    code.push(0);
+    code.extend_from_slice(&[0x0F, 0xB6, 0x05]); // MOVZX EAX, byte [utf8_lead]
+    code.extend_from_slice(&(RUNTIME_STATE + 2).to_le_bytes());
+    code.extend_from_slice(&[0x83, 0xE0, 0x1F, 0xC1, 0xE0, 0x06]); // UTF-8 lead bits.
+    code.extend_from_slice(&[0x0F, 0xB6, 0xDA, 0x83, 0xE3, 0x3F, 0x09, 0xD8]); // Add continuation bits.
+
+    let shaped = super::font::shape_text("سيادة");
+    let mut glyph_address_operands = Vec::with_capacity(TEXT_CODEPOINTS.len());
+    let mut glyph_jumps = Vec::with_capacity(TEXT_CODEPOINTS.len());
+    let mut glyph_bitmaps = Vec::with_capacity(TEXT_CODEPOINTS.len());
+    for (codepoint, glyph) in TEXT_CODEPOINTS.into_iter().zip(shaped) {
+        code.push(0x3D); // CMP EAX, code point
+        code.extend_from_slice(&codepoint.to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE next mapping
+        let next_mapping_branch = code.len() - 4;
+        code.push(0xBE); // MOV ESI, glyph bitmap
+        glyph_address_operands.push(code.len());
+        code.extend_from_slice(&[0; 4]);
+        code.push(0xE9); // JMP draw_glyph
+        glyph_jumps.push(code.len());
+        code.extend_from_slice(&[0; 4]);
+        let next_mapping_offset = code.len();
+        patch_rel32(&mut code, next_mapping_branch, next_mapping_offset)?;
+        glyph_bitmaps.push(glyph.bitmap);
+    }
+
+    code.push(0xE9); // Unsupported code point: return without drawing.
+    let unsupported_jump = code.len();
+    code.extend_from_slice(&[0; 4]);
+    let draw_glyph_offset = code.len();
+    code.extend_from_slice(&[
+        0xA1, 0, 0, 0, 0,             // MOV EAX, [cursor_x]
+        0x89, 0xC3,                   // MOV EBX, EAX
+        0xBA, 40, 0, 0, 0,            // MOV EDX, 40
+        0x89, 0xD0,                   // MOV EAX, EDX
+        0x69, 0xC0, 0x40, 0x01, 0, 0, // IMUL EAX, EAX, 320
+        0x01, 0xD8,                   // ADD EAX, EBX
+        0x05, 0x00, 0x00, 0x0A, 0x00, // ADD EAX, A0000h
+        0x89, 0xC7,                   // MOV EDI, EAX
+        0xB9, 0x10, 0x00, 0x00, 0x00, // MOV ECX, 16 rows
+    ]);
+    let cursor_address_operand = draw_glyph_offset + 1;
+    code[cursor_address_operand..cursor_address_operand + 4]
+        .copy_from_slice(&(RUNTIME_STATE + 4).to_le_bytes());
+
+    let row_loop = code.len();
+    code.extend_from_slice(&[0x0F, 0xB6, 0x16]); // MOVZX EDX, byte [ESI]
+    code.extend_from_slice(&[0xBB, 0x80, 0x00, 0x00, 0x00]); // MOV EBX, 80h
+    let bit_loop = code.len();
+    code.extend_from_slice(&[
+        0x85, 0xDA,                   // TEST EDX, EBX
+        0x74, 0x05,                   // JZ background pixel
+        0xC6, 0x07, 0x0F,             // MOV byte [EDI], white
+        0xEB, 0x03,                   // JMP next pixel
+        0xC6, 0x07, 0x00,             // MOV byte [EDI], black
+        0x47,                         // INC EDI
+        0xD1, 0xEB,                   // SHR EBX, 1
+        0x75, 0x00,                   // JNZ bit loop
+    ]);
+    let bit_loop_branch = code.len() - 1;
+    code.extend_from_slice(&[
+        0x81, 0xC7, 0x38, 0x01, 0x00, 0x00, // ADD EDI, 312
+        0x46,                               // INC ESI
+        0xE2, 0x00,                         // LOOP row loop
+    ]);
+    let row_loop_branch = code.len() - 1;
+    code.extend_from_slice(&[0x83, 0x2D]); // SUB dword [cursor_x], 8
+    code.extend_from_slice(&(RUNTIME_STATE + 4).to_le_bytes());
+    code.push(8);
+    let draw_done_offset = code.len();
+    code.extend_from_slice(&[0x61, 0xCF]); // POPAD; IRETD
+
+    for jump in glyph_jumps {
+        patch_rel32(&mut code, jump, draw_glyph_offset)?;
+    }
+    patch_rel32(&mut code, unsupported_jump, draw_done_offset)?;
+    let bit_displacement = i8::try_from(bit_loop as isize - (bit_loop_branch + 1) as isize)
+        .map_err(|_| "حلقة رسم البكسل تتجاوز مجال rel8.".to_owned())?;
+    code[bit_loop_branch] = bit_displacement as u8;
+    let row_displacement = i8::try_from(row_loop as isize - (row_loop_branch + 1) as isize)
+        .map_err(|_| "حلقة رسم السطر تتجاوز مجال rel8.".to_owned())?;
+    code[row_loop_branch] = row_displacement as u8;
+
+    let mut idt = vec![0; IDT_LIMIT + 1];
+    write_idt_gate(
+        &mut idt,
+        0x20,
+        PAYLOAD_LOAD_ADDRESS + int20_handler_offset as u32,
+    );
+    write_idt_gate(
+        &mut idt,
+        0x30,
+        PAYLOAD_LOAD_ADDRESS + int30_handler_offset as u32,
+    );
+    let mut payload = code;
+    for (index, glyph) in glyph_bitmaps.into_iter().enumerate() {
+        let glyph_offset = payload.len();
+        payload.extend_from_slice(&glyph);
+        let address_operand = glyph_address_operands[index];
+        payload[address_operand..address_operand + 4]
+            .copy_from_slice(&(PAYLOAD_LOAD_ADDRESS + glyph_offset as u32).to_le_bytes());
+    }
+    let idt_offset = payload.len();
+    payload.extend_from_slice(&idt);
+    let idtr_offset = payload.len();
+    payload.extend_from_slice(&(IDT_LIMIT as u16).to_le_bytes());
+    payload.extend_from_slice(&(PAYLOAD_LOAD_ADDRESS + idt_offset as u32).to_le_bytes());
+    let compiler_offset = payload.len();
+    payload.extend_from_slice(compiler_seed);
+    let source_offset = payload.len();
+    payload.extend_from_slice(source);
+
+    payload[idtr_address_operand..idtr_address_operand + 4]
+        .copy_from_slice(&(PAYLOAD_LOAD_ADDRESS + idtr_offset as u32).to_le_bytes());
+    payload[source_address_operand..source_address_operand + 4]
+        .copy_from_slice(&(PAYLOAD_LOAD_ADDRESS + source_offset as u32).to_le_bytes());
+    payload[compiler_address_operand..compiler_address_operand + 4]
+        .copy_from_slice(&(PAYLOAD_LOAD_ADDRESS + compiler_offset as u32).to_le_bytes());
+
+    if payload.len() > MAX_BOOT_PAYLOAD_SIZE {
+        return Err(format!(
+            "حمولة مترجم الضيف {} بايت تتجاوز الحد {} بايت.",
+            payload.len(),
+            MAX_BOOT_PAYLOAD_SIZE,
+        ));
+    }
+    Ok(payload)
+}
+
+/// Build a boot image that executes the embedded guest compiler on source bytes.
+pub fn build_stage1_bootable_image(source: &[u8]) -> Result<Vec<u8>, String> {
+    let payload = build_stage1_boot_payload(source)?;
+    Ok(build_bootable_image(payload))
+}
+
 /// Build a raw 10 MiB IDE image: BIOS sector, two Stage-2 sectors, then kernel.
 pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
     assert!(!code_bytes.is_empty(), "Kernel payload must not be empty.");
@@ -444,12 +685,46 @@ pub fn build_bootable_image(code_bytes: Vec<u8>) -> Vec<u8> {
 #[cfg(all(test, feature = "unit-tests"))]
 mod tests {
     use super::{
-        build_boot_sector, build_bootable_image, build_hello_world_kernel, build_stage2_loader,
+        build_boot_sector, build_bootable_image, build_hello_world_kernel,
+        build_stage1_bootable_image, build_stage1_boot_payload, build_stage2_loader,
         BIOS_STAGING_ADDRESS, BIOS_STAGING_END, BIOS_TOTAL_BOOT_SECTORS, BOOT_PAYLOAD_LBA,
         BOOT_SIGNATURE, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE, MAX_BIOS_TRANSFER_SECTORS,
-        MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
-        STAGE2_LBA, STAGE2_SECTOR_COUNT,
+        MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE, STAGE2_LOAD_ADDRESS, STAGE2_LBA,
+        STAGE2_SECTOR_COUNT,
     };
+
+    #[test]
+    fn stage1_image_embeds_compiler_source_and_dispatch_idt() {
+        let source = include_bytes!("../../examples/sovereign.burhan");
+        let compiler = include_bytes!("../bin/bootstrap_compiler.bin");
+        let payload = build_stage1_boot_payload(source).unwrap();
+        let compiler_offset = payload
+            .windows(compiler.len())
+            .position(|window| window == compiler)
+            .expect("compiler seed is embedded in the Stage 1 payload");
+        let source_offset = compiler_offset + compiler.len();
+
+        assert_eq!(&payload[source_offset..], source);
+        assert!(payload[..compiler_offset]
+            .windows(3)
+            .any(|bytes| bytes == [0x0F, 0x01, 0x1D])); // LIDT
+
+        let idt_offset = compiler_offset - (256 * 8) - 6;
+        let idt = &payload[idt_offset..idt_offset + 256 * 8];
+        for vector in [0x20, 0x30] {
+            let gate = &idt[vector * 8..vector * 8 + 8];
+            assert_eq!(u16::from_le_bytes([gate[2], gate[3]]), 8);
+            assert_eq!(gate[5], 0x8E);
+        }
+
+        let image = build_stage1_bootable_image(source).unwrap();
+        let payload_start = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
+        assert_eq!(
+            &image[payload_start..payload_start + payload.len()],
+            payload.as_slice()
+        );
+        assert_eq!(image.len(), DISK_IMAGE_SIZE);
+    }
 
     #[test]
     fn boot_sector_uses_edd_and_loads_stage2() {

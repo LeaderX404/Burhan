@@ -3,7 +3,7 @@
 use burhan_web::compiler;
 
 use compiler::athar::ProofStatus;
-use compiler::boot_sector::build_bootable_image;
+use compiler::boot_sector::{build_bootable_image, build_stage1_bootable_image};
 use compiler::iraab::IraabState;
 use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
@@ -40,12 +40,41 @@ fn main() {
                 std::process::exit(2);
             }
         }
-        None => build_boot_image(BARE_METAL_PROGRAM),
+        None => build_sovereign_boot_image(),
         Some(other) => {
             eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
             std::process::exit(2);
         }
     }
+}
+
+fn build_sovereign_boot_image() {
+    let source_path = std::path::Path::new("examples/sovereign.burhan");
+    let source = match std::fs::read(source_path) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!("تعذرت قراءة {}: {error}", source_path.display());
+            std::process::exit(1);
+        }
+    };
+    let image = match build_stage1_bootable_image(&source) {
+        Ok(image) => image,
+        Err(error) => {
+            eprintln!("تعذر بناء صورة الإقلاع السيادية: {error}");
+            std::process::exit(1);
+        }
+    };
+    if let Err(error) = std::fs::write("burhan.img", &image) {
+        eprintln!("تعذرت كتابة burhan.img: {error}");
+        std::process::exit(1);
+    }
+
+    println!("تم بناء burhan.img من مترجم Stage 1 والملف {}.", source_path.display());
+    println!("صورة قرص IDE خام: {} بايت", image.len());
+    println!("المسار: BIOS EDD → Stage 2 → مترجم x86-32 → VGA Mode 13h");
+    println!(
+        "التشغيل: qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0"
+    );
 }
 
 fn run_direct_payload_emulator() {
@@ -100,28 +129,6 @@ fn run_baremetal_assembler(source: &str) {
             std::process::exit(2);
         }
     }
-}
-
-fn build_boot_image(source: &str) {
-    println!("برهان — بناء صورة إقلاع x86-32");
-    let code = match compile_baremetal_program(source) {
-        Ok(code) => code,
-        Err(error) => {
-            eprintln!("تعذرت ترجمة برنامج الإقلاع: {error}");
-            std::process::exit(2);
-        }
-    };
-    let image = build_bootable_image(code.clone());
-    if let Err(error) = std::fs::write("burhan.img", &image) {
-        eprintln!("تعذرت كتابة burhan.img: {error}");
-        std::process::exit(1);
-    }
-
-    println!("حجم كود النواة: {} بايت", code.len());
-    println!("حجم صورة القرص: {} بايت", image.len());
-    println!("المسار: BIOS EDD → Protected Mode 32-bit → VGA Mode 13h");
-    println!("نقطة دخول النواة: 0x100000");
-    println!("تم بناء burhan.img — التشغيل: qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c");
 }
 
 /// Parsed build CLI options. Paths are kept separate from source text.

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Install prerequisites, test Burhan, build the BIOS real-mode Hello World image, and launch QEMU.
+# Install prerequisites, test Burhan, build the Stage 1 sovereign image, and launch QEMU.
 #
 # Native Linux/macOS:
 #   sh build_and_run.sh
@@ -97,8 +97,8 @@ log "Running Rust checks and unit tests..."
 cargo check --all-targets
 cargo test --all-targets --features unit-tests
 
-log "Building the minimal BIOS Hello World image..."
-cargo run --quiet -- build
+log "Building the Stage 1 sovereign BIOS image..."
+cargo run --quiet
 
 [ -f burhan.img ] || fail "The build did not create burhan.img."
 
