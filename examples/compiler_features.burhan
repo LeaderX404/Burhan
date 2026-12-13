@@ -1,0 +1,12 @@
+# PR #15: exercise the shared lexer, parser, x86-32 code generator, and emulator.
+# The jump must skip the first print. EAX must finish with 12.
+
+علامة_البداية:
+احمل 7 في المسجل_الأول
+اقفز إلى بعد_التجاوز
+اطبع "يجب تجاوز هذا السطر"
+
+بعد_التجاوز:
+اطبع "نجاح برهان"
+احمل 7 في المسجل_الأول
+اجمع 5 في المسجل_الأول
