@@ -447,6 +447,7 @@ const TEXT_RIGHT_EDGE_X: u32 = SCREEN_WIDTH as u32 - 8;
 const STAGE1_TEXT_TOP_Y: u32 = 40;
 const TEXT_GLYPH_WIDTH: u32 = 8;
 const TEXT_GLYPH_HEIGHT: u32 = 16;
+const TEXT_ROW_PADDING: u32 = SCREEN_WIDTH as u32 - TEXT_GLYPH_WIDTH;
 
 #[cfg(all(test, feature = "unit-tests"))]
 fn glyph_pixel_writes(bitmap: &[u8; 16], x: u32, y: u32) -> Result<Vec<(u32, u8)>, String> {
@@ -482,6 +483,29 @@ fn append_glyph_pixels(
         code.push(pixel);
     }
     Ok(())
+}
+
+#[cfg(all(test, feature = "unit-tests"))]
+fn simulate_glyph_draw_loop(
+    bitmap: &[u8; 16],
+    x: u32,
+    y: u32,
+    row_padding: u32,
+) -> Vec<(u32, u8)> {
+    let mut edi = FRAMEBUFFER_ADDRESS + y * SCREEN_WIDTH as u32 + x;
+    let mut writes = Vec::with_capacity(16 * 8);
+
+    for bits in bitmap {
+        let mut ebx = 0x80;
+        while ebx != 0 {
+            writes.push((edi, if bits & ebx != 0 { 0x0F } else { 0x00 }));
+            edi += 1;
+            ebx >>= 1;
+        }
+        edi += row_padding;
+    }
+
+    writes
 }
 
 #[cfg(all(test, feature = "unit-tests"))]
@@ -697,10 +721,10 @@ fn append_stage1_text_handler(
     ]);
     let bit_loop_branch = code.len() - 1;
     code.extend_from_slice(&[
-        0x81, 0xC7, 0x38, 0x01, 0x00, 0x00, // ADD EDI, 312
-        0x46,                               // INC ESI
-        0xE2, 0x00,                         // LOOP row loop
+        0x81, 0xC7, // ADD EDI, screen width minus glyph width
     ]);
+    code.extend_from_slice(&TEXT_ROW_PADDING.to_le_bytes());
+    code.extend_from_slice(&[0x46, 0xE2, 0x00]); // INC ESI; LOOP row loop
     let row_loop_branch = code.len() - 1;
 
     let skip_drawing = code.len();
@@ -915,6 +939,7 @@ mod tests {
 
     #[test]
     fn sovereign_word_writes_the_exact_rtl_framebuffer_footprint() {
+        const RUNTIME_STATE: u32 = 0x0018_0000;
         let glyphs = super::super::font::shape_text(STAGE1_TEXT);
         let positions = layout_text_positions(STAGE1_TEXT);
         assert_eq!(
@@ -929,15 +954,57 @@ mod tests {
         );
         assert_eq!(glyphs.len(), positions.len());
 
+        let mut handler = Vec::new();
+        super::append_stage1_text_handler(&mut handler, RUNTIME_STATE).unwrap();
+        let row_advance_instruction = handler
+            .windows(2)
+            .position(|bytes| bytes == [0x81, 0xC7])
+            .expect("handler contains ADD EDI, imm32 for row padding");
+        let row_padding = u32::from_le_bytes(
+            handler[row_advance_instruction + 2..row_advance_instruction + 6]
+                .try_into()
+                .unwrap(),
+        );
+        assert_eq!(row_padding, 312);
+        assert_eq!(
+            row_padding + TEXT_GLYPH_WIDTH,
+            SCREEN_WIDTH as u32,
+            "the emitted instruction must advance EDI by exactly one framebuffer row"
+        );
+        assert_eq!(handler[row_advance_instruction + 6], 0x46); // INC ESI
+        assert_eq!(handler[row_advance_instruction + 7], 0xE2); // LOOP row_loop
+
         let mut framebuffer = vec![0xA5; SCREEN_WIDTH * SCREEN_HEIGHT];
+        let framebuffer_end =
+            FRAMEBUFFER_ADDRESS + (SCREEN_WIDTH * SCREEN_HEIGHT) as u32;
+        let mut written_addresses = std::collections::BTreeSet::new();
         for (glyph, position) in glyphs.iter().zip(positions.iter().copied()) {
             let (x, y) = position.unwrap();
-            for (address, pixel) in
-                glyph_pixel_writes(&glyph.bitmap, x, y).unwrap()
-            {
+            let simulated_writes =
+                super::simulate_glyph_draw_loop(&glyph.bitmap, x, y, row_padding);
+            assert_eq!(
+                simulated_writes,
+                glyph_pixel_writes(&glyph.bitmap, x, y).unwrap(),
+                "emitted row stride diverged for {}",
+                glyph.character
+            );
+            for (address, pixel) in simulated_writes {
+                assert!((FRAMEBUFFER_ADDRESS..framebuffer_end).contains(&address));
+                assert!(
+                    written_addresses.insert(address),
+                    "overlapping glyph write at framebuffer address {address:#x}"
+                );
                 framebuffer[(address - FRAMEBUFFER_ADDRESS) as usize] = pixel;
             }
         }
+        assert_eq!(written_addresses.len(), glyphs.len() * 16 * 8);
+
+        let first_glyph = &glyphs[0].bitmap;
+        // x=312 is the cell origin; x=319 is its rightmost pixel.
+        assert_eq!(framebuffer[40 * SCREEN_WIDTH + 312], 0x00);
+        assert_eq!(framebuffer[40 * SCREEN_WIDTH + 319], 0x00);
+        assert_eq!(first_glyph[7], 0x02);
+        assert_eq!(framebuffer[47 * SCREEN_WIDTH + 318], 0x0F);
 
         for y in 0..SCREEN_HEIGHT {
             for x in 0..SCREEN_WIDTH {
