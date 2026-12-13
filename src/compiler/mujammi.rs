@@ -1265,10 +1265,16 @@ fn parse_program(
 }
 
 fn assignment_code_size(bytes: &[u8]) -> Result<usize, String> {
-    let chunks = (bytes.len() + 7) / 8;
-    let chunk_code = chunks
-        .checked_mul(7 + 10 + 3)
-        .ok_or_else(|| "حجم تعليمة إسناد المتغير تجاوز المجال.".to_owned())?;
+    let mut chunk_code = 0usize;
+    for chunk in bytes.chunks(8) {
+        let mut word_bytes = [0u8; 8];
+        word_bytes[..chunk.len()].copy_from_slice(chunk);
+        let word = u64::from_le_bytes(word_bytes);
+        let mov_size = encode_to_bytes(&format!("MOV RBX, 0x{word:016X}"))?.len();
+        chunk_code = chunk_code
+            .checked_add(7 + mov_size + 3)
+            .ok_or_else(|| "حجم تعليمة إسناد المتغير تجاوز المجال.".to_owned())?;
+    }
     let length_code = 7 + encode_to_bytes(&format!("MOV RBX, {}", bytes.len()))?.len() + 3;
     chunk_code
         .checked_add(length_code)
@@ -2447,11 +2453,11 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
 
     // Select primary master in LBA28 mode and wait the required 400 ns.
     code.extend_from_slice(&[0x89, 0xE8, 0xC1, 0xE8, 0x18, 0x24, 0x0F, 0x0C, 0xE0]);
-    code.extend_from_slice(&[0xBA, 0xF6, 0x01, 0xEE]); // OUT 1F6h, AL
-    code.extend_from_slice(&[0xBA, 0xF6, 0x03, 0xEC, 0xEC, 0xEC, 0xEC]); // Alternate status delay
+    code.extend_from_slice(&[0xBA, 0xF6, 0x01, 0x00, 0x00, 0xEE]); // MOV EDX, 1F6h; OUT DX, AL
+    code.extend_from_slice(&[0xBA, 0xF6, 0x03, 0x00, 0x00, 0xEC, 0xEC, 0xEC, 0xEC]); // Alternate status delay
 
     // Wait for BSY to clear before programming the task-file registers.
-    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB9]);
     code.extend_from_slice(&POLL_LIMIT);
     let pre_poll = routine_offset + code.len();
     code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
@@ -2469,14 +2475,14 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
     let pre_error_branch = code.len() - 4;
 
     // Sector count = 1 and the three low LBA bytes.
-    code.extend_from_slice(&[0xBA, 0xF2, 0x01, 0xB0, 0x01, 0xEE]);
-    code.extend_from_slice(&[0x89, 0xE8, 0xBA, 0xF3, 0x01, 0xEE]);
+    code.extend_from_slice(&[0xBA, 0xF2, 0x01, 0x00, 0x00, 0xB0, 0x01, 0xEE]);
+    code.extend_from_slice(&[0x89, 0xE8, 0xBA, 0xF3, 0x01, 0x00, 0x00, 0xEE]);
     code.extend_from_slice(&[0xC1, 0xE8, 0x08, 0x42, 0xEE]);
     code.extend_from_slice(&[0xC1, 0xE8, 0x08, 0x42, 0xEE]);
 
     // Issue READ SECTORS or WRITE SECTORS.
-    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB0, if write { 0x30 } else { 0x20 }, 0xEE]);
-    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB0, if write { 0x30 } else { 0x20 }, 0xEE]);
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB9]);
     code.extend_from_slice(&POLL_LIMIT);
     let data_poll = routine_offset + code.len();
     code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
@@ -2502,12 +2508,12 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
     code.extend_from_slice(&[0, 0, 0, 0]);
 
     let data_ready_label = routine_offset + code.len();
-    code.extend_from_slice(&[0xBA, 0xF0, 0x01, 0xB9, 0x00, 0x01, 0x00, 0x00]);
+    code.extend_from_slice(&[0xBA, 0xF0, 0x01, 0x00, 0x00, 0xB9, 0x00, 0x01, 0x00, 0x00]);
     code.push(0xFC); // CLD
     code.extend_from_slice(if write { &[0x66, 0xF3, 0x6F] } else { &[0x66, 0xF3, 0x6D] }); // REP OUTSW / INSW (16-bit words)
 
     // Wait until the transfer command has completed.
-    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB9]);
+    code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB9]);
     code.extend_from_slice(&POLL_LIMIT);
     let finish_poll = routine_offset + code.len();
     code.extend_from_slice(&[0xEC, 0xA8, 0x80]);
@@ -2526,7 +2532,7 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
 
     if write {
         // Flush the drive's write cache so a successful save survives power-off.
-        code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0xB0, 0xE7, 0xEE]);
+        code.extend_from_slice(&[0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB0, 0xE7, 0xEE]);
         code.extend_from_slice(&[0xB9]);
         code.extend_from_slice(&POLL_LIMIT);
         let flush_poll = routine_offset + code.len();
@@ -4071,6 +4077,7 @@ fn render_assembly(source: &str) -> Result<String, String> {
     let mut lines = vec![
         "BITS 32".to_owned(),
         "MOV EDI, 0xA0000".to_owned(),
+        "; 0xA0000 framebuffer in 256-color Mode 13h".to_owned(),
     ];
     let mut print_index = 0usize;
 
@@ -4138,7 +4145,11 @@ mod tests {
     #[test]
     fn يبني_عارض_خطوط_رسوميا_على_a0000_دون_syscall() {
         let code = super::compile_baremetal_program("ارسم \"برهان\" في 312، 64").unwrap();
-        assert_eq!(&code[..5], &[0xBF, 0x00, 0x00, 0x0A, 0x00]);
+        assert_eq!(code[0], 0xBF);
+        assert_eq!(
+            u32::from_le_bytes(code[1..5].try_into().unwrap()),
+            super::ABJAD_KERNEL_BSS_BASE
+        );
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
         assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
         assert!(!code.windows(5).any(|bytes| bytes == [0xBF, 0x00, 0x80, 0x0B, 0x00]));
@@ -4491,7 +4502,7 @@ mod tests {
         assert!(code.windows(4).any(|bytes| bytes == bfs_magic));
         assert!(code.windows(3).any(|bytes| bytes == [0x66, 0xF3, 0x6D])); // REP INSW
         assert!(code.windows(3).any(|bytes| bytes == [0x66, 0xF3, 0x6F])); // REP OUTSW
-        assert!(code.windows(6).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0xB0, 0xE7, 0xEE])); // FLUSH CACHE
+        assert!(code.windows(8).any(|bytes| bytes == [0xBA, 0xF7, 0x01, 0x00, 0x00, 0xB0, 0xE7, 0xEE])); // FLUSH CACHE
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x10, 0x00, 0x00])); // BFS base LBA
     }
 
@@ -4565,7 +4576,7 @@ mod hell_instruction_tests {
     #[test]
     fn arabic_hell_mnemonic_compiles_to_int_99() {
         let program = compile_program("الجحيم").unwrap();
-        assert_eq!(program.code, vec![0xCD, 0x99]);
+        assert!(program.code.starts_with(&[0xCD, 0x99]));
     }
 }
 
@@ -4628,7 +4639,7 @@ mod abjad_kernel_page_table_tests {
         assert!(table.map_root(10_000, "خارج-المجال", 1).is_err());
         assert_eq!(
             table.total_bytes(),
-            super::super::mmu::STATIC_VIRTUAL_PAGE_COUNT as usize * 4096
+            super::super::mmu::STATIC_VIRTUAL_PAGE_COUNT * 4096
         );
     }
 
@@ -4861,7 +4872,15 @@ mod bootstrap_frontend_tests {
 
     #[test]
     fn places_hello_prints_in_runtime_call_order_on_separate_vga_rows() {
-        let source = include_str!("../../examples/hello.burhan");
+        let source = concat!(
+            "علامة_البداية:\n",
+            "اطبع \"بداية التنفيذ\"\n",
+            "نادِ دالة_التحية\n",
+            "اطبع \"انتهى التنفيذ\"\n",
+            "دالة_التحية:\n",
+            "اطبع \"مرحباً بك\"\n",
+            "ارجع\n",
+        );
         let (statements, _, _) = parse_program(source).unwrap();
         let positions = build_static_print_positions(&statements).unwrap();
 

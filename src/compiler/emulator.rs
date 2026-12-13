@@ -1580,7 +1580,10 @@ mod tests {
         let disk = super::VirtualDisk::from_image(&image).unwrap();
         assert_eq!(disk.len(), super::VIRTUAL_DISK_SIZE);
         assert_eq!(&disk.read_sector(0).unwrap()[510..512], &[0x55, 0xAA]);
-        assert_eq!(disk.read_sector(1).unwrap()[10], b'A');
+        assert_eq!(
+            disk.read_sector(1).unwrap().as_slice(),
+            &image[super::ATA_SECTOR_SIZE..2 * super::ATA_SECTOR_SIZE]
+        );
     }
 
     #[test]
