@@ -392,8 +392,13 @@ impl ArabicAssembler {
     pub fn new() -> Self {
         let mapping = HashMap::from([
             ("احمل", "MOV"),
+            ("خزّن", "MOV"),
             ("اجمع", "ADD"),
             ("اطرح", "SUB"),
+            ("قناع", "AND"),
+            ("ضم", "OR"),
+            ("أزح", "SHL"),
+            ("زد", "INC"),
             ("اقفز", "JMP"),
             ("قارن", "CMP"),
             ("صفّر", "XOR RAX, RAX"),
@@ -432,7 +437,7 @@ impl ArabicAssembler {
             })?;
 
             let instruction = match command {
-                "احمل" | "اجمع" | "اطرح" => {
+                "احمل" | "اجمع" | "اطرح" | "قناع" | "ضم" | "أزح" => {
                     if tokens.len() != 4 {
                         return Err(format!(
                             "السطر {line_number}: صيغة الأمر «{command}» غير مكتملة."
@@ -450,6 +455,28 @@ impl ArabicAssembler {
                     };
 
                     format!("{opcode} {destination}, {source}")
+                }
+                "خزّن" => {
+                    if tokens.len() != 4 || tokens[2] != "في" {
+                        return Err(format!(
+                            "السطر {line_number}: الصيغة هي «خزّن المسجل_المصدر في [المسجل_العنوان]»."
+                        ));
+                    }
+                    let source = self.operand(tokens[1], line_number)?;
+                    let destination_name = tokens[3]
+                        .strip_prefix('[')
+                        .and_then(|value| value.strip_suffix(']'))
+                        .ok_or_else(|| format!(
+                            "السطر {line_number}: وجهة التخزين يجب أن تكون بين قوسين مربعين."
+                        ))?;
+                    let destination = self.register(destination_name, line_number)?;
+                    format!("MOV [{destination}], {source}")
+                }
+                "زد" => {
+                    if tokens.len() != 2 {
+                        return Err(format!("السطر {line_number}: الصيغة هي «زد المسجل»."));
+                    }
+                    format!("INC {}", self.register(tokens[1], line_number)?)
                 }
                 "اقفز" => {
                     let label = match tokens.as_slice() {
@@ -544,6 +571,14 @@ impl ArabicAssembler {
     fn operand(&self, value: &str, line_number: usize) -> Result<String, String> {
         if let Some(register) = self.registers.get(value) {
             return Ok((*register).to_owned());
+        }
+        if let Some(register_name) = value
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+        {
+            if let Some(register) = self.registers.get(register_name) {
+                return Ok(format!("[{register}]"));
+            }
         }
         if let Some(number) = parse_arabic_number(value) {
             return Ok(number.to_string());
@@ -1573,6 +1608,149 @@ fn baremetal_draw_text_size(text: &str) -> Result<usize, String> {
         .ok_or_else(|| "عدد الحروف المرسومة تجاوز المجال.".to_owned())
 }
 
+/// Encode the small integer/control instruction subset used by 32-bit Burhan kernels.
+/// Register names retain their language-facing RAX/RBX spellings but are emitted
+/// as 32-bit EAX/EBX opcodes: no REX prefixes are legal in protected-mode 32-bit code.
+fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
+    let instruction = instruction.trim();
+    let (mnemonic, operands) = instruction
+        .split_once(' ')
+        .map(|(mnemonic, operands)| (mnemonic.to_ascii_uppercase(), operands.trim()))
+        .unwrap_or_else(|| (instruction.to_ascii_uppercase(), ""));
+
+    let register_code = |name: &str| -> Option<u8> {
+        match name.trim().to_ascii_uppercase().as_str() {
+            "RAX" | "EAX" => Some(0),
+            "RCX" | "ECX" => Some(1),
+            "RDX" | "EDX" => Some(2),
+            "RBX" | "EBX" => Some(3),
+            "RSP" | "ESP" => Some(4),
+            "RBP" | "EBP" => Some(5),
+            "RSI" | "ESI" => Some(6),
+            "RDI" | "EDI" => Some(7),
+            _ => None,
+        }
+    };
+    let memory_register = |operand: &str| -> Option<u8> {
+        operand
+            .trim()
+            .strip_prefix('[')
+            .and_then(|value| value.strip_suffix(']'))
+            .and_then(register_code)
+    };
+    let immediate = |text: &str| -> Result<u32, String> {
+        let value = text.trim();
+        if let Some(hex) = value.strip_prefix("0x").or_else(|| value.strip_prefix("0X")) {
+            return u32::from_str_radix(hex, 16)
+                .map_err(|_| format!("قيمة فورية 32-bit غير صالحة: «{value}»."));
+        }
+        if let Some(number) = parse_arabic_number(value) {
+            return Ok(number as u32);
+        }
+        value.parse::<i32>()
+            .map(|number| number as u32)
+            .map_err(|_| format!("قيمة فورية 32-bit غير صالحة: «{value}»."))
+    };
+
+    if mnemonic == "RET" && operands.is_empty() {
+        return Ok(vec![0xC3]);
+    }
+    if mnemonic == "INT" {
+        let vector = immediate(operands)?;
+        let vector = u8::try_from(vector)
+            .map_err(|_| format!("متجه INT خارج المجال 0..255: «{operands}». "))?;
+        return Ok(vec![0xCD, vector]);
+    }
+    if mnemonic == "INC" {
+        let register = register_code(operands)
+            .ok_or_else(|| format!("مسجل INC غير مدعوم: «{operands}». "))?;
+        return Ok(vec![0x40 + register]);
+    }
+
+    let (destination, source) = operands
+        .split_once(',')
+        .ok_or_else(|| format!("التعليمة {mnemonic} تتطلب معاملين مفصولين بفاصلة."))?;
+    let destination = destination.trim();
+    let source = source.trim();
+
+    if mnemonic == "MOV" {
+        if let Some(dst_memory) = memory_register(destination) {
+            let src = register_code(source)
+                .ok_or_else(|| "خزّن يدعم حالياً تخزين مسجل 32-bit إلى [مسجل].".to_owned())?;
+            // MOV r/m32, r32 with a no-displacement [base-register] operand.
+            if dst_memory == 4 {
+                return Err("عنونة [ESP] تتطلب SIB ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            if dst_memory == 5 {
+                return Err("عنونة [EBP] تتطلب displacement ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            return Ok(vec![0x89, (src << 3) | dst_memory]);
+        }
+
+        let dst = register_code(destination)
+            .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
+        if let Some(src_memory) = memory_register(source) {
+            if src_memory == 4 {
+                return Err("عنونة [ESP] تتطلب SIB ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            if src_memory == 5 {
+                return Err("عنونة [EBP] تتطلب displacement ولم تُفعّل بعد في هذه النسخة.".to_owned());
+            }
+            // MOV r32, r/m32.
+            return Ok(vec![0x8B, (dst << 3) | src_memory]);
+        }
+        if let Some(src) = register_code(source) {
+            return Ok(vec![0x89, 0xC0 | (src << 3) | dst]);
+        }
+        let value = immediate(source)?;
+        let mut bytes = vec![0xB8 + dst];
+        bytes.extend_from_slice(&value.to_le_bytes());
+        return Ok(bytes);
+    }
+
+    let dst = register_code(destination)
+        .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
+
+    if mnemonic == "XOR" || mnemonic == "OR" {
+        let src = register_code(source)
+            .ok_or_else(|| format!("{mnemonic} في هدف 32-bit يتطلب مسجلين."))?;
+        let opcode = if mnemonic == "XOR" { 0x31 } else { 0x09 };
+        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+    }
+
+    if mnemonic == "SHL" {
+        let count = u8::try_from(immediate(source)?)
+            .map_err(|_| "قيمة إزاحة SHL يجب أن تقع في المجال 0..255.".to_owned())?;
+        return Ok(vec![0xC1, 0xE0 | dst, count]); // C1 /4 ib
+    }
+
+    let group = match mnemonic.as_str() {
+        "ADD" => 0,
+        "OR" => 1,
+        "AND" => 4,
+        "SUB" => 5,
+        "CMP" => 7,
+        _ => return Err(format!("تعليمة 32-bit غير مدعومة في هذا المسار: «{mnemonic}». ")),
+    };
+
+    if let Some(src) = register_code(source) {
+        let opcode = match mnemonic.as_str() {
+            "ADD" => 0x01,
+            "SUB" => 0x29,
+            "CMP" => 0x39,
+            "AND" => 0x21,
+            "OR" => 0x09,
+            _ => return Err(format!("المعامل المسجلي غير مدعوم في {mnemonic}.")),
+        };
+        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+    }
+
+    let value = immediate(source)?;
+    let mut bytes = vec![0x81, (group << 3) | 0xC0 | dst];
+    bytes.extend_from_slice(&value.to_le_bytes());
+    Ok(bytes)
+}
+
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
@@ -1586,9 +1764,7 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
         Statement::ConditionalJump { .. } => Ok(6),
         Statement::Return => Ok(1),
         Statement::Exit => Ok(5), // Near jump to the keyboard-buffer consumer.
-        Statement::Instruction(instruction) => Err(format!(
-            "التعليمة «{instruction}» ليست ضمن مجموعة تعليمات 32-bit bare-metal."
-        )),
+        Statement::Instruction(instruction) => Ok(encode_baremetal_instruction(instruction)?.len()),
         Statement::AssignVariable { bytes, .. } => bytes.len()
             .checked_mul(7)
             .and_then(|size| size.checked_add(10))
@@ -3748,6 +3924,9 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 code.extend_from_slice(&opcode);
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
+            Statement::Instruction(instruction) => {
+                code.extend_from_slice(&encode_baremetal_instruction(instruction)?);
+            }
             _ => {
                 return Err(
                     "يتضمن البرنامج أمراً غير مدعوم في هدف bare-metal الحالي.".to_owned(),
@@ -3832,15 +4011,26 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     Ok(code)
 }
 
-/// Compile compiler.burhan with the Rust stage-0 compiler into a native
-/// 32-bit Bare-Metal payload. This bootstraps the lexer demonstration; it is
-/// not yet a self-hosting compiler capable of compiling arbitrary source at runtime.
+/// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
+/// The source contains a runtime UTF-8 token check and emits a small x86-32
+/// VGA pixel-writing program into its output buffer. It currently accepts only
+/// one "اطبع " command followed by ASCII bytes; it is not a general compiler.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
-    if !source.lines().any(|line| line.trim_start().starts_with("قسّم ")) {
-        return Err(
-            "ملف التمهيد لا يحتوي على تعليمة «قسّم ... إلى كلمات» الخاصة بنواة المحلل المعجمي."
-                .to_owned(),
-        );
+    let required_fragments = [
+        "اجعل المصدر =",
+        "احمل [المسجل_الخامس] في المسجل_الأول",
+        "قارن المسجل_الأول بـ 0xB7D8A7D8",
+        "خزّن المسجل_الأول في [المسجل_السادس]",
+        "قناع 255 في المسجل_الأول",
+        "أزح 8 في المسجل_الثالث",
+        "حلقة_المصدر:",
+    ];
+    for fragment in required_fragments {
+        if !source.contains(fragment) {
+            return Err(format!(
+                "ملف Stage 1 يفتقد جزء المترجم وقت التشغيل: «{fragment}»."
+            ));
+        }
     }
 
     compile_baremetal_program(source)
@@ -4569,17 +4759,87 @@ mod fission_frontend_tests {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod bootstrap_frontend_tests {
-    use super::{build_static_print_positions, compile_bootstrap_compiler, compile_program, lex_arabic_words, parse_program};
+    use super::{
+        build_static_print_positions, compile_baremetal_program, compile_bootstrap_compiler,
+        compile_program, encode_baremetal_instruction, lex_arabic_words, parse_program,
+        ArabicAssembler,
+    };
     use crate::compiler::elf_builder::build_elf_with_bss;
 
     #[test]
-    fn stage_zero_compiles_the_burhan_lexer_seed_to_vga_native_code() {
+    fn stage_zero_compiles_the_stage_one_runtime_compiler_seed() {
         let source = include_str!("../../compiler.burhan");
         let code = compile_bootstrap_compiler(source).unwrap();
 
         assert!(code.windows(5).any(|bytes| bytes == [0x05, 0x00, 0x00, 0x0A, 0x00]));
         assert!(code.windows(3).any(|bytes| bytes == [0xC6, 0x07, 0x0F]));
         assert!(!code.windows(2).any(|bytes| bytes == [0x0F, 0x05]));
+    }
+
+    #[test]
+    fn stage_one_payload_contains_a_runtime_lexer_and_x86_vga_emitter() {
+        let source = include_str!("../../compiler.burhan");
+        let code = compile_bootstrap_compiler(source).unwrap();
+        let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
+
+        // Runtime reads the source string from [ESI], masks ASCII bytes,
+        // builds a MOV AL,imm8 / MOV moffs8,AL instruction stream in [EDI].
+        assert!(contains(&[0x8B, 0x06])); // MOV EAX, [ESI]
+        assert!(contains(&[0x81, 0xE0, 0xFF, 0x00, 0x00, 0x00])); // AND EAX, 255
+        assert!(contains(&[0xC1, 0xE1, 0x08])); // SHL ECX, 8
+        assert!(contains(&[0x09, 0xC8])); // OR EAX, ECX
+        assert!(contains(&[0x89, 0x07])); // MOV [EDI], EAX
+        assert!(contains(&[0x89, 0x1F])); // MOV [EDI], EBX
+        assert!(contains(&[0x81, 0xF8, 0x22, 0x00, 0x00, 0x00])); // CMP EAX, quote
+        assert!(contains(&[0xB8, 0xF4, 0x00, 0x00, 0x00])); // MOV EAX, HLT
+        assert!(contains(&[0x43])); // INC EBX (next VGA pixel)
+        assert!(contains(&[0x46])); // INC ESI (next source byte)
+    }
+
+    #[test]
+    fn arabic_memory_and_bit_commands_translate_to_the_32_bit_subset() {
+        let assembler = ArabicAssembler::new();
+        let assembly = assembler.translate(concat!(
+            "احمل [المسجل_الخامس] في المسجل_الأول\n",
+            "خزّن المسجل_الأول في [المسجل_السادس]\n",
+            "قناع 255 في المسجل_الأول\n",
+            "أزح 8 في المسجل_الثالث\n",
+            "ضم المسجل_الثالث في المسجل_الأول\n",
+            "زد المسجل_الثاني\n",
+        )).unwrap();
+
+        assert_eq!(assembly, concat!(
+            "MOV RAX, [RSI]\n",
+            "MOV [RDI], RAX\n",
+            "AND RAX, 255\n",
+            "SHL RCX, 8\n",
+            "OR RAX, RCX\n",
+            "INC RBX",
+        ));
+        assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
+        assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
+        assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
+    }
+
+    #[test]
+    fn core_burhan_examples_compile_to_baremetal_payloads() {
+        let examples = [
+            ("math.burhan", include_str!("../../examples/math.burhan")),
+            ("loops.burhan", include_str!("../../examples/loops.burhan")),
+            ("shell.burhan", include_str!("../../examples/shell.burhan")),
+            ("bfs.burhan", include_str!("../../examples/bfs.burhan")),
+            ("hello.burhan", include_str!("../../examples/hello.burhan")),
+        ];
+
+        for (name, source) in examples {
+            let payload = compile_baremetal_program(source)
+                .unwrap_or_else(|error| panic!("{name} failed to compile: {error}"));
+            assert!(!payload.is_empty(), "{name} produced an empty payload");
+            assert!(
+                payload.len() <= super::super::boot_sector::MAX_BOOT_PAYLOAD_SIZE,
+                "{name} exceeds the BIOS staging limit"
+            );
+        }
     }
 
     #[test]
