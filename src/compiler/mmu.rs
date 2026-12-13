@@ -727,7 +727,7 @@ mod tests {
         let address = DEMAND_ROOT_BASE as usize + 0x35;
         handler.register_page(
             address as u32, 0x42, "كتب", AbjadPageKind::Root,
-            IrabState::Marfoo, true, b"بيانات-الجذر".to_vec(),
+            IrabState::Marfoo, true, "بيانات-الجذر".as_bytes().to_vec(),
         ).unwrap();
 
         let inference = handler.infer_page_location(address).unwrap();
@@ -739,7 +739,7 @@ mod tests {
             resolve_page_fault(&mut handler, address).unwrap(),
             PageFaultResolution::Mapped { virtual_page: DEMAND_ROOT_BASE, .. }
         ));
-        assert_eq!(handler.read_page(DEMAND_ROOT_BASE as usize, b"بيانات-الجذر".len()).unwrap(), b"بيانات-الجذر");
+        assert_eq!(handler.read_page(DEMAND_ROOT_BASE as usize, "بيانات-الجذر".as_bytes().len()).unwrap(), "بيانات-الجذر".as_bytes());
         assert_eq!(handler.fault_count, 1);
     }
 
@@ -773,8 +773,8 @@ mod tests {
         let first = DEMAND_ROOT_BASE;
         let second = first + PAGE_SIZE as u32;
         let mut handler = AbjadPageFaultHandler::with_frame_pool(vec![DEMAND_FRAME_POOL_BASE]);
-        handler.register_page(first, 1, "كتب", AbjadPageKind::Root, IrabState::Majroor, true, b"قديم".to_vec()).unwrap();
-        handler.register_page(second, 2, "قرأ", AbjadPageKind::Root, IrabState::Majroor, true, b"جديد".to_vec()).unwrap();
+        handler.register_page(first, 1, "كتب", AbjadPageKind::Root, IrabState::Majroor, true, "قديم".as_bytes().to_vec()).unwrap();
+        handler.register_page(second, 2, "قرأ", AbjadPageKind::Root, IrabState::Majroor, true, "جديد".as_bytes().to_vec()).unwrap();
 
         handler.resolve_page_fault(first as usize).unwrap();
         let second_resolution = handler.resolve_page_fault(second as usize).unwrap();
@@ -793,7 +793,7 @@ mod tests {
         let mut handler = AbjadPageFaultHandler::new();
         handler.register_page(
             address as u32, 77, "أحمد", AbjadPageKind::Root,
-            IrabState::Marfoo, true, b"محمي".to_vec(),
+            IrabState::Marfoo, true, "محمي".as_bytes().to_vec(),
         ).unwrap();
         handler.enqueue_ready_task(9);
         let mut task = TaskContext::new(4, IrabState::Mansub);
