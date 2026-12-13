@@ -4019,9 +4019,10 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
-/// The source contains a runtime UTF-8 token check and emits a small x86-32
-/// VGA pixel-writing program into its output buffer. It currently accepts only
-/// one "اطبع " command followed by ASCII bytes; it is not a general compiler.
+/// The source scans a guest-memory UTF-8 file at runtime and emits x86-32
+/// terminal writes into a separate output buffer. The guest parser currently
+/// handles اطبع string literals; the Rust Stage 1 reference handles the first
+/// four language constructs.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     let required_fragments = [
         "احمل 0x00080000 في المسجل_الخامس",
