@@ -3,6 +3,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
+use burhan_web::compiler::emulator::{
+    BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE,
+};
 use burhan_web::compiler::boot_sector::{
     build_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE,
     SECTOR_SIZE,
@@ -97,6 +100,59 @@ fn compile_hello_example() -> Result<(), String> {
     Ok(())
 }
 
+/// Run compiler.burhan as a guest compiler, then execute the x86 bytes it emitted.
+fn run_guest_stage1_file(source_path: &Path) -> Result<String, String> {
+    let source = fs::read(source_path)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", source_path.display()))?;
+    if source.len() > STAGE1_MAX_SOURCE_SIZE {
+        return Err(format!(
+            "حجم المصدر {} بايت يتجاوز حد Stage 1 البالغ {} بايت.",
+            source.len(),
+            STAGE1_MAX_SOURCE_SIZE,
+        ));
+    }
+
+    let compiler_source = include_str!("../../compiler.burhan");
+    let compiler_payload = compile_bootstrap_compiler(compiler_source)?;
+    let compilation = BurhanEmulator::run_kernel_with_memory_input(
+        &compiler_payload,
+        &source,
+        DEFAULT_STEP_LIMIT,
+    );
+    if compilation.stop_reason != Some(StopReason::Halted) {
+        return Err(format!(
+            "لم ينهِ مترجم الضيف عمله بنجاح: {:?}.",
+            compilation.stop_reason,
+        ));
+    }
+
+    let output_end = compilation.registers[5] as usize; // EDI points at INT 20h.
+    let output_start = STAGE1_OUTPUT_BASE;
+    let output_len = output_end
+        .checked_sub(output_start)
+        .and_then(|length| length.checked_add(2))
+        .ok_or_else(|| "مؤشر خرج Stage 1 لا يشير إلى مخزن التعليمات.".to_owned())?;
+    let output_end_exclusive = output_start
+        .checked_add(output_len)
+        .ok_or_else(|| "نطاق تعليمات Stage 1 تجاوز المجال.".to_owned())?;
+    let generated = compilation.ram.get(output_start..output_end_exclusive)
+        .ok_or_else(|| "خرج مترجم الضيف يقع خارج RAM المحاكي.".to_owned())?;
+    if generated.len() < 2 || generated[generated.len() - 2..] != [0xCD, 0x20] {
+        return Err("خرج مترجم الضيف لا ينتهي بتعليمة INT 20h.".to_owned());
+    }
+
+    // Execute the exact x86-32 bytes written by compiler.burhan.
+    let execution = BurhanEmulator::run_kernel(generated);
+    if execution.stop_reason != Some(StopReason::Halted) {
+        return Err(format!(
+            "فشل البرنامج المولّد أثناء التنفيذ: {:?}.",
+            execution.stop_reason,
+        ));
+    }
+    String::from_utf8(execution.console_output)
+        .map_err(|error| format!("خرج الطرفية ليس UTF-8 صالحاً: {error}"))
+}
+
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let mode = args.next();
@@ -107,6 +163,21 @@ fn run() -> Result<(), String> {
                 Path::new(DEFAULT_SOURCE),
                 Path::new(DEFAULT_OUTPUT),
             )?;
+            Ok(())
+        }
+        Some("--run-stage1") => {
+            let source = args.next().ok_or_else(|| {
+                "الاستخدام: cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>"
+                    .to_owned()
+            })?;
+            if args.next().is_some() {
+                return Err("--run-stage1 يقبل ملف مصدر واحداً فقط.".to_owned());
+            }
+            let source_path = PathBuf::from(source);
+            let output = run_guest_stage1_file(&source_path)?;
+            println!("نجح مترجم الضيف في قراءة {} وتوليد x86-32.", source_path.display());
+            println!("--- خرج البرنامج المنفّذ في محاكي Rust ---");
+            print!("{output}");
             Ok(())
         }
         Some("--compile") => {
@@ -149,8 +220,9 @@ fn run() -> Result<(), String> {
             println!("  cargo run --bin burhan_bootstrap");
             println!("      compiler.burhan -> compiler.img");
             println!("  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]");
+            println!("  cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
-            println!("Stage 1 reads UTF-8 source from guest RAM at 0x80000 and emits x86-32 terminal writes.");
+            println!("--run-stage1 executes compiler.burhan with a source file and runs its emitted x86-32 bytes.");
             Ok(())
         }
         Some(other) => Err(format!(
@@ -169,6 +241,8 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use burhan_web::compiler::boot_sector::{BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{
         BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_OUTPUT_BASE,
@@ -176,6 +250,14 @@ mod tests {
     use burhan_web::compiler::mujammi::{
         compile_bootstrap_baremetal, compile_bootstrap_compiler,
     };
+
+    #[test]
+    fn guest_compiler_handles_multiple_prints_and_skips_comment_lines() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("examples/stage1_guest_reader.burhan");
+        let output = super::run_guest_stage1_file(&path).unwrap();
+        assert_eq!(output, "مرحبا برهان");
+    }
 
     #[test]
     fn compiler_image_reads_external_source_and_executes_its_generated_program() {
