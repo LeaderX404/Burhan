@@ -1075,6 +1075,8 @@
 احمل 0xA1 في المسجل_الأول
 خزّن المسجل_الأول في [المسجل_السادس]
 زد المسجل_السادس
+# The right-hand variable supplies EAX for the arithmetic operation.
+# The left-hand variable receives the arithmetic result.
 احمل 0x000CFF74 في المسجل_الثالث
 احمل [المسجل_الثالث] في المسجل_الأول
 خزّن المسجل_الأول في [المسجل_السادس]
