@@ -336,6 +336,13 @@ mod tests {
     }
 
     #[test]
+    fn guest_seed_executes_the_sovereign_loop_condition() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/sovereign.burhan");
+        let output = super::run_guest_stage1_file(&path).unwrap();
+        assert_eq!(output, "سيادةسيادةسيادة");
+    }
+
+    #[test]
     fn compiler_image_reads_external_source_and_executes_its_generated_program() {
         let hello_source_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/hello.burhan");
         let payload = super::compile_guest_source(&hello_source_path).unwrap();
