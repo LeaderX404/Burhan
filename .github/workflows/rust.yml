@@ -42,3 +42,14 @@ jobs:
 
       - name: Check, test, build, and verify native Burhan
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
+
+      - name: Run bootstrap variable test and run_tests.sh
+        run: sh run_tests.sh
+
+      - name: Upload regenerated Stage-1 seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-stage1-bootstrap-seed
+          path: src/bin/bootstrap_compiler.bin
+          if-no-files-found: error
+          retention-days: 3

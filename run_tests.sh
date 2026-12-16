@@ -14,6 +14,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
 run_cargo_checks() {
+    cargo run --quiet --bin burhan_bootstrap -- --rebuild-seed
+    cargo run --quiet --bin burhan_bootstrap -- --run-stage1 examples/stage1_variable.burhan
     cargo test --all-targets --features unit-tests
     cargo run --quiet
     cargo run --quiet -- asm
@@ -26,6 +28,8 @@ if command -v cargo >/dev/null 2>&1; then
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --rebuild-seed
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --run-stage1 examples/stage1_variable.burhan
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust test --all-targets --features unit-tests
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
 else
