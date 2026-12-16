@@ -11,6 +11,14 @@ permissions:
   contents: read
 
 jobs:
+  runner-probe:
+    name: Minimal hosted-runner allocation probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm runner allocation only
+        run: echo runner-assigned
+
   verify:
     name: Verify native and WebAssembly builds
     runs-on: ubuntu-latest
