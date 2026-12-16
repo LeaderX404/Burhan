@@ -961,16 +961,22 @@ pub fn lex_arabic_words(input: &str) -> Vec<String> {
     input.split_whitespace().map(str::to_owned).collect()
 }
 
-fn parse_program(
+type ParsedProgram = (
+    Vec<Statement>,
+    Vec<Vec<u8>>,
+    HashMap<String, VariableLayout>,
+);
+
+fn parse_program(source: &str) -> Result<ParsedProgram, String> {
+    parse_program_with_options(source, false)
+}
+
+/// Parse the compiler seed's label-based assembly subroutines without applying
+/// the high-level function-block rewriting used by ordinary Burhan programs.
+fn parse_program_with_options(
     source: &str,
-) -> Result<
-    (
-        Vec<Statement>,
-        Vec<Vec<u8>>,
-        HashMap<String, VariableLayout>,
-    ),
-    String,
-> {
+    allow_label_subroutines: bool,
+) -> Result<ParsedProgram, String> {
     let assembler = ArabicAssembler::new();
     let mut main_statements = Vec::new();
     let mut functions: Vec<(String, Vec<Statement>)> = Vec::new();
@@ -988,28 +994,36 @@ fn parse_program(
             continue;
         }
 
-        if let Some(parsed_name) = parse_function_declaration(line) {
-            if let Some((current_name, _)) = active_function.as_ref() {
-                return Err(format!(
-                    "السطر {line_number}: الدالة «{current_name}» لم تُغلق بأمر «ارجع»."
-                ));
+        if !allow_label_subroutines {
+            if let Some(parsed_name) = parse_function_declaration(line) {
+                if let Some((current_name, _)) = active_function.as_ref() {
+                    return Err(format!(
+                        "السطر {line_number}: الدالة «{current_name}» لم تُغلق بأمر «ارجع»."
+                    ));
+                }
+                let name = parsed_name?;
+                if function_names.insert(name.clone(), ()).is_some() {
+                    return Err(format!("الدالة «{name}» معرّفة أكثر من مرة."));
+                }
+                active_function = Some((name, Vec::new()));
+                continue;
             }
-            let name = parsed_name?;
-            if function_names.insert(name.clone(), ()).is_some() {
-                return Err(format!("الدالة «{name}» معرّفة أكثر من مرة."));
-            }
-            active_function = Some((name, Vec::new()));
-            continue;
         }
 
         if line == "ارجع" {
-            let Some((name, mut body)) = active_function.take() else {
-                return Err(format!(
-                    "السطر {line_number}: «ارجع» يجب أن يظهر داخل دالة."
-                ));
-            };
-            body.push(Statement::Return);
-            functions.push((name, body));
+            if allow_label_subroutines {
+                // The bootstrap seed is an assembly-like program: RET may appear
+                // at several branch exits and labels remain in source order.
+                main_statements.push(Statement::Return);
+            } else {
+                let Some((name, mut body)) = active_function.take() else {
+                    return Err(format!(
+                        "السطر {line_number}: «ارجع» يجب أن يظهر داخل دالة."
+                    ));
+                };
+                body.push(Statement::Return);
+                functions.push((name, body));
+            }
             continue;
         }
 
@@ -1245,17 +1259,20 @@ fn parse_program(
         statements.extend(body);
     }
 
-    let defined_functions: HashMap<String, ()> = statements
+    let defined_call_targets: HashMap<String, ()> = statements
         .iter()
         .filter_map(|statement| match statement {
             Statement::FunctionLabel(name) => Some((name.clone(), ())),
+            Statement::Label(name) if allow_label_subroutines => {
+                Some((name.clone(), ()))
+            }
             _ => None,
         })
         .collect();
 
     for statement in &statements {
         if let Statement::Call(name) = statement {
-            if !defined_functions.contains_key(name) {
+            if !defined_call_targets.contains_key(name) {
                 return Err(format!("الدالة المستهدفة «{name}» غير معرّفة."));
             }
         }
@@ -3448,7 +3465,7 @@ fn build_static_print_positions(statements: &[Statement]) -> Result<HashMap<Stri
 /// The resulting payload uses the Mode 13h VGA framebuffer and Burhan's Arabic bitmap font;
 /// it contains no Linux ELF header or syscall ABI.
 pub fn compile_bootstrap_baremetal(source: &str) -> Result<Vec<u8>, String> {
-    let code = compile_baremetal_program(source)?;
+    let code = compile_baremetal_program_with_options(source, true)?;
     if code.is_empty() {
         return Err("مترجم التمهيد أنتج حمولة فارغة.".to_owned());
     }
@@ -3463,11 +3480,19 @@ pub fn compile_bootstrap_baremetal(source: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
+    compile_baremetal_program_with_options(source, false)
+}
+
+fn compile_baremetal_program_with_options(
+    source: &str,
+    allow_label_subroutines: bool,
+) -> Result<Vec<u8>, String> {
     const PAYLOAD_BASE: u32 = super::boot_sector::PAYLOAD_LOAD_ADDRESS;
     const IDT_SIZE: usize = 256 * 8;
     const IDT_LIMIT: u16 = (IDT_SIZE - 1) as u16;
 
-    let (statements, _, variables) = parse_program(source)?;
+    let (statements, _, variables) =
+        parse_program_with_options(source, allow_label_subroutines)?;
     let mut abjad_pages = AbjadPageTable::new();
     let mut variable_addresses = HashMap::<String, (u32, u32, u64, u32)>::new();
     let mut weight_page_records = Vec::<(u32, u64)>::new();
@@ -3817,6 +3842,10 @@ pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
                 if code_labels.insert(name.clone(), *offset).is_some() {
                     return Err(format!("العلامة «{name}» مكررة."));
                 }
+                // In the bootstrap seed, procedures are plain labels with CALL/RET.
+                if allow_label_subroutines {
+                    function_labels.insert(name.clone(), *offset);
+                }
             }
             Statement::FunctionLabel(name) => {
                 if code_labels.insert(name.clone(), *offset).is_some() {
@@ -4048,7 +4077,7 @@ pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    compile_baremetal_program(source)
+    compile_baremetal_program_with_options(source, true)
 }
 
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
@@ -4782,9 +4811,42 @@ mod bootstrap_frontend_tests {
     use super::{
         build_static_print_positions, compile_baremetal_program, compile_bootstrap_compiler,
         compile_program, encode_baremetal_instruction, lex_arabic_words, parse_program,
-        ArabicAssembler,
+        parse_program_with_options, ArabicAssembler,
     };
     use crate::compiler::elf_builder::build_elf_with_bss;
+
+    #[test]
+    fn bootstrap_mode_preserves_multiple_returns_on_plain_labels() {
+        let source = concat!(
+            "نادِ دالة_إجراء\n",
+            "اقفز إلى نهاية_البرنامج\n",
+            "دالة_إجراء:\n",
+            "ارجع\n",
+            "مسار_بديل:\n",
+            "ارجع\n",
+            "نهاية_البرنامج:\n",
+        );
+        let (statements, _, _) = parse_program_with_options(source, true).unwrap();
+
+        assert!(statements.iter().any(|statement| matches!(
+            statement,
+            super::Statement::Call(name) if name == "دالة_إجراء"
+        )));
+        assert!(statements.iter().any(|statement| matches!(
+            statement,
+            super::Statement::Label(name) if name == "دالة_إجراء"
+        )));
+        assert_eq!(
+            statements.iter()
+                .filter(|statement| matches!(statement, super::Statement::Return))
+                .count(),
+            2
+        );
+        let payload =
+            super::compile_baremetal_program_with_options(source, true).unwrap();
+        assert!(!payload.is_empty());
+        assert!(parse_program("ارجع").is_err());
+    }
 
     #[test]
     fn stage_zero_compiles_the_stage_one_file_reader_seed() {
