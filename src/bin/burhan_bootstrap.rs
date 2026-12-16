@@ -398,7 +398,7 @@ mod tests {
             "burhan-stage1-integer-literal-{}.burhan",
             std::process::id()
         ));
-        std::fs::write(&source_path, "اجعل عداد = 3\\n").unwrap();
+        std::fs::write(&source_path, "اجعل عداد = 3\n").unwrap();
 
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
