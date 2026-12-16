@@ -1760,7 +1760,7 @@ mod sovereignty_tests {
 
         // The host only loads the file bytes into a fixed guest-RAM input buffer.
         let compiler = BurhanEmulator::run_kernel_with_memory_input(
-            &compiler_payload,
+            compiler_payload.as_slice(),
             &source_file,
             DEFAULT_STEP_LIMIT,
         );
