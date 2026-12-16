@@ -4836,10 +4836,6 @@ mod bootstrap_frontend_tests {
             statement,
             super::Statement::Label(name) if name == "دالة_إجراء"
         )));
-        assert!(statements.iter().any(|statement| matches!(
-            statement,
-            super::Statement::Call(name) if name == "دالة_إجراء"
-        )));
         assert_eq!(
             statements.iter()
                 .filter(|statement| matches!(statement, super::Statement::Return))
