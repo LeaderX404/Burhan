@@ -165,6 +165,11 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
 /// Run compiler.burhan as a guest compiler, then execute the x86 bytes it emitted.
 fn run_guest_stage1_file(source_path: &Path) -> Result<String, String> {
     let generated = compile_guest_source(source_path)?;
+    println!(
+        "بايتات Stage-1 من البذرة ({}): {}",
+        generated.len(),
+        generated.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join(" ")
+    );
 
     // Execute the exact x86-32 bytes written by compiler.burhan.
     let execution = BurhanEmulator::run_kernel(&generated);
@@ -284,10 +289,10 @@ mod tests {
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
 
-        let expected = [0xC7, 0x05, 0x00, 0x00, 0x1F, 0x00, 0x03, 0x00, 0x00, 0x00];
+        let expected: [u8; 10] = [0xC7, 0x05, 0x00, 0x00, 0x1F, 0x00, 0x03, 0x00, 0x00, 0x00];
         let encoded = generated
             .windows(expected.len())
-            .find(|window| *window == expected)
+            .find(|window| *window == expected.as_slice())
             .expect("the guest seed must emit C7 05 <0x001F0000> 03 00 00 00");
         println!(
             "Stage-1 bytes: {}",
