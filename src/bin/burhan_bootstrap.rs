@@ -279,7 +279,7 @@ mod tests {
             "burhan-stage1-variable-{}.burhan",
             std::process::id()
         ));
-        std::fs::write(&source_path, "اجعل عداد = 3\\n").unwrap();
+        std::fs::write(&source_path, "اجعل عداد = 3\n").unwrap();
 
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
@@ -308,7 +308,7 @@ mod tests {
             "burhan-stage1-variable-overflow-{}.burhan",
             std::process::id()
         ));
-        std::fs::write(&source_path, "اجعل عدد = 2147483648\\n").unwrap();
+        std::fs::write(&source_path, "اجعل عدد = 2147483648\n").unwrap();
 
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
