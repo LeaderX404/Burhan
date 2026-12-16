@@ -4060,8 +4060,8 @@ fn compile_baremetal_program_with_options(
 /// four language constructs.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     let required_fragments = [
-        "احمل 0x00080000 في المسجل_الخامس",
-        "احمل 0x00090000 في المسجل_السادس",
+        "احمل 0x00050000 في المسجل_الخامس",
+        "احمل 0x00070000 في المسجل_السادس",
         "بحث_عن_أمر:",
         "قارن المسجل_الأول بـ 0xB7D8A7D8",
         "قارن المسجل_الأول بـ 0xB9D8A8D8",

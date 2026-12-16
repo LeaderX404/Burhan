@@ -7,10 +7,13 @@ use burhan_web::compiler::boot_sector::{
     build_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE, SECTOR_SIZE,
 };
 use burhan_web::compiler::emulator::{
-    BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE,
+    BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_OUTPUT_SIZE,
+    STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT,
 };
 
 const DEFAULT_OUTPUT: &str = "compiler.img";
+const SELF_HOST_STEP_LIMIT: usize = 100_000_000;
+const SELF_HOST_DEFAULT_OUTPUT: &str = "bootstrap_compiler_v2.bin";
 
 /// Package an x86-32 payload in a BIOS disk image.
 ///
@@ -120,10 +123,12 @@ fn compile_hello_example() -> Result<(), String> {
     Ok(())
 }
 
-/// Load source bytes into the guest compiler and return the x86-32 bytes it emits.
-fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
-    let source = fs::read(source_path)
-        .map_err(|error| format!("تعذرت قراءة المصدر {}: {error}", source_path.display()))?;
+/// Compile source bytes with an explicitly supplied Stage-1 seed.
+fn compile_guest_source_with_payload(
+    source: &[u8],
+    compiler_payload: &[u8],
+    step_limit: usize,
+) -> Result<Vec<u8>, String> {
     if source.len() > STAGE1_MAX_SOURCE_SIZE {
         return Err(format!(
             "حجم المصدر {} بايت يتجاوز حد Stage 1 البالغ {} بايت.",
@@ -132,9 +137,8 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
         ));
     }
 
-    let compiler_payload = include_bytes!("bootstrap_compiler.bin");
     let compilation =
-        BurhanEmulator::run_kernel_with_memory_input(compiler_payload, &source, DEFAULT_STEP_LIMIT);
+        BurhanEmulator::run_kernel_with_memory_input(compiler_payload, source, step_limit);
     if compilation.stop_reason != Some(StopReason::Halted) {
         return Err(format!(
             "لم ينهِ مترجم الضيف عمله بنجاح: {:?}.",
@@ -148,9 +152,17 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
         .checked_sub(output_start)
         .and_then(|length| length.checked_add(2))
         .ok_or_else(|| "مؤشر خرج Stage 1 لا يشير إلى مخزن التعليمات.".to_owned())?;
+    if output_len > STAGE1_MAX_OUTPUT_SIZE {
+        return Err(format!(
+            "خرج Stage 1 ({output_len} بايت) يتجاوز المساحة الآمنة البالغة {STAGE1_MAX_OUTPUT_SIZE} بايت."
+        ));
+    }
     let output_end_exclusive = output_start
         .checked_add(output_len)
         .ok_or_else(|| "نطاق تعليمات Stage 1 تجاوز المجال.".to_owned())?;
+    if output_end_exclusive > STAGE1_OUTPUT_LIMIT {
+        return Err("خرج Stage 1 تجاوز الحد السابق لذاكرة VGA.".to_owned());
+    }
     let generated = compilation
         .ram
         .get(output_start..output_end_exclusive)
@@ -160,6 +172,167 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
     }
 
     Ok(generated.to_vec())
+}
+
+/// Load a source file into the currently embedded Stage-1 compiler.
+fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
+    let source = fs::read(source_path)
+        .map_err(|error| format!("تعذرت قراءة المصدر {}: {error}", source_path.display()))?;
+    compile_guest_source_with_payload(
+        &source,
+        include_bytes!("bootstrap_compiler.bin"),
+        DEFAULT_STEP_LIMIT,
+    )
+}
+
+/// Compile compiler.burhan through successive guest compiler generations and verify behaviour.
+fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
+    if output_path.file_name().and_then(|name| name.to_str()) == Some("bootstrap_compiler.bin") {
+        return Err(
+            "لن يستبدل --self-host البذرة الحالية؛ اختر اسماً مثل bootstrap_compiler_v2.bin."
+                .to_owned(),
+        );
+    }
+
+    let repository_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let compiler_source_path = repository_root.join("compiler.burhan");
+    let compiler_source = fs::read(&compiler_source_path)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", compiler_source_path.display()))?;
+    let generation_one = include_bytes!("bootstrap_compiler.bin");
+
+    println!(
+        "الاستضافة الذاتية: ترجمة compiler.burhan ({} بايت) بالجيل الأول...",
+        compiler_source.len()
+    );
+    let generation_two = compile_guest_source_with_payload(
+        &compiler_source,
+        generation_one,
+        SELF_HOST_STEP_LIMIT,
+    )?;
+    if generation_two.len() > MAX_BOOT_PAYLOAD_SIZE {
+        return Err(format!(
+            "بذرة الجيل الثاني {} بايت تتجاوز حد حمولة BIOS البالغ {} بايت.",
+            generation_two.len(),
+            MAX_BOOT_PAYLOAD_SIZE,
+        ));
+    }
+
+    println!("الاستضافة الذاتية: إعادة ترجمة compiler.burhan بالجيل الثاني...");
+    let generation_three = compile_guest_source_with_payload(
+        &compiler_source,
+        &generation_two,
+        SELF_HOST_STEP_LIMIT,
+    )?;
+
+    verify_seed_generations(
+        generation_one,
+        &generation_two,
+        &generation_three,
+        repository_root,
+    )?;
+
+    fs::write(output_path, &generation_two)
+        .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
+
+    println!(
+        "نجحت الاستضافة الذاتية: {} ({} بايت).",
+        output_path.display(),
+        generation_two.len()
+    );
+    println!(
+        "التطابق البايتي بين الجيلين الثاني والثالث: {}",
+        if generation_two == generation_three { "نعم" } else { "لا؛ التكافؤ الوظيفي ناجح" }
+    );
+    Ok(())
+}
+
+/// Compare three compiler generations on the same programs and their observable state.
+fn verify_seed_generations(
+    generation_one: &[u8],
+    generation_two: &[u8],
+    generation_three: &[u8],
+    repository_root: &Path,
+) -> Result<(), String> {
+    const COUNTER_ADDRESS: usize = 0x001F_0000;
+    const CASES: [(&str, &str, u32); 4] = [
+        ("examples/stage1_variable.burhan", "", 3),
+        ("examples/sovereign.burhan", "سيادةسيادةسيادة", 3),
+        ("examples/stage1_control_flow.burhan", "مسأبنصثطس", 1),
+        ("examples/first_release.burhan", "دوردوردوردوردوراكتمل", 5),
+    ];
+    let generations: [(&str, &[u8]); 3] = [
+        ("الجيل الأول", generation_one),
+        ("الجيل الثاني", generation_two),
+        ("الجيل الثالث", generation_three),
+    ];
+
+    for (example, expected_output, expected_counter) in CASES {
+        let source_path = repository_root.join(example);
+        let source = fs::read(&source_path).map_err(|error| {
+            format!(
+                "تعذرت قراءة مثال التكافؤ {}: {error}",
+                source_path.display()
+            )
+        })?;
+
+        for (generation_name, compiler_payload) in generations {
+            let generated =
+                compile_guest_source_with_payload(&source, compiler_payload, DEFAULT_STEP_LIMIT)
+                    .map_err(|error| format!("{generation_name} فشل مع {example}: {error}"))?;
+            let execution = BurhanEmulator::run_kernel(&generated);
+            if execution.stop_reason != Some(StopReason::Halted) {
+                return Err(format!(
+                    "{generation_name} لم يتوقف بنجاح مع {example}: {:?}",
+                    execution.stop_reason
+                ));
+            }
+
+            let actual_output = String::from_utf8(execution.console_output).map_err(|error| {
+                format!("{generation_name} أنتج UTF-8 غير صالح مع {example}: {error}")
+            })?;
+            if actual_output != expected_output {
+                return Err(format!(
+                    "{generation_name}: خرج غير مطابق في {example}: المتوقع {expected_output:?}، الفعلي {actual_output:?}"
+                ));
+            }
+
+            let counter = u32::from_le_bytes(
+                execution.ram[COUNTER_ADDRESS..COUNTER_ADDRESS + 4]
+                    .try_into()
+                    .map_err(|_| {
+                        format!("{generation_name} لم ينتج قيمة العداد في {example}")
+                    })?,
+            );
+            if counter != expected_counter {
+                return Err(format!(
+                    "{generation_name}: قيمة العداد غير مطابقة في {example}: المتوقع {expected_counter}، الفعلي {counter}"
+                ));
+            }
+        }
+        println!("تم التحقق من التكافؤ الوظيفي: {example}");
+    }
+
+    Ok(())
+}
+
+/// Export raw x86-32 bytes emitted by the Stage-1 guest compiler.
+fn emit_stage1_file(source_path: &Path, output_path: &Path) -> Result<(), String> {
+    let generated = compile_guest_source(source_path)?;
+    if let Some(parent) = output_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("تعذر إنشاء {}: {error}", parent.display()))?;
+        }
+    }
+    fs::write(output_path, &generated)
+        .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
+    println!(
+        "تم تصدير {} بايت من {} إلى {}.",
+        generated.len(),
+        source_path.display(),
+        output_path.display()
+    );
+    Ok(())
 }
 
 /// Run compiler.burhan as a guest compiler, then execute the x86 bytes it emitted.
@@ -213,6 +386,30 @@ fn run() -> Result<(), String> {
             print!("{output}");
             Ok(())
         }
+        Some("--emit-stage1") => {
+            let source = args.next().ok_or_else(|| {
+                "الاستخدام: cargo run --bin burhan_bootstrap -- --emit-stage1 <source.burhan> <output.bin>"
+                    .to_owned()
+            })?;
+            let output = args.next().ok_or_else(|| {
+                "الاستخدام: cargo run --bin burhan_bootstrap -- --emit-stage1 <source.burhan> <output.bin>"
+                    .to_owned()
+            })?;
+            if args.next().is_some() {
+                return Err("--emit-stage1 يقبل ملف مصدر وملف خرج فقط.".to_owned());
+            }
+            emit_stage1_file(&PathBuf::from(source), &PathBuf::from(output)).map(|_| ())
+        }
+        Some("--self-host") => {
+            let output = args
+                .next()
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(SELF_HOST_DEFAULT_OUTPUT));
+            if args.next().is_some() {
+                return Err("--self-host يقبل مسار ملف خرج واحداً اختيارياً.".to_owned());
+            }
+            build_self_hosted_seed(&output)
+        }
         Some("--compile") => {
             let source = args
                 .next()
@@ -253,6 +450,8 @@ fn run() -> Result<(), String> {
                 "  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]"
             );
             println!("  cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>");
+            println!("  cargo run --bin burhan_bootstrap -- --emit-stage1 <source.burhan> <output.bin>");
+            println!("  cargo run --bin burhan_bootstrap -- --self-host [output.bin]");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
             println!("The precompiled compiler.burhan seed parses source bytes in guest memory and emits x86-32.");
             Ok(())
@@ -276,6 +475,12 @@ mod tests {
 
     use burhan_web::compiler::boot_sector::{build_bootable_image, BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
+
+    #[test]
+    fn compiler_source_fits_stage1_memory_window() {
+        let source = include_bytes!("../../compiler.burhan");
+        assert!(source.len() <= super::STAGE1_MAX_SOURCE_SIZE);
+    }
 
     #[test]
     fn guest_seed_emits_absolute_mov_for_arabic_integer_variable() {

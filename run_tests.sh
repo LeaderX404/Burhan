@@ -92,6 +92,7 @@ if command -v cargo >/dev/null 2>&1; then
     run_native_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
     run_native_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
     run_native_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
+    cargo run --quiet --bin burhan_bootstrap -- --self-host bootstrap_compiler_v2.bin
     cargo run --quiet
     cargo run --quiet -- asm
     cargo run --quiet -- build
@@ -110,6 +111,7 @@ elif command -v docker >/dev/null 2>&1; then
     run_docker_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
     run_docker_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
     run_docker_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --self-host /workspace/bootstrap_compiler_v2.bin
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
     check_disk_image
 else

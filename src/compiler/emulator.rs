@@ -7,11 +7,13 @@ pub const RAM_SIZE: usize = 2 * 1024 * 1024;
 pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
-/// Guest-memory contract used by compiler.burhan when the emulator loads a source file.
-pub const STAGE1_SOURCE_BASE: usize = 0x80000;
-pub const STAGE1_OUTPUT_BASE: usize = 0x90000;
-/// Conservative cap: even four output bytes per source byte plus INT 20h fit before VGA.
-pub const STAGE1_MAX_SOURCE_SIZE: usize = 16_383;
+/// Disjoint guest buffers used by compiler.burhan for source input and x86 output.
+pub const STAGE1_SOURCE_BASE: usize = 0x50000;
+pub const STAGE1_OUTPUT_BASE: usize = 0x70000;
+/// Keep the emitted x86 stream below the VGA framebuffer and the label table at 0xB0000.
+pub const STAGE1_OUTPUT_LIMIT: usize = VGA_BASE;
+pub const STAGE1_MAX_SOURCE_SIZE: usize = STAGE1_OUTPUT_BASE - STAGE1_SOURCE_BASE - 1;
+pub const STAGE1_MAX_OUTPUT_SIZE: usize = STAGE1_OUTPUT_LIMIT - STAGE1_OUTPUT_BASE;
 pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
 pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
 pub const ATA_SECTOR_SIZE: usize = 512;
@@ -203,7 +205,7 @@ impl BurhanEmulator {
 
     /// Run a guest compiler after loading a NUL-terminated UTF-8 source file at STAGE1_SOURCE_BASE.
     /// compiler.burhan reads the file from this guest RAM buffer and writes its x86-32 output
-    /// at STAGE1_OUTPUT_BASE. Inputs are capped so worst-case output stays below VGA.
+    /// at STAGE1_OUTPUT_BASE. The disjoint buffers keep input separate from output and VGA.
     /// The host only performs file-to-memory loading; parsing and emission happen in the guest.
     pub fn run_kernel_with_memory_input(payload: &[u8], input: &[u8], step_limit: usize) -> Self {
         let mut emu = Self::default();
@@ -1562,7 +1564,28 @@ pub fn print_screen_preview(vga_memory: &[u8]) {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod tests {
-    use super::{BurhanEmulator, StopReason, VGA_BASE};
+    use super::{
+        BurhanEmulator, StopReason, STAGE1_MAX_OUTPUT_SIZE, STAGE1_MAX_SOURCE_SIZE,
+        STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT, STAGE1_SOURCE_BASE, VGA_BASE,
+    };
+
+    #[test]
+    fn stage1_source_and_output_buffers_are_disjoint_and_bounded() {
+        assert_eq!(STAGE1_SOURCE_BASE, 0x50000);
+        assert_eq!(STAGE1_OUTPUT_BASE, 0x70000);
+        assert_eq!(STAGE1_OUTPUT_LIMIT, VGA_BASE);
+        assert_eq!(STAGE1_MAX_SOURCE_SIZE, 131_071);
+        assert_eq!(STAGE1_MAX_OUTPUT_SIZE, 196_608);
+        assert_eq!(
+            STAGE1_SOURCE_BASE + STAGE1_MAX_SOURCE_SIZE + 1,
+            STAGE1_OUTPUT_BASE
+        );
+        assert_eq!(
+            STAGE1_OUTPUT_BASE + STAGE1_MAX_OUTPUT_SIZE,
+            STAGE1_OUTPUT_LIMIT
+        );
+        assert!(STAGE1_OUTPUT_LIMIT < 0xB0000);
+    }
 
     #[test]
     fn virtual_disk_is_ten_megabytes_and_round_trips_bfs_records() {
