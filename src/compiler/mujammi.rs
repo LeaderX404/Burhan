@@ -4814,13 +4814,13 @@ mod bootstrap_frontend_tests {
     #[test]
     fn bootstrap_mode_preserves_multiple_returns_on_plain_labels() {
         let source = concat!(
-            "نادِ دالة_إجراء\\n",
-            "اقفز إلى نهاية_البرنامج\\n",
-            "دالة_إجراء:\\n",
-            "ارجع\\n",
-            "مسار_بديل:\\n",
-            "ارجع\\n",
-            "نهاية_البرنامج:\\n",
+            "نادِ دالة_إجراء\n",
+            "اقفز إلى نهاية_البرنامج\n",
+            "دالة_إجراء:\n",
+            "ارجع\n",
+            "مسار_بديل:\n",
+            "ارجع\n",
+            "نهاية_البرنامج:\n",
         );
         let (statements, _, _) = parse_program_with_options(source, true).unwrap();
 
