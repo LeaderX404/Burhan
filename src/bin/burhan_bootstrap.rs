@@ -293,7 +293,16 @@ mod tests {
         let encoded = generated
             .windows(expected.len())
             .find(|window| *window == expected.as_slice())
-            .expect("the guest seed must emit C7 05 <0x001F0000> 03 00 00 00");
+            .unwrap_or_else(|| {
+                let machine_code = generated
+                    .iter()
+                    .map(|byte| format!("{byte:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                panic!(
+                    "the guest seed must emit C7 05 <0x001F0000> 03 00 00 00; generated x86-32={machine_code}"
+                );
+            });
         println!(
             "Stage-1 bytes: {}",
             encoded.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join(" ")
