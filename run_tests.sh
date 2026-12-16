@@ -71,7 +71,7 @@ check_disk_image() {
         return 1
     fi
 
-    signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \\n')"
+    signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \n')"
     if [ "$signature" != "55aa" ]; then
         echo "Invalid BIOS boot signature: $signature" >&2
         return 1
