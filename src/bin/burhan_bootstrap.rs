@@ -389,4 +389,56 @@ mod tests {
         assert_eq!(execution.stop_reason, Some(StopReason::Halted));
         assert_eq!(execution.console_output, "التحية".as_bytes());
     }
+    #[test]
+    fn guest_seed_preserves_integer_literal_before_line_ending() {
+        const VARIABLE_ADDRESS: usize = 0x001F_0000;
+        const MOV_PREFIX: [u8; 6] = [0xC7, 0x05, 0x00, 0x00, 0x1F, 0x00];
+
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-integer-literal-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "اجعل عداد = 3\\n").unwrap();
+
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+
+        let mov_offset = generated
+            .windows(MOV_PREFIX.len())
+            .position(|window| window == MOV_PREFIX.as_slice())
+            .unwrap_or_else(|| {
+                let machine_code = generated
+                    .iter()
+                    .map(|byte| format!("{byte:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                panic!(
+                    "missing C7 05 <0x001F0000> instruction; generated x86-32={machine_code}"
+                );
+            });
+
+        let value_offset = mov_offset + MOV_PREFIX.len();
+        let value = generated
+            .get(value_offset..value_offset + 4)
+            .expect("truncated immediate value after C7 05 address");
+
+        assert_ne!(
+            value,
+            &[0x0A, 0x00, 0x00, 0x00],
+            "the integer literal was replaced by the line-ending byte 0x0A"
+        );
+        assert_eq!(
+            value,
+            &[0x03, 0x00, 0x00, 0x00],
+            "expected C7 05 <0x001F0000> 03 00 00 00"
+        );
+
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(
+            &execution.ram[VARIABLE_ADDRESS..VARIABLE_ADDRESS + 4],
+            &[0x03, 0x00, 0x00, 0x00]
+        );
+    }
+
 }
