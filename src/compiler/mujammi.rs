@@ -3842,6 +3842,10 @@ fn compile_baremetal_program_with_options(
                 if code_labels.insert(name.clone(), *offset).is_some() {
                     return Err(format!("العلامة «{name}» مكررة."));
                 }
+                // In the bootstrap seed, procedures are plain labels with CALL/RET.
+                if allow_label_subroutines {
+                    function_labels.insert(name.clone(), *offset);
+                }
             }
             Statement::FunctionLabel(name) => {
                 if code_labels.insert(name.clone(), *offset).is_some() {
@@ -4831,6 +4835,10 @@ mod bootstrap_frontend_tests {
         assert!(statements.iter().any(|statement| matches!(
             statement,
             super::Statement::Label(name) if name == "دالة_إجراء"
+        )));
+        assert!(statements.iter().any(|statement| matches!(
+            statement,
+            super::Statement::Call(name) if name == "دالة_إجراء"
         )));
         assert_eq!(
             statements.iter()
