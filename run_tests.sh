@@ -88,6 +88,7 @@ if command -v cargo >/dev/null 2>&1; then
     run_native_stage1_check examples/stage1_variable.burhan ""
     run_native_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
     run_native_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
+    run_native_stage1_check examples/first_release.burhan "دوردوردوردوراكتمل"
 
     cargo test --all-targets --features unit-tests
     cargo run --quiet
@@ -104,6 +105,7 @@ elif command -v docker >/dev/null 2>&1; then
     run_docker_stage1_check examples/stage1_variable.burhan ""
     run_docker_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
     run_docker_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
+    run_docker_stage1_check examples/first_release.burhan "دوردوردوردوراكتمل"
 
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust test --all-targets --features unit-tests
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
