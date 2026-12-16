@@ -1,61 +1,118 @@
 #!/usr/bin/env sh
 #
-# Build and verify the ATA PIO hard-disk image.
-#
-# Local usage:
-#   sh run_tests.sh
-#
-# On Linux x86_64 with QEMU installed, launch the generated image manually:
-#   qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c
+# Build, regenerate, and verify the Burhan bootstrap compiler and ATA PIO image.
+# Run with: sh run_tests.sh
 
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-run_cargo_checks() {
+MAX_BOOT_PAYLOAD_SIZE=458752
+
+check_bootstrap_seed_size() {
+    if [ ! -f src/bin/bootstrap_compiler.bin ]; then
+        echo "src/bin/bootstrap_compiler.bin was not generated." >&2
+        return 1
+    fi
+
+    seed_size="$(wc -c < src/bin/bootstrap_compiler.bin | tr -d ' ')"
+    if [ "$seed_size" -gt "$MAX_BOOT_PAYLOAD_SIZE" ]; then
+        over_by=$((seed_size - MAX_BOOT_PAYLOAD_SIZE))
+        echo "Bootstrap seed exceeds MAX_BOOT_PAYLOAD_SIZE: $seed_size > $MAX_BOOT_PAYLOAD_SIZE (over by $over_by bytes)." >&2
+        return 1
+    fi
+
+    echo "Bootstrap seed size: $seed_size / $MAX_BOOT_PAYLOAD_SIZE bytes."
+}
+
+check_stage1_output() {
+    source_file="$1"
+    expected_output="$2"
+    command_output="$3"
+
+    actual_output="$(printf '%s\n' "$command_output" |
+        sed -n '/^--- خرج البرنامج المنفّذ في محاكي Rust ---$/,$p' |
+        sed '1d')"
+
+    if [ "$actual_output" != "$expected_output" ]; then
+        echo "Unexpected Stage-1 output for $source_file." >&2
+        echo "Expected: $expected_output" >&2
+        echo "Actual:   $actual_output" >&2
+        return 1
+    fi
+
+    echo "Stage-1 output verified: $source_file"
+}
+
+run_native_stage1_check() {
+    source_file="$1"
+    expected_output="$2"
+    output="$(cargo run --quiet --bin burhan_bootstrap -- --run-stage1 "$source_file")"
+    check_stage1_output "$source_file" "$expected_output" "$output"
+}
+
+run_docker_stage1_check() {
+    source_file="$1"
+    expected_output="$2"
+    output="$(docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --run-stage1 "$source_file")"
+    check_stage1_output "$source_file" "$expected_output" "$output"
+}
+
+check_disk_image() {
+    if [ ! -f burhan.img ]; then
+        echo "burhan.img was not created." >&2
+        return 1
+    fi
+
+    image_size="$(wc -c < burhan.img | tr -d ' ')"
+    if [ "$image_size" != "10485760" ]; then
+        echo "Unexpected ATA disk image size: $image_size" >&2
+        return 1
+    fi
+
+    signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \\n')"
+    if [ "$signature" != "55aa" ]; then
+        echo "Invalid BIOS boot signature: $signature" >&2
+        return 1
+    fi
+
+    echo "ATA disk image checks passed: 10 MiB and boot signature 55 AA."
+}
+
+if command -v cargo >/dev/null 2>&1; then
+    echo "Rust toolchain found. Regenerating the bootstrap seed..."
     cargo run --quiet --bin burhan_bootstrap -- --rebuild-seed
-    cargo run --quiet --bin burhan_bootstrap -- --run-stage1 examples/stage1_variable.burhan
+    check_bootstrap_seed_size
+
+    run_native_stage1_check examples/stage1_variable.burhan ""
+    run_native_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
+    run_native_stage1_check examples/stage1_control_flow.burhan "أبن"
+
     cargo test --all-targets --features unit-tests
     cargo run --quiet
     cargo run --quiet -- asm
     cargo run --quiet -- build
-}
-
-if command -v cargo >/dev/null 2>&1; then
-    echo "Rust toolchain found. Running tests and building the ATA PIO image..."
-    run_cargo_checks
+    check_disk_image
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
+
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --rebuild-seed
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --run-stage1 examples/stage1_variable.burhan
+    check_bootstrap_seed_size
+
+    run_docker_stage1_check examples/stage1_variable.burhan ""
+    run_docker_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
+    run_docker_stage1_check examples/stage1_control_flow.burhan "أبن"
+
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust test --all-targets --features unit-tests
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
+    check_disk_image
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
     echo "Install Rust, then run: sh run_tests.sh" >&2
     exit 127
 fi
-
-if [ ! -f burhan.img ]; then
-    echo "burhan.img was not created." >&2
-    exit 1
-fi
-
-image_size="$(wc -c < burhan.img | tr -d ' ')"
-if [ "$image_size" != "10485760" ]; then
-    echo "Unexpected ATA disk image size: $image_size" >&2
-    exit 1
-fi
-
-signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \n')"
-if [ "$signature" != "55aa" ]; then
-    echo "Invalid BIOS boot signature: $signature" >&2
-    exit 1
-fi
-
-echo "ATA disk image checks passed: 10 MiB and boot signature 55 AA."
 
 if command -v qemu-system-i386 >/dev/null 2>&1; then
     echo "QEMU is installed. Launch with:"
