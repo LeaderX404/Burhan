@@ -337,9 +337,33 @@ mod tests {
 
     #[test]
     fn guest_seed_executes_the_sovereign_loop_condition() {
+        const COUNTER_ADDRESS: usize = 0x001F_0000;
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/sovereign.burhan");
-        let output = super::run_guest_stage1_file(&path).unwrap();
-        assert_eq!(output, "سيادةسيادةسيادة");
+        let generated = super::compile_guest_source(&path).unwrap();
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+
+        let output = String::from_utf8(execution.console_output).unwrap();
+        let counter = u32::from_le_bytes(
+            execution.ram[COUNTER_ADDRESS..COUNTER_ADDRESS + 4]
+                .try_into()
+                .unwrap(),
+        );
+        let machine_code = generated
+            .iter()
+            .map(|byte| format!("{byte:02X}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        assert_eq!(
+            output,
+            "سيادةسيادةسيادة",
+            "guest loop diagnostic: counter={counter}; generated x86-32={machine_code}"
+        );
+        assert_eq!(
+            counter, 3,
+            "guest loop must leave its counter at 3; output={output:?}; generated x86-32={machine_code}"
+        );
     }
 
     #[test]
