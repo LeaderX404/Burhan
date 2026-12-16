@@ -4846,6 +4846,9 @@ mod bootstrap_frontend_tests {
                 .count(),
             2
         );
+        let payload =
+            super::compile_baremetal_program_with_options(source, true).unwrap();
+        assert!(!payload.is_empty());
         assert!(parse_program("ارجع").is_err());
     }
 
