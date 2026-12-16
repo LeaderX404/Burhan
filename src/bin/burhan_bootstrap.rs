@@ -91,6 +91,26 @@ fn compile_seed_image() -> Result<(), String> {
     Ok(())
 }
 
+
+/// Rebuild the embedded Stage-1 seed from compiler.burhan using the existing Stage-0 compiler.
+fn rebuild_bootstrap_seed() -> Result<(), String> {
+    let stage1_source = include_str!("../../compiler.burhan");
+    let payload = burhan_web::compiler::mujammi::compile_bootstrap_compiler(stage1_source)?;
+    if payload.is_empty() {
+        return Err("أنتج Stage-0 بذرة Stage-1 فارغة.".to_owned());
+    }
+
+    let output_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/bin/bootstrap_compiler.bin");
+    fs::write(&output_path, &payload)
+        .map_err(|error| format!("تعذرت إعادة توليد بذرة Stage-1: {error}"))?;
+    println!(
+        "أُعيد توليد bootstrap_compiler.bin من compiler.burhan عبر Stage-0 ({} بايت).",
+        payload.len()
+    );
+    Ok(())
+}
+
 /// Build hello.img by running the guest compiler on examples/hello.burhan.
 ///
 /// compiler.burhan now reads a NUL-terminated source buffer supplied by its
@@ -164,6 +184,12 @@ fn run() -> Result<(), String> {
 
     match mode.as_deref() {
         None => compile_seed_image(),
+        Some("--rebuild-seed") => {
+            if args.next().is_some() {
+                return Err("--rebuild-seed لا يقبل وسائط إضافية.".to_owned());
+            }
+            rebuild_bootstrap_seed()
+        }
         Some("--run-stage1") => {
             let source = args.next().ok_or_else(|| {
                 "الاستخدام: cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>"
@@ -216,6 +242,7 @@ fn run() -> Result<(), String> {
         Some("--help") | Some("-h") => {
             println!("Burhan Stage-1 guest compiler");
             println!("  cargo run --bin burhan_bootstrap");
+            println!("  cargo run --bin burhan_bootstrap -- --rebuild-seed");
             println!("      compiler.burhan -> compiler.img");
             println!(
                 "  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]"
@@ -244,6 +271,56 @@ mod tests {
 
     use burhan_web::compiler::boot_sector::{build_bootable_image, BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
+
+    #[test]
+    fn guest_seed_emits_absolute_mov_for_arabic_integer_variable() {
+        const VARIABLE_ADDRESS: usize = 0x001F_0000;
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-variable-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "اجعل عداد = 3\\n").unwrap();
+
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+
+        let expected = [0xC7, 0x05, 0x00, 0x00, 0x1F, 0x00, 0x03, 0x00, 0x00, 0x00];
+        let encoded = generated
+            .windows(expected.len())
+            .find(|window| *window == expected)
+            .expect("the guest seed must emit C7 05 <0x001F0000> 03 00 00 00");
+        println!(
+            "Stage-1 bytes: {}",
+            encoded.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join(" ")
+        );
+
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(
+            execution.ram[VARIABLE_ADDRESS..VARIABLE_ADDRESS + 4],
+            [0x03, 0x00, 0x00, 0x00]
+        );
+    }
+
+    #[test]
+    fn guest_seed_reports_signed_32_bit_overflow_in_arabic() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-variable-overflow-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "اجعل عدد = 2147483648\\n").unwrap();
+
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        let execution = BurhanEmulator::run_kernel(&generated);
+
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        let output = String::from_utf8(execution.console_output).unwrap();
+        assert!(
+            output.contains("خطأ"),
+            "expected an Arabic error message, got: {output:?}"
+        );
+    }
 
     #[test]
     fn guest_compiler_handles_multiple_prints_and_skips_comment_lines() {
