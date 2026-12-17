@@ -806,13 +806,16 @@ mod tests {
         ));
         std::fs::write(
             &source_path,
-            "اطرح 0x10 من المسجل_الثالث\nاطرح المسجل_الأول من المسجل_الثالث\n",
+            "اطرح 0x10 من المسجل_الثالث\nاطرح المسجل_الأول من المسجل_الثالث\nاطبع \\"SUB\\"\n",
         )
         .unwrap();
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
         assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xE9, 0x10, 0x00, 0x00, 0x00]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x29, 0xC1]));
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(String::from_utf8(execution.console_output).unwrap(), "SUB");
     }
 
     #[test]
