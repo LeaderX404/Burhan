@@ -9,6 +9,7 @@ use burhan_web::compiler::boot_sector::{
 use burhan_web::compiler::emulator::{
     BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_OUTPUT_SIZE,
     STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT,
+    STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC, STAGE1_RESULT_STATUS_SUCCESS,
 };
 
 const DEFAULT_OUTPUT: &str = "compiler.img";
@@ -146,28 +147,81 @@ fn compile_guest_source_with_payload(
         ));
     }
 
-    let output_end = compilation.registers[5] as usize; // EDI points at INT 20h.
-    let output_start = STAGE1_OUTPUT_BASE;
-    let output_len = output_end
-        .checked_sub(output_start)
-        .and_then(|length| length.checked_add(2))
-        .ok_or_else(|| "مؤشر خرج Stage 1 لا يشير إلى مخزن التعليمات.".to_owned())?;
-    if output_len > STAGE1_MAX_OUTPUT_SIZE {
+    let read_result = |offset: usize| -> Result<u32, String> {
+        let address = STAGE1_RESULT_BASE
+            .checked_add(offset)
+            .and_then(|value| value.checked_add(4).map(|end| (value, end)))
+            .ok_or_else(|| "عنوان سجل نتيجة Stage 1 تجاوز المجال.".to_owned())?;
+        let bytes = compilation.ram
+            .get(address.0..address.1)
+            .ok_or_else(|| "سجل نتيجة Stage 1 خارج RAM المحاكي.".to_owned())?;
+        Ok(u32::from_le_bytes(bytes.try_into().expect("four-byte result field")))
+    };
+    let magic = read_result(0)?;
+    if magic != STAGE1_RESULT_MAGIC {
         return Err(format!(
-            "خرج Stage 1 ({output_len} بايت) يتجاوز المساحة الآمنة البالغة {STAGE1_MAX_OUTPUT_SIZE} بايت."
+            "مترجم Stage 1 لم يعلن بروتوكول النتيجة BRH1 (0x{magic:08X})؛ رُفض الخرج."
         ));
     }
+
+    let status = read_result(4)?;
+    let reported_len = read_result(8)? as usize;
+    let error_offset = read_result(12)?;
+    let error_code = read_result(16)?;
+    if status != STAGE1_RESULT_STATUS_SUCCESS {
+        let offset = usize::try_from(error_offset)
+            .map_err(|_| "إزاحة خطأ Stage 1 لا يمكن تمثيلها على المضيف.".to_owned())?;
+        if offset > source.len() {
+            return Err(format!(
+                "بروتوكول خطأ Stage 1 غير صالح: source_offset={error_offset} خارج مصدر بطول {} بايت.",
+                source.len()
+            ));
+        }
+        let line = source[..offset].iter().filter(|&&byte| byte == b'\n').count() + 1;
+        let line_start = source[..offset]
+            .iter()
+            .rposition(|&byte| byte == b'\n')
+            .map_or(0, |position| position + 1);
+        let column = source[line_start..offset]
+            .iter()
+            .filter(|&&byte| byte & 0xC0 != 0x80)
+            .count() + 1;
+        return Err(format!(
+            "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset} (السطر {line}، العمود {column})."
+        ));
+    }
+    if reported_len < 2 {
+        return Err(format!(
+            "مترجم Stage 1 أعلن نجاحاً بطول خرج غير صالح: {reported_len}."
+        ));
+    }
+    if reported_len > STAGE1_MAX_OUTPUT_SIZE {
+        return Err(format!(
+            "خرج Stage 1 ({reported_len} بايت) يتجاوز المساحة الآمنة البالغة {STAGE1_MAX_OUTPUT_SIZE} بايت."
+        ));
+    }
+
+    let output_start = STAGE1_OUTPUT_BASE;
     let output_end_exclusive = output_start
-        .checked_add(output_len)
+        .checked_add(reported_len)
         .ok_or_else(|| "نطاق تعليمات Stage 1 تجاوز المجال.".to_owned())?;
     if output_end_exclusive > STAGE1_OUTPUT_LIMIT {
         return Err("خرج Stage 1 تجاوز الحد السابق لذاكرة VGA.".to_owned());
     }
-    let generated = compilation
-        .ram
+    let expected_edi = output_start
+        .checked_add(reported_len - 2)
+        .ok_or_else(|| "مؤشر خرج Stage 1 تجاوز المجال.".to_owned())?;
+    let actual_edi = compilation.registers[5] as usize;
+    if actual_edi != expected_edi {
+        return Err(format!(
+            "تناقض بروتوكول Stage 1: EDI=0x{actual_edi:X}، والطول المعلن يتطلب 0x{expected_edi:X}."
+        ));
+    }
+
+    let generated = compilation.ram
         .get(output_start..output_end_exclusive)
         .ok_or_else(|| "خرج مترجم الضيف يقع خارج RAM المحاكي.".to_owned())?;
-    if generated.len() < 2 || generated[generated.len() - 2..] != [0xCD, 0x20] {
+    if generated[generated.len() - 2..] != [0xCD, 0x20] {
         return Err("خرج مترجم الضيف لا ينتهي بتعليمة INT 20h.".to_owned());
     }
 
@@ -185,6 +239,32 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
     )
 }
 
+/// Refuse self-hosting until the guest parser covers the compiler's actual source language.
+fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
+    use std::collections::BTreeMap;
+    let mut unsupported = BTreeMap::<String, (usize, usize, String)>::new();
+    for (line_index, raw_line) in source.lines().enumerate() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') || line.ends_with(':') { continue; }
+        let command = line.split_whitespace().next().unwrap_or("");
+        let unsupported_form = match command {
+            "احمل" => None,
+            "اجمع" => None,
+            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" | "خزّن" | "قارن" | "قناع" | "اطرح" | "زد" | "أزح" | "ضم" => None,
+            _ => Some(command),
+        };
+        if let Some(label) = unsupported_form {
+            let entry = unsupported.entry(label.to_owned()).or_insert((0, line_index + 1, line.to_owned()));
+            entry.0 += 1;
+        }
+    }
+    if unsupported.is_empty() { return Ok(()); }
+    let details = unsupported.iter().map(|(name, (count, line, example))|
+        format!("{name} ({count} موضعاً؛ أول ظهور في السطر {line}: {example})")
+    ).collect::<Vec<_>>().join("\n");
+    Err(format!("الاستضافة الذاتية موقوفة بأمان: محلل Stage 1 لا يغطي لغة compiler.burhan بعد.\nالتعليمات/الصيغ غير المدعومة:\n{details}"))
+}
+
 /// Compile compiler.burhan through successive guest compiler generations and verify behaviour.
 fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     if output_path.file_name().and_then(|name| name.to_str()) == Some("bootstrap_compiler.bin") {
@@ -198,6 +278,9 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     let compiler_source_path = repository_root.join("compiler.burhan");
     let compiler_source = fs::read(&compiler_source_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", compiler_source_path.display()))?;
+    let compiler_source_text = std::str::from_utf8(&compiler_source)
+        .map_err(|error| format!("compiler.burhan ليس UTF-8 صالحاً: {error}"))?;
+    validate_stage1_self_host_surface(compiler_source_text)?;
     let generation_one = include_bytes!("bootstrap_compiler.bin");
 
     println!(
@@ -476,6 +559,84 @@ mod tests {
     use burhan_web::compiler::boot_sector::{build_bootable_image, BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
 
+    fn mock_stage1_result_compiler(status: u32, output_len: u32, error_offset: u32, set_output: bool) -> Vec<u8> {
+        use burhan_web::compiler::emulator::{STAGE1_OUTPUT_BASE, STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC};
+        let mut code = Vec::new();
+        if set_output {
+            code.push(0xBF);
+            code.extend_from_slice(&(STAGE1_OUTPUT_BASE as u32).to_le_bytes());
+            code.extend_from_slice(&[0xC7, 0x07, 0x20, 0xCD, 0x00, 0x00]);
+        }
+        for (offset, value) in [(0usize, STAGE1_RESULT_MAGIC), (4, status), (8, output_len), (12, error_offset), (16, 0u32)] {
+            code.push(0xB8);
+            code.extend_from_slice(&value.to_le_bytes());
+            code.push(0xA3);
+            code.extend_from_slice(&((STAGE1_RESULT_BASE + offset) as u32).to_le_bytes());
+        }
+        code.extend_from_slice(&[0xCD, 0x20]);
+        code
+    }
+
+    #[test]
+    fn guest_seed_rejects_halted_payload_without_result_protocol() {
+        let error = super::compile_guest_source_with_payload(b"x", &[0xCD, 0x20], 100).unwrap_err();
+        assert!(error.contains("لم يعلن بروتوكول النتيجة"));
+    }
+
+    #[test]
+    fn guest_seed_rejects_explicit_parse_error_even_when_payload_halts() {
+        let payload = mock_stage1_result_compiler(2, 0, 0, false);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("status=2"));
+        assert!(error.contains("source_offset"));
+    }
+
+    #[test]
+    fn guest_seed_reports_error_source_line_and_column() {
+        let payload = mock_stage1_result_compiler(2, 0, 5, false);
+        let error = super::compile_guest_source_with_payload(b"one\ntwo", &payload, 100)
+            .unwrap_err();
+        assert!(error.contains("السطر 2، العمود 2"), "{error}");
+    }
+
+    #[test]
+    fn guest_seed_rejects_error_offset_outside_source() {
+        let payload = mock_stage1_result_compiler(2, 0, 2, false);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("source_offset=2"));
+        assert!(error.contains("خارج مصدر"));
+    }
+
+    #[test]
+    fn guest_seed_accepts_only_consistent_success_metadata() {
+        let payload = mock_stage1_result_compiler(1, 2, u32::MAX, true);
+        let generated = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap();
+        assert_eq!(generated, [0xCD, 0x20]);
+    }
+
+    #[test]
+    fn guest_seed_rejects_output_length_that_disagrees_with_edi() {
+        let payload = mock_stage1_result_compiler(1, 3, u32::MAX, true);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("تناقض بروتوكول Stage 1"));
+    }
+
+    #[test]
+    fn self_host_preflight_reports_unknown_instruction_families() {
+        let source = "احمل [المسجل_الثالث] في المسجل_الأول\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\nتعليمة_غير_مدعومة 7\n";
+        let error = super::validate_stage1_self_host_surface(source).unwrap_err();
+        assert!(error.contains("تعليمة_غير_مدعومة"));
+        assert!(!error.contains("احمل"));
+        assert!(!error.contains("خزّن"));
+        assert!(!error.contains("نادِ"));
+    }
+
+    #[test]
+    fn compiler_source_preflight_accepts_all_instruction_families() {
+        let source = include_str!("../../compiler.burhan");
+        super::validate_stage1_self_host_surface(source).unwrap();
+    }
+
     #[test]
     fn compiler_source_fits_stage1_memory_window() {
         let source = include_bytes!("../../compiler.burhan");
@@ -547,6 +708,193 @@ mod tests {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/stage1_guest_reader.burhan");
         let output = super::run_guest_stage1_file(&path).unwrap();
         assert_eq!(output, "مرحبا برهان");
+    }
+
+    #[test]
+    fn guest_seed_resolves_forward_calls_and_returns() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-call-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "نادِ وظيفة\nاقفز إلى نهاية\nوظيفة:\nاطبع \"أ\"\nارجع\nنهاية:\n",
+        )
+        .unwrap();
+
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(String::from_utf8(execution.console_output).unwrap(), "أ");
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_register_and_indirect_mov_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-mov-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "احمل 0x12345678 في المسجل_السادس\nاحمل المسجل_السادس في المسجل_الثالث\nاحمل [المسجل_الثالث] في المسجل_الرابع\nاحمل 1 في المسجل_الأول\nاحمل 2 في المسجل_الثاني\nاحمل 3 في المسجل_الخامس\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBF, 0x78, 0x56, 0x34, 0x12]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xB8, 1, 0, 0, 0]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBB, 2, 0, 0, 0]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBE, 3, 0, 0, 0]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x89, 0xF9]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x8B, 0x11]));
+    }
+
+    #[test]
+    fn guest_seed_emits_register_inc_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-inc-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "زد المسجل_السادس\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(3).any(|bytes| bytes == [0x47, 0xCD, 0x20]));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_shift_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-shl-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "أزح 3 في المسجل_الثالث\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(3).any(|bytes| bytes == [0xC1, 0xE1, 0x03]));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_or_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-or-immediate-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "ضم 0xC009 في المسجل_الأول\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xC8, 0x09, 0xC0, 0x00, 0x00]));
+    }
+
+    #[test]
+    fn guest_seed_emits_register_or_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-or-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "ضم المسجل_الأول في المسجل_الثالث\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(2).any(|bytes| bytes == [0x09, 0xC1]));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_and_register_sub_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-sub-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "اطرح 0x10 من المسجل_الثالث\nاطرح المسجل_الأول من المسجل_الثالث\nاطبع \"SUB\"\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xE9, 0x10, 0x00, 0x00, 0x00]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x29, 0xC1]));
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(String::from_utf8(execution.console_output).unwrap(), "SUB");
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_and_for_any_register() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-and-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "قناع 0xFF في المسجل_السادس\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xE7, 0xFF, 0x00, 0x00, 0x00]));
+    }
+
+    #[test]
+    fn guest_seed_emits_register_and_immediate_cmp_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-cmp-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "قارن المسجل_الأول بـ 0x12345678\nقارن المسجل_الثالث بـ المسجل_الثاني\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xF8, 0x78, 0x56, 0x34, 0x12]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x39, 0xD9]));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_and_register_add_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-add-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "اجمع 0x10 في المسجل_الثالث\nاجمع المسجل_الأول في المسجل_الثالث\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xC1, 0x10, 0x00, 0x00, 0x00]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x01, 0xC1]));
+    }
+
+    #[test]
+    fn guest_seed_emits_indirect_register_store() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-store-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "خزّن المسجل_الأول في [المسجل_الثالث]\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(
+            generated.windows(2).any(|bytes| bytes == [0x89, 0x01]),
+            "missing MOV [ECX], EAX encoding"
+        );
+    }
+
+    #[test]
+    fn guest_seed_emits_zero_and_interrupt_opcodes() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-opcodes-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "صفّر\nمقاطعة 0x20\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(4).any(|bytes| bytes == [0x31, 0xC0, 0xCD, 0x20]));
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
     }
 
     #[test]

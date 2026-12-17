@@ -8,12 +8,20 @@ pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
 /// Disjoint guest buffers used by compiler.burhan for source input and x86 output.
-pub const STAGE1_SOURCE_BASE: usize = 0x50000;
+pub const STAGE1_SOURCE_BASE: usize = 0x40000;
 pub const STAGE1_OUTPUT_BASE: usize = 0x70000;
 /// Keep the emitted x86 stream below the VGA framebuffer and the label table at 0xB0000.
 pub const STAGE1_OUTPUT_LIMIT: usize = VGA_BASE;
 pub const STAGE1_MAX_SOURCE_SIZE: usize = STAGE1_OUTPUT_BASE - STAGE1_SOURCE_BASE - 1;
 pub const STAGE1_MAX_OUTPUT_SIZE: usize = STAGE1_OUTPUT_LIMIT - STAGE1_OUTPUT_BASE;
+/// Fixed result block written by compiler.burhan for the host-side loader.
+pub const STAGE1_RESULT_BASE: usize = 0x000C_F000;
+pub const STAGE1_RESULT_MAGIC: u32 = 0x3148_5242; // BRH1
+pub const STAGE1_RESULT_SIZE: usize = 20;
+pub const STAGE1_RESULT_STATUS_PENDING: u32 = 0;
+pub const STAGE1_RESULT_STATUS_SUCCESS: u32 = 1;
+pub const STAGE1_RESULT_STATUS_SOURCE_ERROR: u32 = 2;
+pub const STAGE1_RESULT_STATUS_SEMANTIC_ERROR: u32 = 3;
 pub const DEFAULT_STEP_LIMIT: usize = 2_000_000;
 pub const VIRTUAL_DISK_SIZE: usize = 10 * 1024 * 1024;
 pub const ATA_SECTOR_SIZE: usize = 512;
@@ -1566,15 +1574,16 @@ pub fn print_screen_preview(vga_memory: &[u8]) {
 mod tests {
     use super::{
         BurhanEmulator, StopReason, STAGE1_MAX_OUTPUT_SIZE, STAGE1_MAX_SOURCE_SIZE,
-        STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT, STAGE1_SOURCE_BASE, VGA_BASE,
+        STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT, STAGE1_RESULT_BASE, STAGE1_RESULT_SIZE,
+        STAGE1_SOURCE_BASE, VGA_BASE,
     };
 
     #[test]
     fn stage1_source_and_output_buffers_are_disjoint_and_bounded() {
-        assert_eq!(STAGE1_SOURCE_BASE, 0x50000);
+        assert_eq!(STAGE1_SOURCE_BASE, 0x40000);
         assert_eq!(STAGE1_OUTPUT_BASE, 0x70000);
         assert_eq!(STAGE1_OUTPUT_LIMIT, VGA_BASE);
-        assert_eq!(STAGE1_MAX_SOURCE_SIZE, 131_071);
+        assert_eq!(STAGE1_MAX_SOURCE_SIZE, 196_607);
         assert_eq!(STAGE1_MAX_OUTPUT_SIZE, 196_608);
         assert_eq!(
             STAGE1_SOURCE_BASE + STAGE1_MAX_SOURCE_SIZE + 1,
@@ -1585,6 +1594,9 @@ mod tests {
             STAGE1_OUTPUT_LIMIT
         );
         assert!(STAGE1_OUTPUT_LIMIT < 0xB0000);
+        assert_eq!(STAGE1_RESULT_BASE, 0xCF000);
+        assert!(STAGE1_RESULT_BASE + STAGE1_RESULT_SIZE <= 0xCFF00);
+        assert!(STAGE1_RESULT_BASE >= 0xC4500);
     }
 
     #[test]

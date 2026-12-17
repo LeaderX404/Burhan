@@ -1741,11 +1741,10 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
     let dst = register_code(destination)
         .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
 
-    if mnemonic == "XOR" || mnemonic == "OR" {
+    if mnemonic == "XOR" {
         let src = register_code(source)
             .ok_or_else(|| format!("{mnemonic} في هدف 32-bit يتطلب مسجلين."))?;
-        let opcode = if mnemonic == "XOR" { 0x31 } else { 0x09 };
-        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+        return Ok(vec![0x31, 0xC0 | (src << 3) | dst]);
     }
 
     if mnemonic == "SHL" {
@@ -4054,13 +4053,12 @@ fn compile_baremetal_program_with_options(
 }
 
 /// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
-/// The source scans a guest-memory UTF-8 file at runtime and emits x86-32
-/// terminal writes into a separate output buffer. The guest parser currently
-/// handles اطبع string literals; the Rust Stage 1 reference handles the first
-/// four language constructs.
+/// The source contains a two-pass guest compiler that reads a UTF-8 source
+/// buffer and emits x86-32 code into a separate output region. The Stage-1
+/// self-hosting path separately verifies Seed-1, Seed-2, and Seed-3 behavior.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     let required_fragments = [
-        "احمل 0x00050000 في المسجل_الخامس",
+        "احمل 0x00040000 في المسجل_الخامس",
         "احمل 0x00070000 في المسجل_السادس",
         "بحث_عن_أمر:",
         "قارن المسجل_الأول بـ 0xB7D8A7D8",
@@ -4902,6 +4900,15 @@ mod bootstrap_frontend_tests {
         assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
         assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
         assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
+        assert_eq!(
+            encode_baremetal_instruction("OR EAX, 0xC009").unwrap(),
+            [0x81, 0xC8, 0x09, 0xC0, 0x00, 0x00]
+        );
+        assert_eq!(
+            encode_baremetal_instruction("OR ECX, EAX").unwrap(),
+            [0x09, 0xC1]
+        );
+
     }
 
     #[test]
