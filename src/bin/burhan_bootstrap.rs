@@ -258,7 +258,7 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
                     && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
                 if supported { None } else { Some("اجمع: صيغة/معامل خارج subset الضيف") }
             }
-            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" => None,
+            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" | "خزّن" => None,
             _ => Some(command),
         };
         if let Some(label) = unsupported_form {
@@ -626,7 +626,7 @@ mod tests {
         let source = "احمل 7 في المسجل_الثالث\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\n";
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
         assert!(error.contains("احمل: صيغة/معامل"));
-        assert!(error.contains("خزّن"));
+        assert!(!error.contains("خزّن"));
         assert!(!error.contains("نادِ"));
     }
 
@@ -634,7 +634,7 @@ mod tests {
     fn compiler_source_preflight_names_every_unimplemented_instruction_family() {
         let source = include_str!("../../compiler.burhan");
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        for command in ["خزّن", "قناع", "قارن", "زد", "اطرح", "أزح", "ضم"] {
+        for command in ["قناع", "قارن", "زد", "اطرح", "أزح", "ضم"] {
             assert!(error.contains(command), "preflight omitted unsupported command {command}");
         }
         assert!(error.contains("احمل: صيغة/معامل"));
@@ -731,6 +731,25 @@ mod tests {
         let execution = BurhanEmulator::run_kernel(&generated);
         assert_eq!(execution.stop_reason, Some(StopReason::Halted));
         assert_eq!(String::from_utf8(execution.console_output).unwrap(), "أ");
+    }
+
+    #[test]
+    fn guest_seed_emits_indirect_register_store() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-store-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "خزّن المسجل_الأول في [المسجل_الثالث]\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(
+            generated.windows(2).any(|bytes| bytes == [0x89, 0x01]),
+            "missing MOV [ECX], EAX encoding"
+        );
     }
 
     #[test]
