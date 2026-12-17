@@ -8,7 +8,7 @@ pub const PAYLOAD_BASE: usize = 0x10_0000;
 pub const VGA_BASE: usize = 0xA0000;
 pub const VGA_SIZE: usize = 320 * 200;
 /// Disjoint guest buffers used by compiler.burhan for source input and x86 output.
-pub const STAGE1_SOURCE_BASE: usize = 0x50000;
+pub const STAGE1_SOURCE_BASE: usize = 0x40000;
 pub const STAGE1_OUTPUT_BASE: usize = 0x70000;
 /// Keep the emitted x86 stream below the VGA framebuffer and the label table at 0xB0000.
 pub const STAGE1_OUTPUT_LIMIT: usize = VGA_BASE;
@@ -1580,10 +1580,10 @@ mod tests {
 
     #[test]
     fn stage1_source_and_output_buffers_are_disjoint_and_bounded() {
-        assert_eq!(STAGE1_SOURCE_BASE, 0x50000);
+        assert_eq!(STAGE1_SOURCE_BASE, 0x40000);
         assert_eq!(STAGE1_OUTPUT_BASE, 0x70000);
         assert_eq!(STAGE1_OUTPUT_LIMIT, VGA_BASE);
-        assert_eq!(STAGE1_MAX_SOURCE_SIZE, 131_071);
+        assert_eq!(STAGE1_MAX_SOURCE_SIZE, 196_607);
         assert_eq!(STAGE1_MAX_OUTPUT_SIZE, 196_608);
         assert_eq!(
             STAGE1_SOURCE_BASE + STAGE1_MAX_SOURCE_SIZE + 1,
