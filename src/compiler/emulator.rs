@@ -16,7 +16,7 @@ pub const STAGE1_MAX_SOURCE_SIZE: usize = STAGE1_OUTPUT_BASE - STAGE1_SOURCE_BAS
 pub const STAGE1_MAX_OUTPUT_SIZE: usize = STAGE1_OUTPUT_LIMIT - STAGE1_OUTPUT_BASE;
 /// Fixed result block written by compiler.burhan for the host-side loader.
 pub const STAGE1_RESULT_BASE: usize = 0x000C_F000;
-pub const STAGE1_RESULT_MAGIC: u32 = 0x4252_4831; // BRH1
+pub const STAGE1_RESULT_MAGIC: u32 = 0x3148_5242; // BRH1
 pub const STAGE1_RESULT_SIZE: usize = 20;
 pub const STAGE1_RESULT_STATUS_PENDING: u32 = 0;
 pub const STAGE1_RESULT_STATUS_SUCCESS: u32 = 1;

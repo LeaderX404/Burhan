@@ -606,6 +606,17 @@ mod tests {
     }
 
     #[test]
+    fn compiler_source_preflight_names_every_unimplemented_instruction_family() {
+        let source = include_str!("../../compiler.burhan");
+        let error = super::validate_stage1_self_host_surface(source).unwrap_err();
+        for command in ["خزّن", "قناع", "قارن", "زد", "اطرح", "نادِ", "أزح", "صفّر", "ضم", "مقاطعة", "ارجع"] {
+            assert!(error.contains(command), "preflight omitted unsupported command {command}");
+        }
+        assert!(error.contains("احمل: صيغة/معامل"));
+        assert!(error.contains("اجمع: صيغة/معامل"));
+    }
+
+    #[test]
     fn compiler_source_fits_stage1_memory_window() {
         let source = include_bytes!("../../compiler.burhan");
         assert!(source.len() <= super::STAGE1_MAX_SOURCE_SIZE);
