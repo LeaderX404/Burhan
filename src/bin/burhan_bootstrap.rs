@@ -248,11 +248,7 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
         if line.is_empty() || line.starts_with('#') || line.ends_with(':') { continue; }
         let command = line.split_whitespace().next().unwrap_or("");
         let unsupported_form = match command {
-            "احمل" => {
-                let supported = line.contains(" في المسجل_الأول") && !line.contains('[')
-                    && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
-                if supported { None } else { Some("احمل: صيغة/معامل خارج subset الضيف") }
-            }
+            "احمل" => None,
             "اجمع" => {
                 let supported = line.contains(" في المسجل_الأول")
                     && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
@@ -623,9 +619,10 @@ mod tests {
 
     #[test]
     fn self_host_preflight_reports_unimplemented_instruction_forms() {
-        let source = "احمل 7 في المسجل_الثالث\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\n";
+        let source = "احمل [المسجل_الثالث] في المسجل_الأول\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\nقارن المسجل_الأول بـ 7\n";
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        assert!(error.contains("احمل: صيغة/معامل"));
+        assert!(error.contains("قارن"));
+        assert!(!error.contains("احمل"));
         assert!(!error.contains("خزّن"));
         assert!(!error.contains("نادِ"));
     }
@@ -637,7 +634,7 @@ mod tests {
         for command in ["قناع", "قارن", "زد", "اطرح", "أزح", "ضم"] {
             assert!(error.contains(command), "preflight omitted unsupported command {command}");
         }
-        assert!(error.contains("احمل: صيغة/معامل"));
+
         assert!(error.contains("اجمع: صيغة/معامل"));
     }
 
@@ -731,6 +728,24 @@ mod tests {
         let execution = BurhanEmulator::run_kernel(&generated);
         assert_eq!(execution.stop_reason, Some(StopReason::Halted));
         assert_eq!(String::from_utf8(execution.console_output).unwrap(), "أ");
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_register_and_indirect_mov_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-mov-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "احمل 0x12345678 في المسجل_السادس\nاحمل المسجل_السادس في المسجل_الثالث\nاحمل [المسجل_الثالث] في المسجل_الرابع\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBF, 0x78, 0x56, 0x34, 0x12]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x89, 0xF9]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x8B, 0x11]));
     }
 
     #[test]
