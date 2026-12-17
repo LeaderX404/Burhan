@@ -177,10 +177,10 @@ fn compile_guest_source_with_payload(
                 source.len()
             ));
         }
-        let line = source[..offset].iter().filter(|&&byte| byte == b'\\n').count() + 1;
+        let line = source[..offset].iter().filter(|&&byte| byte == b'\n').count() + 1;
         let line_start = source[..offset]
             .iter()
-            .rposition(|&byte| byte == b'\\n')
+            .rposition(|&byte| byte == b'\n')
             .map_or(0, |position| position + 1);
         let column = source[line_start..offset]
             .iter()
