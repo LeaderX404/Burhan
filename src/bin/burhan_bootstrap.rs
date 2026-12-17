@@ -614,24 +614,19 @@ mod tests {
     }
 
     #[test]
-    fn self_host_preflight_reports_unimplemented_instruction_forms() {
-        let source = "احمل [المسجل_الثالث] في المسجل_الأول\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\nقارن المسجل_الأول بـ 7\n";
+    fn self_host_preflight_reports_unknown_instruction_families() {
+        let source = "احمل [المسجل_الثالث] في المسجل_الأول\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\nتعليمة_غير_مدعومة 7\n";
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        assert!(error.contains("قارن"));
+        assert!(error.contains("تعليمة_غير_مدعومة"));
         assert!(!error.contains("احمل"));
         assert!(!error.contains("خزّن"));
         assert!(!error.contains("نادِ"));
     }
 
     #[test]
-    fn compiler_source_preflight_names_every_unimplemented_instruction_family() {
+    fn compiler_source_preflight_accepts_all_instruction_families() {
         let source = include_str!("../../compiler.burhan");
-        let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        for command in ["قناع"] {
-            assert!(error.contains(command), "preflight omitted unsupported command {command}");
-        }
-
-
+        super::validate_stage1_self_host_surface(source).unwrap();
     }
 
     #[test]
