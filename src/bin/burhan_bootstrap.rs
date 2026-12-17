@@ -737,12 +737,15 @@ mod tests {
         ));
         std::fs::write(
             &source_path,
-            "احمل 0x12345678 في المسجل_السادس\nاحمل المسجل_السادس في المسجل_الثالث\nاحمل [المسجل_الثالث] في المسجل_الرابع\n",
+            "احمل 0x12345678 في المسجل_السادس\nاحمل المسجل_السادس في المسجل_الثالث\nاحمل [المسجل_الثالث] في المسجل_الرابع\nاحمل 1 في المسجل_الأول\nاحمل 2 في المسجل_الثاني\nاحمل 3 في المسجل_الخامس\n",
         )
         .unwrap();
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
         assert!(generated.windows(5).any(|bytes| bytes == [0xBF, 0x78, 0x56, 0x34, 0x12]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xB8, 1, 0, 0, 0]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBB, 2, 0, 0, 0]));
+        assert!(generated.windows(5).any(|bytes| bytes == [0xBE, 3, 0, 0, 0]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x89, 0xF9]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x8B, 0x11]));
     }
@@ -756,7 +759,7 @@ mod tests {
         std::fs::write(&source_path, "زد المسجل_السادس\n").unwrap();
         let generated = super::compile_guest_source(&source_path).unwrap();
         let _ = std::fs::remove_file(&source_path);
-        assert!(generated.contains(&0x47));
+        assert!(generated.windows(3).any(|bytes| bytes == [0x47, 0xCD, 0x20]));
     }
 
     #[test]
