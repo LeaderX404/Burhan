@@ -775,6 +775,18 @@ mod tests {
     }
 
     #[test]
+    fn guest_seed_emits_immediate_or_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-or-immediate-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "ضم 0xC009 في المسجل_الأول\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xC8, 0x09, 0xC0, 0x00, 0x00]));
+    }
+
+    #[test]
     fn guest_seed_emits_register_or_opcode() {
         let source_path = std::env::temp_dir().join(format!(
             "burhan-stage1-or-{}.burhan",
