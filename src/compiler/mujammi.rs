@@ -4909,6 +4909,14 @@ mod bootstrap_frontend_tests {
             encode_baremetal_instruction("OR ECX, EAX").unwrap(),
             [0x09, 0xC1]
         );
+        assert_eq!(
+            assembler.translate("ضم 0xC009 في المسجل_الأول").unwrap(),
+            "OR RAX, 0xC009"
+        );
+        assert_eq!(
+            assembler.translate_to_bytes("ضم 0xC009 في المسجل_الأول").unwrap(),
+            [0x81, 0xC8, 0x09, 0xC0, 0x00, 0x00]
+        );
     }
 
     #[test]
