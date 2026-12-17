@@ -258,7 +258,7 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
                     && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
                 if supported { None } else { Some("اجمع: صيغة/معامل خارج subset الضيف") }
             }
-            "اطبع" | "اقفز" | "إذا" => None,
+            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" => None,
             _ => Some(command),
         };
         if let Some(label) = unsupported_form {
@@ -627,14 +627,14 @@ mod tests {
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
         assert!(error.contains("احمل: صيغة/معامل"));
         assert!(error.contains("خزّن"));
-        assert!(error.contains("نادِ"));
+        assert!(!error.contains("نادِ"));
     }
 
     #[test]
     fn compiler_source_preflight_names_every_unimplemented_instruction_family() {
         let source = include_str!("../../compiler.burhan");
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        for command in ["خزّن", "قناع", "قارن", "زد", "اطرح", "نادِ", "أزح", "صفّر", "ضم", "مقاطعة", "ارجع"] {
+        for command in ["خزّن", "قناع", "قارن", "زد", "اطرح", "أزح", "ضم"] {
             assert!(error.contains(command), "preflight omitted unsupported command {command}");
         }
         assert!(error.contains("احمل: صيغة/معامل"));
@@ -712,6 +712,39 @@ mod tests {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/stage1_guest_reader.burhan");
         let output = super::run_guest_stage1_file(&path).unwrap();
         assert_eq!(output, "مرحبا برهان");
+    }
+
+    #[test]
+    fn guest_seed_resolves_forward_calls_and_returns() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-call-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "نادِ وظيفة\nاقفز إلى نهاية\nوظيفة:\nاطبع \"أ\"\nارجع\nنهاية:\n",
+        )
+        .unwrap();
+
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(String::from_utf8(execution.console_output).unwrap(), "أ");
+    }
+
+    #[test]
+    fn guest_seed_emits_zero_and_interrupt_opcodes() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-opcodes-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "صفّر\nمقاطعة 0x20\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(4).any(|bytes| bytes == [0x31, 0xC0, 0xCD, 0x20]));
+        let execution = BurhanEmulator::run_kernel(&generated);
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
     }
 
     #[test]
