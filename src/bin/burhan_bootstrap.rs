@@ -806,7 +806,7 @@ mod tests {
         ));
         std::fs::write(
             &source_path,
-            "اطرح 0x10 من المسجل_الثالث\nاطرح المسجل_الأول من المسجل_الثالث\nاطبع \\"SUB\\"\n",
+            "اطرح 0x10 من المسجل_الثالث\nاطرح المسجل_الأول من المسجل_الثالث\nاطبع \"SUB\"\n",
         )
         .unwrap();
         let generated = super::compile_guest_source(&source_path).unwrap();
