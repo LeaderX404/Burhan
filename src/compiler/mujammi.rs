@@ -4053,13 +4053,12 @@ fn compile_baremetal_program_with_options(
 }
 
 /// Compile the Burhan Stage-1 seed with the Rust Stage-0 compiler.
-/// The source scans a guest-memory UTF-8 file at runtime and emits x86-32
-/// terminal writes into a separate output buffer. The guest parser currently
-/// handles اطبع string literals; the Rust Stage 1 reference handles the first
-/// four language constructs.
+/// The source contains a two-pass guest compiler that reads a UTF-8 source
+/// buffer and emits x86-32 code into a separate output region. The Stage-1
+/// self-hosting path separately verifies Seed-1, Seed-2, and Seed-3 behavior.
 pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     let required_fragments = [
-        "احمل 0x00050000 في المسجل_الخامس",
+        "احمل 0x00040000 في المسجل_الخامس",
         "احمل 0x00070000 في المسجل_السادس",
         "بحث_عن_أمر:",
         "قارن المسجل_الأول بـ 0xB7D8A7D8",
