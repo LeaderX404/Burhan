@@ -249,11 +249,7 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
         let command = line.split_whitespace().next().unwrap_or("");
         let unsupported_form = match command {
             "احمل" => None,
-            "اجمع" => {
-                let supported = line.contains(" في المسجل_الأول")
-                    && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
-                if supported { None } else { Some("اجمع: صيغة/معامل خارج subset الضيف") }
-            }
+            "اجمع" => None,
             "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" | "خزّن" => None,
             _ => Some(command),
         };
@@ -635,7 +631,7 @@ mod tests {
             assert!(error.contains(command), "preflight omitted unsupported command {command}");
         }
 
-        assert!(error.contains("اجمع: صيغة/معامل"));
+
     }
 
     #[test]
@@ -746,6 +742,23 @@ mod tests {
         assert!(generated.windows(5).any(|bytes| bytes == [0xBF, 0x78, 0x56, 0x34, 0x12]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x89, 0xF9]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x8B, 0x11]));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_and_register_add_forms() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-add-forms-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(
+            &source_path,
+            "اجمع 0x10 في المسجل_الثالث\nاجمع المسجل_الأول في المسجل_الثالث\n",
+        )
+        .unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(6).any(|bytes| bytes == [0x81, 0xC1, 0x10, 0x00, 0x00, 0x00]));
+        assert!(generated.windows(2).any(|bytes| bytes == [0x01, 0xC1]));
     }
 
     #[test]
