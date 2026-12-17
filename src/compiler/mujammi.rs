@@ -1741,11 +1741,10 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
     let dst = register_code(destination)
         .ok_or_else(|| format!("مسجل 32-bit غير مدعوم: «{destination}». "))?;
 
-    if mnemonic == "XOR" || mnemonic == "OR" {
+    if mnemonic == "XOR" {
         let src = register_code(source)
             .ok_or_else(|| format!("{mnemonic} في هدف 32-bit يتطلب مسجلين."))?;
-        let opcode = if mnemonic == "XOR" { 0x31 } else { 0x09 };
-        return Ok(vec![opcode, 0xC0 | (src << 3) | dst]);
+        return Ok(vec![0x31, 0xC0 | (src << 3) | dst]);
     }
 
     if mnemonic == "SHL" {
@@ -4902,6 +4901,14 @@ mod bootstrap_frontend_tests {
         assert_eq!(encode_baremetal_instruction("MOV EAX, [ESI]").unwrap(), [0x8B, 0x06]);
         assert_eq!(encode_baremetal_instruction("MOV [EDI], EAX").unwrap(), [0x89, 0x07]);
         assert_eq!(encode_baremetal_instruction("SHL ECX, 8").unwrap(), [0xC1, 0xE1, 0x08]);
+        assert_eq!(
+            encode_baremetal_instruction("OR EAX, 0xC009").unwrap(),
+            [0x81, 0xC8, 0x09, 0xC0, 0x00, 0x00]
+        );
+        assert_eq!(
+            encode_baremetal_instruction("OR ECX, EAX").unwrap(),
+            [0x09, 0xC1]
+        );
     }
 
     #[test]
