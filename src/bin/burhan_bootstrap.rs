@@ -169,8 +169,25 @@ fn compile_guest_source_with_payload(
     let error_offset = read_result(12)?;
     let error_code = read_result(16)?;
     if status != STAGE1_RESULT_STATUS_SUCCESS {
+        let offset = usize::try_from(error_offset)
+            .map_err(|_| "إزاحة خطأ Stage 1 لا يمكن تمثيلها على المضيف.".to_owned())?;
+        if offset > source.len() {
+            return Err(format!(
+                "بروتوكول خطأ Stage 1 غير صالح: source_offset={error_offset} خارج مصدر بطول {} بايت.",
+                source.len()
+            ));
+        }
+        let line = source[..offset].iter().filter(|&&byte| byte == b'\\n').count() + 1;
+        let line_start = source[..offset]
+            .iter()
+            .rposition(|&byte| byte == b'\\n')
+            .map_or(0, |position| position + 1);
+        let column = source[line_start..offset]
+            .iter()
+            .filter(|&&byte| byte & 0xC0 != 0x80)
+            .count() + 1;
         return Err(format!(
-            "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset}."
+            "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset} (السطر {line}، العمود {column})."
         ));
     }
     if reported_len < 2 {
@@ -550,7 +567,7 @@ mod tests {
     use burhan_web::compiler::boot_sector::{build_bootable_image, BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
 
-    fn mock_stage1_result_compiler(status: u32, output_len: u32, set_output: bool) -> Vec<u8> {
+    fn mock_stage1_result_compiler(status: u32, output_len: u32, error_offset: u32, set_output: bool) -> Vec<u8> {
         use burhan_web::compiler::emulator::{STAGE1_OUTPUT_BASE, STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC};
         let mut code = Vec::new();
         if set_output {
@@ -558,7 +575,7 @@ mod tests {
             code.extend_from_slice(&(STAGE1_OUTPUT_BASE as u32).to_le_bytes());
             code.extend_from_slice(&[0xC7, 0x07, 0x20, 0xCD, 0x00, 0x00]);
         }
-        for (offset, value) in [(0usize, STAGE1_RESULT_MAGIC), (4, status), (8, output_len), (12, u32::MAX), (16, 0u32)] {
+        for (offset, value) in [(0usize, STAGE1_RESULT_MAGIC), (4, status), (8, output_len), (12, error_offset), (16, 0u32)] {
             code.push(0xB8);
             code.extend_from_slice(&value.to_le_bytes());
             code.push(0xA3);
@@ -576,22 +593,30 @@ mod tests {
 
     #[test]
     fn guest_seed_rejects_explicit_parse_error_even_when_payload_halts() {
-        let payload = mock_stage1_result_compiler(2, 0, false);
+        let payload = mock_stage1_result_compiler(2, 0, 0, false);
         let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
         assert!(error.contains("status=2"));
         assert!(error.contains("source_offset"));
     }
 
     #[test]
+    fn guest_seed_rejects_error_offset_outside_source() {
+        let payload = mock_stage1_result_compiler(2, 0, 2, false);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("source_offset=2"));
+        assert!(error.contains("خارج مصدر"));
+    }
+
+    #[test]
     fn guest_seed_accepts_only_consistent_success_metadata() {
-        let payload = mock_stage1_result_compiler(1, 2, true);
+        let payload = mock_stage1_result_compiler(1, 2, u32::MAX, true);
         let generated = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap();
         assert_eq!(generated, [0xCD, 0x20]);
     }
 
     #[test]
     fn guest_seed_rejects_output_length_that_disagrees_with_edi() {
-        let payload = mock_stage1_result_compiler(1, 3, true);
+        let payload = mock_stage1_result_compiler(1, 3, u32::MAX, true);
         let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
         assert!(error.contains("تناقض بروتوكول Stage 1"));
     }
