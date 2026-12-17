@@ -250,7 +250,7 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
         let unsupported_form = match command {
             "احمل" => None,
             "اجمع" => None,
-            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" | "خزّن" | "قارن" | "قناع" | "اطرح" => None,
+            "اطبع" | "اقفز" | "إذا" | "نادِ" | "ارجع" | "مقاطعة" | "صفّر" | "خزّن" | "قارن" | "قناع" | "اطرح" | "زد" | "أزح" | "ضم" => None,
             _ => Some(command),
         };
         if let Some(label) = unsupported_form {
@@ -627,7 +627,7 @@ mod tests {
     fn compiler_source_preflight_names_every_unimplemented_instruction_family() {
         let source = include_str!("../../compiler.burhan");
         let error = super::validate_stage1_self_host_surface(source).unwrap_err();
-        for command in ["زد", "أزح", "ضم"] {
+        for command in ["قناع"] {
             assert!(error.contains(command), "preflight omitted unsupported command {command}");
         }
 
@@ -742,6 +742,42 @@ mod tests {
         assert!(generated.windows(5).any(|bytes| bytes == [0xBF, 0x78, 0x56, 0x34, 0x12]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x89, 0xF9]));
         assert!(generated.windows(2).any(|bytes| bytes == [0x8B, 0x11]));
+    }
+
+    #[test]
+    fn guest_seed_emits_register_inc_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-inc-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "زد المسجل_السادس\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.contains(&0x47));
+    }
+
+    #[test]
+    fn guest_seed_emits_immediate_shift_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-shl-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "أزح 3 في المسجل_الثالث\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(3).any(|bytes| bytes == [0xC1, 0xE1, 0x03]));
+    }
+
+    #[test]
+    fn guest_seed_emits_register_or_opcode() {
+        let source_path = std::env::temp_dir().join(format!(
+            "burhan-stage1-or-{}.burhan",
+            std::process::id()
+        ));
+        std::fs::write(&source_path, "ضم المسجل_الأول في المسجل_الثالث\n").unwrap();
+        let generated = super::compile_guest_source(&source_path).unwrap();
+        let _ = std::fs::remove_file(&source_path);
+        assert!(generated.windows(2).any(|bytes| bytes == [0x09, 0xC1]));
     }
 
     #[test]
