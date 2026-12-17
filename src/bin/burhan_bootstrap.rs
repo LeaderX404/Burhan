@@ -592,6 +592,14 @@ mod tests {
     }
 
     #[test]
+    fn guest_seed_reports_error_source_line_and_column() {
+        let payload = mock_stage1_result_compiler(2, 0, 5, false);
+        let error = super::compile_guest_source_with_payload(b"one\\ntwo", &payload, 100)
+            .unwrap_err();
+        assert!(error.contains("السطر 2، العمود 2"), "{error}");
+    }
+
+    #[test]
     fn guest_seed_rejects_error_offset_outside_source() {
         let payload = mock_stage1_result_compiler(2, 0, 2, false);
         let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
