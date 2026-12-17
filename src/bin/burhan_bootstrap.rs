@@ -9,6 +9,7 @@ use burhan_web::compiler::boot_sector::{
 use burhan_web::compiler::emulator::{
     BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_OUTPUT_SIZE,
     STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT,
+    STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC, STAGE1_RESULT_STATUS_SUCCESS,
 };
 
 const DEFAULT_OUTPUT: &str = "compiler.img";
@@ -146,28 +147,64 @@ fn compile_guest_source_with_payload(
         ));
     }
 
-    let output_end = compilation.registers[5] as usize; // EDI points at INT 20h.
-    let output_start = STAGE1_OUTPUT_BASE;
-    let output_len = output_end
-        .checked_sub(output_start)
-        .and_then(|length| length.checked_add(2))
-        .ok_or_else(|| "مؤشر خرج Stage 1 لا يشير إلى مخزن التعليمات.".to_owned())?;
-    if output_len > STAGE1_MAX_OUTPUT_SIZE {
+    let read_result = |offset: usize| -> Result<u32, String> {
+        let address = STAGE1_RESULT_BASE
+            .checked_add(offset)
+            .and_then(|value| value.checked_add(4).map(|end| (value, end)))
+            .ok_or_else(|| "عنوان سجل نتيجة Stage 1 تجاوز المجال.".to_owned())?;
+        let bytes = compilation.ram
+            .get(address.0..address.1)
+            .ok_or_else(|| "سجل نتيجة Stage 1 خارج RAM المحاكي.".to_owned())?;
+        Ok(u32::from_le_bytes(bytes.try_into().expect("four-byte result field")))
+    };
+    let magic = read_result(0)?;
+    if magic != STAGE1_RESULT_MAGIC {
         return Err(format!(
-            "خرج Stage 1 ({output_len} بايت) يتجاوز المساحة الآمنة البالغة {STAGE1_MAX_OUTPUT_SIZE} بايت."
+            "مترجم Stage 1 لم يعلن بروتوكول النتيجة BRH1 (0x{magic:08X})؛ رُفض الخرج."
         ));
     }
+
+    let status = read_result(4)?;
+    let reported_len = read_result(8)? as usize;
+    let error_offset = read_result(12)?;
+    let error_code = read_result(16)?;
+    if status != STAGE1_RESULT_STATUS_SUCCESS {
+        return Err(format!(
+            "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset}."
+        ));
+    }
+    if reported_len < 2 {
+        return Err(format!(
+            "مترجم Stage 1 أعلن نجاحاً بطول خرج غير صالح: {reported_len}."
+        ));
+    }
+    if reported_len > STAGE1_MAX_OUTPUT_SIZE {
+        return Err(format!(
+            "خرج Stage 1 ({reported_len} بايت) يتجاوز المساحة الآمنة البالغة {STAGE1_MAX_OUTPUT_SIZE} بايت."
+        ));
+    }
+
+    let output_start = STAGE1_OUTPUT_BASE;
     let output_end_exclusive = output_start
-        .checked_add(output_len)
+        .checked_add(reported_len)
         .ok_or_else(|| "نطاق تعليمات Stage 1 تجاوز المجال.".to_owned())?;
     if output_end_exclusive > STAGE1_OUTPUT_LIMIT {
         return Err("خرج Stage 1 تجاوز الحد السابق لذاكرة VGA.".to_owned());
     }
-    let generated = compilation
-        .ram
+    let expected_edi = output_start
+        .checked_add(reported_len - 2)
+        .ok_or_else(|| "مؤشر خرج Stage 1 تجاوز المجال.".to_owned())?;
+    let actual_edi = compilation.registers[5] as usize;
+    if actual_edi != expected_edi {
+        return Err(format!(
+            "تناقض بروتوكول Stage 1: EDI=0x{actual_edi:X}، والطول المعلن يتطلب 0x{expected_edi:X}."
+        ));
+    }
+
+    let generated = compilation.ram
         .get(output_start..output_end_exclusive)
         .ok_or_else(|| "خرج مترجم الضيف يقع خارج RAM المحاكي.".to_owned())?;
-    if generated.len() < 2 || generated[generated.len() - 2..] != [0xCD, 0x20] {
+    if generated[generated.len() - 2..] != [0xCD, 0x20] {
         return Err("خرج مترجم الضيف لا ينتهي بتعليمة INT 20h.".to_owned());
     }
 
@@ -185,6 +222,40 @@ fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
     )
 }
 
+/// Refuse self-hosting until the guest parser covers the compiler's actual source language.
+fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
+    use std::collections::BTreeMap;
+    let mut unsupported = BTreeMap::<String, (usize, usize, String)>::new();
+    for (line_index, raw_line) in source.lines().enumerate() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') || line.ends_with(':') { continue; }
+        let command = line.split_whitespace().next().unwrap_or("");
+        let unsupported_form = match command {
+            "احمل" => {
+                let supported = line.contains(" في المسجل_الأول") && !line.contains('[')
+                    && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
+                if supported { None } else { Some("احمل: صيغة/معامل خارج subset الضيف") }
+            }
+            "اجمع" => {
+                let supported = line.contains(" في المسجل_الأول")
+                    && line.split_whitespace().nth(1).is_some_and(|v| v.starts_with("0x") || v.chars().all(|c| c.is_ascii_digit()));
+                if supported { None } else { Some("اجمع: صيغة/معامل خارج subset الضيف") }
+            }
+            "اطبع" | "اقفز" | "إذا" => None,
+            _ => Some(command),
+        };
+        if let Some(label) = unsupported_form {
+            let entry = unsupported.entry(label.to_owned()).or_insert((0, line_index + 1, line.to_owned()));
+            entry.0 += 1;
+        }
+    }
+    if unsupported.is_empty() { return Ok(()); }
+    let details = unsupported.iter().map(|(name, (count, line, example))|
+        format!("{name} ({count} موضعاً؛ أول ظهور في السطر {line}: {example})")
+    ).collect::<Vec<_>>().join("\n");
+    Err(format!("الاستضافة الذاتية موقوفة بأمان: محلل Stage 1 لا يغطي لغة compiler.burhan بعد.\nالتعليمات/الصيغ غير المدعومة:\n{details}"))
+}
+
 /// Compile compiler.burhan through successive guest compiler generations and verify behaviour.
 fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     if output_path.file_name().and_then(|name| name.to_str()) == Some("bootstrap_compiler.bin") {
@@ -198,6 +269,9 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     let compiler_source_path = repository_root.join("compiler.burhan");
     let compiler_source = fs::read(&compiler_source_path)
         .map_err(|error| format!("تعذرت قراءة {}: {error}", compiler_source_path.display()))?;
+    let compiler_source_text = std::str::from_utf8(&compiler_source)
+        .map_err(|error| format!("compiler.burhan ليس UTF-8 صالحاً: {error}"))?;
+    validate_stage1_self_host_surface(compiler_source_text)?;
     let generation_one = include_bytes!("bootstrap_compiler.bin");
 
     println!(
@@ -475,6 +549,61 @@ mod tests {
 
     use burhan_web::compiler::boot_sector::{build_bootable_image, BOOT_PAYLOAD_LBA, SECTOR_SIZE};
     use burhan_web::compiler::emulator::{BurhanEmulator, StopReason};
+
+    fn mock_stage1_result_compiler(status: u32, output_len: u32, set_output: bool) -> Vec<u8> {
+        use burhan_web::compiler::emulator::{STAGE1_OUTPUT_BASE, STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC};
+        let mut code = Vec::new();
+        if set_output {
+            code.push(0xBF);
+            code.extend_from_slice(&(STAGE1_OUTPUT_BASE as u32).to_le_bytes());
+            code.extend_from_slice(&[0xC7, 0x07, 0x20, 0xCD, 0x00, 0x00]);
+        }
+        for (offset, value) in [(0usize, STAGE1_RESULT_MAGIC), (4, status), (8, output_len), (12, u32::MAX), (16, 0u32)] {
+            code.push(0xB8);
+            code.extend_from_slice(&value.to_le_bytes());
+            code.push(0xA3);
+            code.extend_from_slice(&((STAGE1_RESULT_BASE + offset) as u32).to_le_bytes());
+        }
+        code.extend_from_slice(&[0xCD, 0x20]);
+        code
+    }
+
+    #[test]
+    fn guest_seed_rejects_halted_payload_without_result_protocol() {
+        let error = super::compile_guest_source_with_payload(b"x", &[0xCD, 0x20], 100).unwrap_err();
+        assert!(error.contains("لم يعلن بروتوكول النتيجة"));
+    }
+
+    #[test]
+    fn guest_seed_rejects_explicit_parse_error_even_when_payload_halts() {
+        let payload = mock_stage1_result_compiler(2, 0, false);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("status=2"));
+        assert!(error.contains("source_offset"));
+    }
+
+    #[test]
+    fn guest_seed_accepts_only_consistent_success_metadata() {
+        let payload = mock_stage1_result_compiler(1, 2, true);
+        let generated = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap();
+        assert_eq!(generated, [0xCD, 0x20]);
+    }
+
+    #[test]
+    fn guest_seed_rejects_output_length_that_disagrees_with_edi() {
+        let payload = mock_stage1_result_compiler(1, 3, true);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("تناقض بروتوكول Stage 1"));
+    }
+
+    #[test]
+    fn self_host_preflight_reports_unimplemented_instruction_forms() {
+        let source = "احمل 7 في المسجل_الثالث\nخزّن المسجل_الأول في [المسجل_الثالث]\nنادِ دالة\n";
+        let error = super::validate_stage1_self_host_surface(source).unwrap_err();
+        assert!(error.contains("احمل: صيغة/معامل"));
+        assert!(error.contains("خزّن"));
+        assert!(error.contains("نادِ"));
+    }
 
     #[test]
     fn compiler_source_fits_stage1_memory_window() {
