@@ -4,8 +4,8 @@ mod app_cli;
 
 use burhan_web::compiler;
 
-use compiler::boot_sector::{build_bootable_image, build_stage1_bootable_image};
-use compiler::baremetal_compat::compile_baremetal_program;
+use compiler::boot_sector::build_stage1_bootable_image;
+use compiler::guest;
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
@@ -75,14 +75,16 @@ fn build_sovereign_boot_image() {
 fn run_direct_payload_emulator() {
     println!("برهان — محاكي نواة x86-32 في Protected Mode");
 
-    let code = match compile_baremetal_program(BARE_METAL_PROGRAM) {
-        Ok(code) => code,
+    let result = compile_stage1(BARE_METAL_PROGRAM).and_then(|code| {
+        build_stage1_bootable_image(BARE_METAL_PROGRAM.as_bytes()).map(|image| (code, image))
+    });
+    let (code, mut image) = match result {
+        Ok(out) => out,
         Err(error) => {
             eprintln!("تعذرت ترجمة برنامج المحاكاة: {error}");
             std::process::exit(2);
         }
     };
-    let mut image = build_bootable_image(code.clone());
 
     // Preserve the existing BFS data area when replacing the boot baseline.
     if let Ok(previous) = std::fs::read("burhan.img") {
@@ -104,9 +106,8 @@ fn run_direct_payload_emulator() {
     println!("مسار الإقلاع: BIOS EDD → Stage 2 → A20/GDT → 32-bit → 0x100000");
 
     let emulator = compiler::emulator::BurhanEmulator::run_kernel(&code);
-    let lit_pixels = emulator.vga.iter().filter(|pixel| **pixel != 0).count();
-    println!("محاكي x86-32: {} خطوة | بكسلات مضاءة: {} | الحالة: {:?}",
-        emulator.steps, lit_pixels, emulator.stop_reason);
+    println!("محاكي x86-32: {} خطوة، الحالة: {:?}", emulator.steps, emulator.stop_reason);
+    println!("{}", String::from_utf8_lossy(&emulator.console_output));
 }
 
 /// Parsed build CLI options. Paths are kept separate from source text.
@@ -214,7 +215,7 @@ fn build_source_file(args: &[String]) -> Result<(), String> {
     println!("الهدف: BIOS EDD → Protected Mode 32-bit → VGA Mode 13h | Kernel 0x100000");
     println!("نوع الصورة: raw IDE disk | الحجم: {} بايت", image.len());
     println!("توقيع BIOS: 0xAA55 (55 AA على القرص)");
-    println!("مصدر برهان تُرجم إلى حمولة x86-32؛ محمّل BIOS ينقل التنفيذ إلى 0x100000.");
+    println!("تحقّق مترجم برهان من المصدر؛ تحمل صورة BIOS البذرة والمصدر لتجري الترجمة بعد الإقلاع.");
     println!(
         "التشغيل: qemu-system-i386 -drive format=raw,file=\"{}\",if=ide,index=0 -boot c" ,
         output_path.display()
@@ -230,19 +231,10 @@ fn compile_source_file_image(
     if source.trim().is_empty() {
         return Err(format!("ملف المصدر {} فارغ.", input_path.display()));
     }
-    let code = compile_baremetal_program(source)?;
-    if code.is_empty() {
-        return Err("مترجم برهان أنتج حمولة فارغة.".to_owned());
-    }
-    if code.len() > compiler::boot_sector::MAX_BOOT_PAYLOAD_SIZE {
-        return Err(format!(
-            "حمولة {} بايت تتجاوز مخزن BIOS الآمن {} بايت.",
-            code.len(),
-            compiler::boot_sector::MAX_BOOT_PAYLOAD_SIZE
-        ));
-    }
-
-    let image = build_bootable_image(code.clone());
+    // Validate with the Burhan compiler before writing an image. The BIOS
+    // wrapper packages the seed and source so hardware repeats compilation.
+    compile_stage1(source)?;
+    let image = build_stage1_bootable_image(source.as_bytes())?;
     if image.len() != compiler::boot_sector::DISK_IMAGE_SIZE {
         return Err(format!(
             "حجم صورة الإقلاع غير صحيح: {} بدلاً من {} بايت.",
@@ -267,12 +259,11 @@ fn compile_source_file_image(
         return Err("مرحلة Stage 2 غير موجودة في صورة الإقلاع.".to_owned());
     }
 
-    let payload_end = payload_offset + code.len();
-    if image.get(payload_offset..payload_end) != Some(code.as_slice()) {
-        return Err("لم تُحفظ حمولة النواة في موضع القطاعات الذي يتوقعه محمّل BIOS.".to_owned());
-    }
-
     Ok(image)
+}
+
+fn compile_stage1(source: &str) -> Result<Vec<u8>, String> {
+    guest::compile_guest_source_with_payload(source.as_bytes(), guest::SEED, 100_000_000)
 }
 
 fn run_logic_engine() {
@@ -292,28 +283,34 @@ fn run_logic_engine() {
 
 #[cfg(all(test, feature = "unit-tests"))]
 mod tests {
-    use super::{compile_source_file_image, parse_build_options};
+    use super::{compile_source_file_image, parse_build_options, compile_stage1};
     use crate::compiler::boot_sector::{
         build_boot_sector, build_bootable_image, build_hello_world_kernel,
-        BOOT_SIGNATURE, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE,
+        BOOT_SIGNATURE, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE,
         MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
         STAGE2_SECTOR_COUNT,
     };
-    use crate::compiler::baremetal_compat::compile_baremetal_program;
     use std::path::Path;
 
     #[test]
-    fn source_file_build_emits_the_compiled_x86_32_payload() {
+    fn source_file_build_packages_guest_but_guest_output_is_not_an_image() {
         let source = include_str!("../examples/hello.burhan");
-        let code = compile_baremetal_program(source).unwrap();
+        let code = compile_stage1(source).unwrap();
+        let run = crate::compiler::emulator::BurhanEmulator::run_kernel(&code);
+        assert_eq!(run.console_output, "التحية".as_bytes());
+        assert!(code.len() < SECTOR_SIZE);
+        assert!(code.ends_with(&[0xCD, 0x20]));
+
         let image = compile_source_file_image(source, Path::new("examples/hello.burhan")).unwrap();
         let payload_offset = BOOT_PAYLOAD_LBA as usize * SECTOR_SIZE;
-
+        let payload = &image[payload_offset..];
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
-        assert_eq!(&image[payload_offset..payload_offset + code.len()], code.as_slice());
-        assert!(code.len() < MAX_BOOT_PAYLOAD_SIZE);
+        assert!(payload.windows(source.len()).any(|n| n == source.as_bytes()));
+        assert!(payload.windows(crate::compiler::guest::SEED.len()).any(|n| n == crate::compiler::guest::SEED));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x0010_0000);
+        assert!(compile_source_file_image("مجهول", Path::new("bad.burhan"))
+            .unwrap_err().contains("«مجهول»"));
     }
 
     #[test]

@@ -151,7 +151,7 @@
         <h2>محرر البرنامج العربي</h2>
         <label for="mode">بيئة التنفيذ</label>
         <select id="mode">
-          <option value="kernel">النواة وشاشة VGA</option>
+          <option value="kernel">Stage 1 ومعاينة شاشة VGA</option>
           <option value="app">برنامج طرفية ببرهان</option>
         </select>
         <label for="source">الشيفرة المصدرية</label>
@@ -164,7 +164,7 @@
           <button id="run" type="button" disabled>تشغيل</button>
           <span id="status" role="status">جارٍ تحميل WebAssembly…</span>
         </div>
-        <p id="notice" class="notice">يُنفّذ التجميع والمحاكاة محلياً داخل المتصفح. مدخلات لوحة المفاتيح تستخدم خريطة Arabic Set-1 المتاحة في برهان؛ وقد تُرفض المحارف التي لا تملك مفتاحاً مقابلاً.</p>
+        <p id="notice" class="notice">يُنفّذ تجميع Stage 1 داخل المتصفح وتظهر طباعة الطرفية في معاينة الشاشة. لاستخدام اقرأ() اختر وضع تطبيق برهان.</p>
       </div>
 
       <div class="panel">

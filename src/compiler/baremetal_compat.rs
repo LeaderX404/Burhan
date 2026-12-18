@@ -1,6 +1,6 @@
-//! Compatibility backend for the original VGA/keyboard bare-metal target.
-//! Hosted programs use the self-hosted guest compiler, not this backend.
-//! The Stage-0 seed assembler shares the instruction encoding helpers below.
+//! Shared Stage-0 instruction encoding and test-only legacy backends.
+//! Runtime assembly, BIOS source builds and the emulator use the guest seed.
+//! The original Rust VGA/keyboard compiler remains a parity reference only.
 
 use std::collections::HashMap;
 
@@ -27,6 +27,7 @@ pub const ABJAD_PAGE_SIZE: usize = 4096;
 
 /// First physical page reserved for variables in the bare-metal kernel.
 /// The stage-two hardware MMU identity-maps this range before entering the kernel.
+#[cfg(all(test, feature = "unit-tests"))]
 pub const ABJAD_KERNEL_BSS_BASE: u32 = 0x0060_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +166,7 @@ impl Default for AbjadMMU {
 
 /// Physical page-table entry for the kernel's Abjad address space.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(all(test, feature = "unit-tests"))]
 pub struct AbjadPhysicalPageEntry {
     pub kind: AbjadPageKind,
     pub logical_id: u64,
@@ -177,6 +179,7 @@ pub struct AbjadPhysicalPageEntry {
 /// Kernel-side allocator assigning Abjad virtual pages to physical .bss frames.
 /// Generated x86 PTEs perform the virtual-to-physical translation.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(all(test, feature = "unit-tests"))]
 pub struct AbjadPageTable {
     pub entries: Vec<AbjadPhysicalPageEntry>,
     pub page_size: u32,
@@ -185,6 +188,7 @@ pub struct AbjadPageTable {
     weight_page_count: u32,
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 impl AbjadPageTable {
     pub fn new() -> Self {
         Self {
@@ -337,10 +341,12 @@ impl AbjadPageTable {
     }
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 impl Default for AbjadPageTable {
     fn default() -> Self { Self::new() }
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn stable_weight_identity(name: &str) -> u64 {
     name.chars().fold(0xCBF2_9CE4_8422_2325u64, |hash, character| {
         hash.wrapping_add(character as u64).wrapping_mul(0x0000_0100_0000_01B3)
@@ -374,6 +380,9 @@ pub struct CompiledProgram {
     pub mmu: AbjadMMU,
 }
 
+// The shared parser constructs the legacy variants, which only its test
+// backend consumes. Stage-0 rejects these variants in the seed assembler.
+#[cfg_attr(not(all(test, feature = "unit-tests")), allow(dead_code))]
 #[derive(Debug, Clone)]
 pub(super) enum Statement {
     Label(String),
@@ -936,6 +945,7 @@ pub(super) type ParsedProgram = (
     HashMap<String, VariableLayout>,
 );
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_program(source: &str) -> Result<ParsedProgram, String> {
     parse_program_with_options(source, false)
 }
@@ -1609,6 +1619,7 @@ pub fn compile_program(source: &str) -> Result<CompiledProgram, String> {
     })
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn baremetal_draw_text_size(text: &str) -> Result<usize, String> {
     let glyph_count = super::font::shape_text(text).len();
     glyph_count
@@ -1768,6 +1779,7 @@ pub(super) fn conditional_jump_opcode(mnemonic: &str) -> Result<[u8; 2], String>
     }
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
@@ -1794,6 +1806,7 @@ fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
 }
 
 /// Initialize the kernel-owned Abjad .bss pages before starting the shell.
+#[cfg(all(test, feature = "unit-tests"))]
 fn emit_baremetal_variable_assignment(
     code: &mut Vec<u8>,
     value_address: u32,
@@ -1811,6 +1824,7 @@ fn emit_baremetal_variable_assignment(
 }
 
 /// Load a translated physical pointer into a 32-bit general-purpose register.
+#[cfg(all(test, feature = "unit-tests"))]
 fn emit_baremetal_pointer_load(code: &mut Vec<u8>, address: u32, register: &str) -> Result<(), String> {
     let opcode = match register {
         "RAX" => 0xB8,
@@ -1827,6 +1841,7 @@ fn emit_baremetal_pointer_load(code: &mut Vec<u8>, address: u32, register: &str)
 }
 
 /// Build a protected-mode preamble for the 320x200x256 Mode 13h framebuffer.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_baremetal_preamble(
     idtr_address: u32,
     bss_size: u32,
@@ -1950,6 +1965,7 @@ fn build_baremetal_preamble(
 }
 
 /// Generate a 32-bit IRQ1 stub: translate scan codes, enqueue UTF-32, acknowledge PIC.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_keyboard_isr() -> Vec<u8> {
     let mut code = vec![
         0x60,                   // PUSHAD
@@ -2054,6 +2070,7 @@ pub(super) fn patch_rel32(
 }
 
 /// PIT IRQ0 handler: toggle the framebuffer cursor underline every ~0.5 seconds.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_cursor_timer_isr() -> Vec<u8> {
     let counter = super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS;
     let visible = super::keyboard::BARE_METAL_BLINK_VISIBLE_ADDRESS;
@@ -2098,6 +2115,7 @@ fn build_cursor_timer_isr() -> Vec<u8> {
 }
 
 /// Hide and erase the old underline while preserving EAX (the dequeued character).
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_cursor_erase_code() -> Vec<u8> {
     let counter = super::keyboard::BARE_METAL_BLINK_COUNTER_ADDRESS;
     let visible = super::keyboard::BARE_METAL_BLINK_VISIBLE_ADDRESS;
@@ -2124,6 +2142,7 @@ fn build_cursor_erase_code() -> Vec<u8> {
 
 /// Renderer ABI: ESI = 16 bitmap rows, EBX = x, EDX = y.
 /// Each set bit writes palette index 0x0F to A0000 + y*320 + x.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_glyph_draw_routine() -> Vec<u8> {
     let mut code = vec![
         0x60,                         // PUSHAD
@@ -2169,6 +2188,7 @@ fn build_glyph_draw_routine() -> Vec<u8> {
     code
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_live_flags_lookup(characters: &[char]) -> Vec<u8> {
     let mut code = Vec::new();
     for character in characters {
@@ -2184,6 +2204,7 @@ fn build_live_flags_lookup(characters: &[char]) -> Vec<u8> {
 }
 
 /// EAX=codepoint, EDX=form (0 isolated, 1 final, 2 initial, 3 medial), ESI=bitmap.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_live_bitmap_lookup(
     glyph_addresses: &[(char, [u32; 4])],
     fallback_addresses: [u32; 4],
@@ -2205,6 +2226,7 @@ fn build_live_bitmap_lookup(
     code
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn emit_call_rel32(
     code: &mut Vec<u8>,
     code_base: usize,
@@ -2216,6 +2238,7 @@ fn emit_call_rel32(
     patch_rel32(code, displacement_index, code_base, target_offset)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_live_line_renderer(
     renderer_offset: usize,
     flags_lookup_offset: usize,
@@ -2348,6 +2371,7 @@ fn build_live_line_renderer(
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_prompt_draw_routine(
     glyph_addresses: &[u32],
     prompt_offset: usize,
@@ -2368,6 +2392,7 @@ fn build_prompt_draw_routine(
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn patch_rel8(
     code: &mut [u8],
     displacement_index: usize,
@@ -2385,6 +2410,7 @@ fn patch_rel8(
 }
 
 /// EAX=Unicode code point -> EAX=Abjad value, or zero for unsupported characters.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_abjad_lookup() -> Vec<u8> {
     let mut characters = vec![
         'ا', 'أ', 'إ', 'آ', 'ٱ', 'ء', 'ب', 'ج', 'د', 'ه', 'ة', 'و', 'ؤ',
@@ -2416,6 +2442,7 @@ fn build_abjad_lookup() -> Vec<u8> {
 
 /// ESI=filename UTF-32 pointer, ECX=character count; returns EAX=Abjad sum
 /// or 0xFFFFFFFF when any character has no Abjad value.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_abjad_sum_routine(
     routine_offset: usize,
     lookup_offset: usize,
@@ -2451,6 +2478,7 @@ fn build_abjad_sum_routine(
 /// Generate a bounded ATA PIO transfer function.
 /// ABI: EAX = LBA28 sector; ESI = source for write; EDI = destination for read.
 /// Returns EAX=0 on success or EAX=1 on timeout/device error.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, String> {
     const POLL_LIMIT: [u8; 4] = [0x00, 0x00, 0x10, 0x00]; // 1,048,576 polls
     let mut code = vec![0x60, 0x89, 0xC5]; // PUSHAD; MOV EBP, EAX
@@ -2605,6 +2633,7 @@ fn build_ata_pio_routine(routine_offset: usize, write: bool) -> Result<Vec<u8>, 
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_bfs_save_routine(
     routine_offset: usize,
     abjad_sum_offset: usize,
@@ -2801,6 +2830,7 @@ fn build_bfs_save_routine(
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_bfs_open_routine(
     routine_offset: usize,
     abjad_sum_offset: usize,
@@ -2922,6 +2952,7 @@ fn build_bfs_open_routine(
 }
 
 /// Disable paging before clearing the active directory and four page tables.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_abjad_burn_routine(routine_offset: usize, bss_size: u32) -> Vec<u8> {
     let mut code = vec![0xFA]; // CLI: no interrupt may use the tables being retired.
 
@@ -2956,6 +2987,7 @@ fn build_abjad_burn_routine(routine_offset: usize, bss_size: u32) -> Vec<u8> {
     code
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_shell_dispatcher(
     dispatcher_offset: usize,
     renderer_offset: usize,
@@ -3249,6 +3281,7 @@ fn build_shell_dispatcher(
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_keyboard_consumer(
     consumer_offset: usize,
     renderer_offset: usize,
@@ -3347,6 +3380,7 @@ fn build_keyboard_consumer(
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn emit_draw_glyph(
     code: &mut Vec<u8>,
     bitmap_address: u32,
@@ -3372,6 +3406,7 @@ fn emit_draw_glyph(
 /// Assign one screen row to each static print in straight-line execution order.
 /// Calls to ordinary functions are expanded for layout, so a CALL between two
 /// prints gets its own row instead of overwriting the preceding text.
+#[cfg(all(test, feature = "unit-tests"))]
 fn build_static_print_positions(statements: &[Statement]) -> Result<HashMap<String, u32>, String> {
     fn reserve_row(
         symbol: &str,
@@ -3467,10 +3502,12 @@ pub fn compile_bootstrap_baremetal(source: &str) -> Result<Vec<u8>, String> {
     Ok(code)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 pub fn compile_baremetal_program(source: &str) -> Result<Vec<u8>, String> {
     compile_baremetal_program_with_options(source, false)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn compile_baremetal_program_with_options(
     source: &str,
     allow_label_subroutines: bool,
@@ -4035,6 +4072,7 @@ fn compile_baremetal_program_with_options(
 }
 
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.
+#[cfg(all(test, feature = "unit-tests"))]
 pub fn translate_to_asm(arabic_code: &str) -> String {
     if super::fission::is_fission_source(arabic_code) {
         return match super::fission::translate_fission_to_assembly(arabic_code) {
@@ -4056,6 +4094,7 @@ pub fn compile_fission_program(
     super::fission::compile_fission_source(source)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn render_assembly(source: &str) -> Result<String, String> {
     let (statements, _, _) = parse_program(source)?;
     let mut lines = vec![

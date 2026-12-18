@@ -5,7 +5,8 @@ use wasm_bindgen::prelude::*;
 use crate::compiler::{
     emulator::{screen_text_preview, BurhanEmulator},
     keyboard::{KeyMapEntry, KEY_ENTER, KEY_MAP},
-    baremetal_compat::{compile_baremetal_program, translate_to_asm},
+    font::shape_text,
+    guest,
 };
 
 const MAX_SOURCE_BYTES: usize = 32 * 1024;
@@ -28,20 +29,28 @@ fn find_key(character: char) -> Option<&'static KeyMapEntry> {
     KEY_MAP.iter().find(|entry| entry.arabic == character)
 }
 
-/// Compile an Arabic Burhan program and return its assembly listing and payload size.
+fn assemble_stage1(source: &str) -> Result<Vec<u8>, JsValue> {
+    guest::compile_guest_source_with_payload(source.as_bytes(), guest::SEED, 100_000_000)
+        .map_err(|error| JsValue::from_str(&error))
+}
+
+/// Compile Stage-1 Arabic assembly and return the payload size and machine bytes.
 #[wasm_bindgen]
 pub fn compile_arabic(source: &str) -> Result<String, JsValue> {
     validate_source(source)?;
 
-    let payload = compile_baremetal_program(source)
-        .map_err(|error| JsValue::from_str(&error))?;
-    let assembly = translate_to_asm(source);
-    let assembly_preview = assembly.lines().take(100).collect::<Vec<_>>().join("\n");
+    let payload = assemble_stage1(source)?;
+    let preview = payload
+        .chunks(16)
+        .take(100)
+        .map(|row| row.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>()
+        .join("\n");
 
     Ok(format!(
-        "اكتمل التجميع بنجاح.\nحجم حمولة النواة: {} بايت\n\nتمثيل Assembly:\n{}",
+        "اكتمل تجميع Stage 1.\nحجم الحمولة: {} بايت\n\nبايتات x86-32:\n{}",
         payload.len(),
-        assembly_preview
+        preview
     ))
 }
 
@@ -101,8 +110,7 @@ pub fn run_emulator(source: &str, typed_input: &str) -> Result<EmulatorSnapshot,
         ));
     }
 
-    let payload = compile_baremetal_program(source)
-        .map_err(|error| JsValue::from_str(&error))?;
+    let payload = assemble_stage1(source)?;
 
     let mut scan_codes = Vec::with_capacity(typed_input.chars().count());
     for character in typed_input.chars() {
@@ -115,14 +123,54 @@ pub fn run_emulator(source: &str, typed_input: &str) -> Result<EmulatorSnapshot,
     }
 
     let emulator = BurhanEmulator::run_kernel_with_scan_codes(&payload, &scan_codes);
-    let text_preview = screen_text_preview(&emulator.vga);
+    let mut screen = emulator.vga;
+    let text_preview = if emulator.console_output.is_empty() {
+        screen_text_preview(&screen)
+    } else {
+        let text = String::from_utf8_lossy(&emulator.console_output);
+        draw_terminal_preview(&mut screen, &text);
+        text.chars().take(2048).collect()
+    };
 
     Ok(EmulatorSnapshot {
-        screen: emulator.vga,
+        screen,
         text_preview,
         steps: emulator.steps.min(u32::MAX as usize) as u32,
         stop_reason: format!("{:?}", emulator.stop_reason),
     })
+}
+
+// INT 30h is a terminal service in the emulator. Project the captured text
+// onto the preview canvas; the BIOS image uses its own hardware handler.
+fn draw_terminal_preview(screen: &mut [u8], text: &str) {
+    let width = VGA_WIDTH as usize;
+    let columns = width / 8;
+    let rows = VGA_HEIGHT as usize / 16;
+    let display: String = text.chars().take(2048).collect();
+    let mut row = 0;
+    for line in display.split('\n') {
+        if row >= rows {
+            break;
+        }
+        let glyphs = shape_text(line);
+        if glyphs.is_empty() {
+            row += 1;
+            continue;
+        }
+        for segment in glyphs.chunks(columns).take(rows - row) {
+            for (column, glyph) in segment.iter().enumerate() {
+                let left = width - (column + 1) * 8;
+                for (y, bits) in glyph.bitmap.iter().enumerate() {
+                    for x in 0..8 {
+                        if bits & (0x80 >> x) != 0 {
+                            screen[(row * 16 + y) * width + left + x] = 15;
+                        }
+                    }
+                }
+            }
+            row += 1;
+        }
+    }
 }
 
 /// Run a single hosted application with captured input and a fresh BFS disk.
