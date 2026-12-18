@@ -239,6 +239,117 @@ fn qiyas_reads_two_premises_and_proves_the_conclusion() {
 }
 
 #[test]
+fn arud_cuts_complete_tawil_and_kamil_verses() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/arud.burhan");
+    for (verse, meter, feet) in [
+        (
+            "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ\n",
+            "الطويل",
+            &["فعولن", "مفاعيلن"][..],
+        ),
+        (
+            "هَلْ غَادَرَ الشُّعَرَاءُ مِنْ مُتَرَدَّمِ | أَمْ هَلْ عَرَفْتَ الدَّارَ بَعْدَ تَوَهُّمِ\n",
+            "الكامل",
+            &["متفاعلن"][..],
+        ),
+    ] {
+        let output = success(&["run", path], verse);
+        let mut lines = output.lines();
+        assert_eq!(
+            lines.next().and_then(|line| line.strip_prefix("البحر: ")),
+            Some(meter),
+            "{output}"
+        );
+        let scansion = lines.collect::<Vec<_>>().join("\n");
+        for foot in feet {
+            assert!(scansion.contains(foot), "{scansion}");
+        }
+    }
+    assert_eq!(
+        success(&["run", path], "هذه جملة عادية لا وزن لها\n"),
+        "البحر: غير معروف\n"
+    );
+    // Give the four remaining templates fully vocalized synthetic syllables.
+    // Each U maps to a short syllable and - to a closed, long syllable.
+    let program = app::compile(include_str!("../apps/arud.burhan")).unwrap();
+    // Without vocalization, this Wafir can accidentally fit another template.
+    assert_eq!(
+        program
+            .capture("ألا هبي بصحنك فاصبحينا | ولا تبقي خمور الأندرينا\n")
+            .unwrap(),
+        "البحر: غير معروف\n"
+    );
+    let syllables = |feet: &[&str]| {
+        feet.iter()
+            .map(|foot| foot.replace('U', "سَ").replace('-', "سَمْ"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    for (feet, meter) in [
+        (&["--U-", "-U-", "--U-", "UU-"][..], "البسيط"),
+        (&["U-UU-", "U-UU-", "U--"][..], "الوافر"),
+        (&["-U--", "-U--", "-U-"][..], "الرمل"),
+        (&["U--", "U--", "U--", "U--"][..], "المتقارب"),
+    ] {
+        let half = syllables(feet);
+        let input = format!("{half} | {half}\n");
+        let out = program.capture(&input).unwrap();
+        assert_eq!(
+            out.lines().next().and_then(|line| line.strip_prefix("البحر: ")),
+            Some(meter),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn muadalat_solves_integers_and_exact_fractions() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/muadalat.burhan");
+    for (equation, expected) in [
+        ("2س + 3 = 7\n", "الحل: س = 2\n"),
+        ("3 * (س - 1) = 2\n", "الحل: س = 5/3\n"),
+        ("-(س + 2) / 2 = -4\n", "الحل: س = 6\n"),
+    ] {
+        assert_eq!(success(&["run", path], equation), expected, "{equation}");
+    }
+    for (invalid, reason) in [
+        ("س * س = 1\n", "المعادلة غير خطية"),
+        ("س / (2 - 2) = 1\n", "القسمة على صفر"),
+        ("(س + 2 = 4\n", "قوس إغلاق مفقود"),
+    ] {
+        let output = cli(&["run", path], invalid);
+        assert!(!output.status.success(), "{invalid}");
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains(reason), "{invalid}: {message}");
+    }
+}
+
+#[test]
+fn daftar_saves_and_reopens_notes_on_the_bfs_disk() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/daftar.burhan");
+    let dir = scratch("daftar-bfs");
+    let disk = dir.join("notes.bfs");
+    let args = ["run", path, "--disk", disk.to_str().unwrap()];
+    // Reopening discards the unsaved deletion and reads what was saved.
+    let output = success(
+        &args,
+        "أضف \"اشتر كتابًا\"\nأضف \"موعد القراءة\"\nاحفظ\nاحذف 1\nافتح\nاعرض\n",
+    );
+    let expected = "1) اشتر كتابًا\n2) موعد القراءة\n";
+    assert!(output.ends_with(expected), "{output}");
+    let image = fs::read(&disk).unwrap();
+    assert!(image.starts_with(b"BurhanAppDisk1\n"));
+    assert!(image
+        .chunks_exact(512)
+        .any(|sector| sector.starts_with(b"BFS1")));
+
+    // A new process cannot return these notes from the first process's memory.
+    let reopened = success(&args, "افتح\nاعرض\n");
+    assert!(reopened.ends_with(expected), "{reopened}");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn monthly_sales_applies_explicit_policy_and_validates_csv() {
     let source = include_str!("../apps/monthly_sales.burhan");
     let sample = include_str!("../examples/data/monthly_sales.csv");
