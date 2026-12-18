@@ -7,3 +7,6 @@
 # Compiled applications and local persistent data
 *.brh
 *.bfs
+
+# Stand-alone IDE build output
+/web/dist/
