@@ -334,6 +334,31 @@ fn embedded_standard_library_rejects_unknown_and_late_imports() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+fn pinned_standard_library_release_matches_its_compatibility_fixture() {
+    let source = include_str!("../stdlib/compatibility.burhan");
+    let expected = "12.55\nلغة/برهان\nس،ص\nسقراط هو فان\n";
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/stdlib/compatibility.burhan");
+    assert_eq!(run(source, ""), expected);
+    assert_eq!(success(&["run", path], ""), expected);
+
+    let dir = scratch("stdlib-version");
+    let entry = dir.join("program.burhan");
+    for (bad, needle) in [
+        (r#"استورد "برهان@99.0.0/مال""#, "لا تطابق النسخة المضمّنة"),
+        (r#"استورد "برهان@/مال""#, "صيغة الإصدار"),
+        (r#"استورد "برهان@0.1.0/../مال""#, "وحدة مضمّنة غير معروفة"),
+    ] {
+        let error = app::compile(bad).unwrap_err();
+        assert!(error.contains(needle), "{error}");
+        fs::write(&entry, bad).unwrap();
+        let out = cli(&["check", entry.to_str().unwrap()], "");
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains(needle), "{out:?}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
     fs::create_dir(&dir).unwrap();

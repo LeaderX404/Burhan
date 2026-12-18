@@ -4,7 +4,7 @@ mod package;
 pub use package::MAX_PACKAGE;
 mod runtime;
 mod stdlib;
-pub use stdlib::bundled_module;
+pub use stdlib::{bundled_module, resolve_bundled_name, stdlib_version};
 mod value;
 
 use super::{

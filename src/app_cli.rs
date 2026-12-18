@@ -43,7 +43,7 @@ struct Sources {
 impl Sources {
     fn load_bundled(&mut self, name: &str) -> Result<(), String> {
         let (source, dependencies) =
-            app::bundled_module(name).ok_or_else(|| format!("وحدة مضمّنة غير معروفة «{name}»"))?;
+            app::bundled_module(name).ok_or_else(|| format!("وحدة مضمّنة غير معروفة «برهان/{name}»"))?;
         if !self.bundled.insert(name.to_owned()) {
             return Ok(());
         }
@@ -54,7 +54,7 @@ impl Sources {
             return Err("تجاوز حد الوحدات أو مساحة المصدر".into());
         }
         let index = self.paths.len();
-        self.paths.push(PathBuf::from(name));
+        self.paths.push(PathBuf::from("برهان").join(name));
         self.bytes += source.len();
         for (row, line) in source.lines().enumerate() {
             self.text.push_str(line);
@@ -108,8 +108,10 @@ impl Sources {
                 {
                     return Err(invalid());
                 }
-                if name.starts_with("برهان/") {
-                    self.load_bundled(name)
+                let bundled = app::resolve_bundled_name(name)
+                    .map_err(|e| format!("{}:{} — {e}", path.display(), row + 1))?;
+                if let Some(module) = bundled {
+                    self.load_bundled(module)
                         .map_err(|e| format!("{}:{} — {e}", path.display(), row + 1))?;
                     continue;
                 }

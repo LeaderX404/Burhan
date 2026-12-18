@@ -8,6 +8,8 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
+sh scripts/stdlib_release.sh --verify
+
 MAX_BOOT_PAYLOAD_SIZE=458752
 
 check_bootstrap_seed_size() {
