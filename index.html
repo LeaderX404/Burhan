@@ -9,6 +9,9 @@
   <link data-trunk rel="rust" href="Cargo.toml"
         data-target-name="burhan_web"
         data-wasm-import-name="burhan">
+  <link data-trunk rel="copy-file" href="sales-demo.js">
+  <link data-trunk rel="copy-file" href="apps/monthly_sales.burhan">
+  <link data-trunk rel="copy-file" href="examples/data/monthly_sales.csv">
   <style>
     :root {
       color-scheme: dark;
@@ -34,6 +37,13 @@
     textarea:focus { border-color: #5c9ee9; box-shadow: 0 0 0 3px rgba(92,158,233,.13); }
     select { width: 100%; padding: 10px; font: inherit; color: #e7edf8; background: #080e1b; border: 1px solid #344765; border-radius: 10px; }
     #source { min-height: 230px; }
+    #sales-demo { margin-bottom: 18px; }
+    #sales-request { min-height: 90px; }
+    #sales-code { min-height: 235px; }
+    #sales-output:empty { display: none; }
+    #sales-status { min-height: 1.5em; }
+    #sales-file { max-width: 100%; }
+    .actions { flex-wrap: wrap; }
     #typed-input { min-height: 82px; }
     .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
     button { border: 0; border-radius: 10px; background: linear-gradient(135deg, #2376cf, #3c9be8); color: white; padding: 11px 23px; font-weight: 700; font-size: .95rem; cursor: pointer; }
@@ -56,6 +66,33 @@
       </div>
       <span class="tag">WebAssembly · بلا خادم خلفي</span>
     </header>
+
+    <section class="panel" id="sales-demo" aria-labelledby="sales-title">
+      <h2 id="sales-title">تجربة: اطلب تقرير مبيعات بالعربية</h2>
+      <p class="subtitle">جرّب ملف المثال أو اختر ملف CSV بعمودي «التاريخ» و«المبلغ» (UTF-8). يعمل التقرير في متصفحك ولا يرفع الملف أو يغيّره.</p>
+      <label for="sales-request">ماذا تريد من الملف؟</label>
+      <textarea id="sales-request" dir="rtl" spellcheck="false">اقرأ ملف المبيعات، تجاهل الصفوف الناقصة، واحسب مجموع كل شهر</textarea>
+      <label for="sales-file">اختر ملفًا (اختياري، حتى 16 كيلوبايت)</label>
+      <input id="sales-file" type="file" accept=".csv,text/csv">
+      <label for="sales-returns">كيف نحسب المرتجعات (المبالغ السالبة)؟</label>
+      <select id="sales-returns">
+        <option value="">اختر كيف تُحسب</option>
+        <option value="اخصم">اخصمها من مجموع الشهر</option>
+        <option value="استبعد">استبعدها من الحساب</option>
+      </select>
+      <div class="actions"><button id="sales-prepare" type="button">حضّر المعاينة</button></div>
+      <p id="sales-status" role="status"></p>
+      <div id="sales-review" hidden>
+        <p id="sales-details"></p>
+        <details>
+          <summary>اعرض شيفرة برهان وعدّلها</summary>
+          <label for="sales-code">الشيفرة التي ستُنفّذ</label>
+          <textarea id="sales-code" dir="rtl" spellcheck="false"></textarea>
+        </details>
+        <div class="actions"><button id="sales-run" type="button" disabled>شغّل التقرير</button></div>
+        <pre id="sales-output" class="result" aria-live="polite"></pre>
+      </div>
+    </section>
 
     <section class="layout">
       <div class="panel">
@@ -96,6 +133,7 @@
     </section>
   </main>
 
+  <script type="module" src="./sales-demo.js"></script>
   <script>
     (() => {
       const runButton = document.getElementById("run");

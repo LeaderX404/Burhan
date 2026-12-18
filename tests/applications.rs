@@ -238,6 +238,45 @@ fn qiyas_reads_two_premises_and_proves_the_conclusion() {
     }
 }
 
+#[test]
+fn monthly_sales_applies_explicit_policy_and_validates_csv() {
+    let source = include_str!("../apps/monthly_sales.burhan");
+    let sample = include_str!("../examples/data/monthly_sales.csv");
+    let needs_choice = app::compile(source).unwrap().capture(sample).unwrap_err();
+    assert!(needs_choice.contains("هل تريد خصمه"), "{needs_choice}");
+
+    let compile = |policy| {
+        app::compile(&source.replace(
+            r#"تقرير_شهري("اسأل")"#,
+            &format!(r#"تقرير_شهري("{policy}")"#),
+        ))
+        .unwrap()
+    };
+    let net = compile("اخصم");
+    assert_eq!(
+        net.capture(sample).unwrap(),
+        "الشهر | المجموع\n2026-01 | 100.30\n2026-02 | 100.00\nصفوف ناقصة متجاهلة: 1\nمرتجعات مستبعدة: 0\n"
+    );
+    assert_eq!(
+        compile("استبعد").capture(sample).unwrap(),
+        "الشهر | المجموع\n2026-01 | 100.30\n2026-02 | 120.50\nصفوف ناقصة متجاهلة: 1\nمرتجعات مستبعدة: 1\n"
+    );
+    assert!(net
+        .capture("\u{feff}\"التاريخ\",\"المبلغ\"\r\n2024-02-29,-۱٫۲\r\n")
+        .unwrap()
+        .contains("2024-02 | -1.20"));
+    for (record, expected) in [
+        ("2026-02-29,10", "تاريخ غير صالح"),
+        ("2026-02-01,2.345", "مبلغ غير صالح"),
+        ("\"2026-02-01,10", "حقل مقتبس غير مغلق"),
+        ("2026-02-01,10,4", "عمودين فقط"),
+    ] {
+        let input = format!("التاريخ,المبلغ\n{record}\n");
+        let error = net.capture(&input).unwrap_err();
+        assert!(error.contains("السطر 2") && error.contains(expected), "{error}");
+    }
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
     fs::create_dir(&dir).unwrap();
