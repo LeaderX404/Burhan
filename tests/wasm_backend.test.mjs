@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { compile, verify } from "./build.mjs";
-import { runModule } from "./runtime.mjs";
+import { compile, verify, runModule } from "../wasm/build.mjs";
 
-const seed = await readFile(new URL("./compiler.wasm", import.meta.url));
+const seed = await readFile(new URL("../wasm/compiler.wasm", import.meta.url));
 
 test("native WASM implements the minimum language and native calls", async () => {
   const source = `اجعل عدد = 0

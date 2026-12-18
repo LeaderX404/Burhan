@@ -20,20 +20,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Set up stable Rust and WebAssembly target
+      - name: Set up stable Rust
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           toolchain: stable
-          target: wasm32-unknown-unknown
 
-      - name: Install Trunk
-        run: cargo install trunk --locked --version 0.22.1
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
-      - name: Check the WebAssembly library
-        run: cargo check --lib --target wasm32-unknown-unknown
-
-      - name: Build the browser application
-        run: trunk build
+      - name: Verify the self-hosted WASM compiler
+        run: node wasm/build.mjs verify
 
       - name: Install QEMU for optional BIOS image verification
         run: |
