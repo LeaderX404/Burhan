@@ -288,6 +288,43 @@ fn qiyas_reads_two_premises_and_proves_the_conclusion() {
 }
 
 #[test]
+fn na7w_runs_all_five_generated_programs_through_the_compiler() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/na7w.burhan");
+    let dir = scratch("na7w");
+    let file = dir.join("generated.burhan");
+    let cases = [
+        ("اجمع 2 و 3", "اجعل النتيجة = 2 + 3\nاطبع النتيجة\n", "", "", "5"),
+        ("اطرح 2 من 5", "اجعل النتيجة = 5 - 2\nاطبع النتيجة\n", "", "", "3"),
+        ("ليكن العدد 7", "اجعل العدد = 7\n", "", "اطبع العدد\n", "7"),
+        (
+            "إذا كان العدد أكبر من 3 فاطبع \"نجح الاختبار\"",
+            "إن العدد > 3\n    اطبع \"نجح الاختبار\"\nنهاية\n",
+            "اجعل العدد = 7\n",
+            "",
+            "نجح الاختبار",
+        ),
+        (
+            "كرر 3 مرات: اطبع \"أهلًا\"",
+            "اجعل عداد = 0\nطالما عداد != 3\n    اطبع \"أهلًا\"\n    اجعل عداد = عداد + 1\nنهاية\n",
+            "",
+            "",
+            "أهلًاأهلًاأهلًا",
+        ),
+    ];
+    for (input, code, before, after, value) in cases {
+        let actual = success(&["run", path], &format!("{input}\n"));
+        assert_eq!(actual, code, "{input}");
+        fs::write(&file, format!("{before}{actual}{after}")).unwrap();
+        assert_eq!(success(&["run", file.to_str().unwrap()], ""), value, "{input}");
+    }
+    let frontend = app::compile(include_str!("../apps/na7w.burhan")).unwrap();
+    for bad in ["احسب 2 و 3", "كرر -1 مرات: اطبع 1", "كرر 3 مرات: اجعل عداد = 0"] {
+        assert!(frontend.capture(bad).is_err(), "{bad}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn arud_cuts_complete_tawil_and_kamil_verses() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/arud.burhan");
     for (verse, meter, feet) in [
