@@ -5,6 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Native RV32I emulation can execute many host services per guest instruction.
+// An unexported capability keeps this accounting profile opt-in for the emulator;
+// every other caller retains the regular WebAssembly limits.
+const RV32_NATIVE_BUDGET = Symbol("RV32 native emulation");
+
 // Self-contained build-time host snapshots. The browser copies live in Burhan-IDE.
 // These implement the existing service ABI and byte framing, not code generation.
 export const runModule = (() => {
@@ -147,8 +152,9 @@ export const runModule = (() => {
   function host(constants, input, options) {
     const maxInput = bounded(options.maxInputBytes, IO_LIMIT);
     const maxOutput = bounded(options.maxOutputBytes, IO_LIMIT);
-    let budget = bounded(options.maxWorkBytes, WORK_LIMIT);
-    let fuel = bounded(options.fuel, 100_000_000);
+    const rv32 = options[RV32_NATIVE_BUDGET] === true;
+    let budget = bounded(options.maxWorkBytes, rv32 ? 1024 * 1024 * 1024 : WORK_LIMIT);
+    let fuel = bounded(options.fuel, rv32 ? 800_000_000 : 100_000_000);
     if (typeof input !== "string") fail("مدخل برهان يجب أن يكون نصا.");
     if (input.length > maxInput || bytesOf(input) > maxInput) fail("المدخل كبير جدا");
     input = new TextDecoder("utf-8", { ignoreBOM: true }).decode(encoder.encode(input));
@@ -569,6 +575,10 @@ const linked = async () => {
   assert(front.trimEnd().endsWith(sink), "The shared frontend's output hook changed");
   return back.trimEnd() + "\n\n" + front.trimEnd().slice(0, -sink.length) + "اطبع أصدر_واسم(شيفرة)\n";
 };
+
+export function runRV32Native(module, input) {
+  return runModule(module, input, { [RV32_NATIVE_BUDGET]: true });
+}
 
 export async function compile(seed, source) {
   return packTransport(await runModule(seed, source));

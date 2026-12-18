@@ -112,7 +112,7 @@ test('Burhan RV32I rejects malformed ELF, unsupported services and misaligned br
   const bad = elf(exit(0));
   bad.writeUInt16LE(62, 18);
   await assert.rejects(emulateElf(bad), /ELF32/);
-  await assert.rejects(emulateElf(elf([addi(17, 0, 63), ecall])), /ECALL/);
+  await assert.rejects(emulateElf(elf([addi(17, 0, 62), ecall])), /ECALL/);
   await assert.rejects(emulateElf(elf([0x0])), /تعليمة غير مدعومة/);
   await assert.rejects(emulateElf(elf([j(0, 2)])), /محاذى/);
   await assert.rejects(emulateElf(elf([lui(1, 17), sw(0, 1, 0)], 5)), /للقراءة فقط/);
@@ -129,4 +129,82 @@ test('Burhan RV32I reassembles split branch and jump immediates', async () => {
   words[1024] = addi(9, 0, 1);
   words[1025] = j(0, 4 - 1025 * 4);
   assert.equal((await emulateElf(elf(words))).status, 0);
+});
+
+function twoSegmentElf(words) {
+  const image = Buffer.alloc(0x2004);
+  image.set(elf(words, 5));
+  image.writeUInt16LE(2, 44);
+  image.writeUInt32LE(1, 84);
+  image.writeUInt32LE(0x2000, 88);
+  image.writeUInt32LE(0x22000, 92);
+  image.writeUInt32LE(0x22000, 96);
+  image.writeUInt32LE(4, 100);
+  image.writeUInt32LE(16 * 1024 * 1024, 104);
+  image.writeUInt32LE(6, 108);
+  image.writeUInt32LE(0x1000, 112);
+  image.writeUInt32LE(0x12345678, 0x2000);
+  return image;
+}
+
+test('extended RV32I executes the compiler integer, byte and halfword operations', async () => {
+  const words = [];
+  const check = (regNr, value, status, fn = 0) =>
+    words.push(addi(8, 0, value), branch(fn, regNr, 8, 16), ...exit(status));
+  const store = (fn, value, address, offset) => sw(value, address, offset) ^ ((2 ^ fn) << 12);
+  words.push(addi(5, 0, -128), store(0, 5, 2, -17), imm(3, 7, 2, -17, 0));
+  check(7, -128, 1);
+  words.push(imm(3, 7, 2, -17, 4));
+  check(7, 128, 2);
+  words.push(lui(5, 8), addi(5, 5, 1), store(1, 5, 2, -18), imm(3, 7, 2, -18, 1));
+  words.push(lui(8, 0xffff8), addi(8, 8, 1), branch(0, 7, 8, 16), ...exit(3));
+  words.push(imm(3, 7, 2, -18, 5), branch(0, 7, 5, 16), ...exit(4));
+  words.push(addi(5, 0, -1), addi(6, 0, 1), reg(2, 7, 5, 6));
+  check(7, 1, 5);
+  words.push(reg(3, 7, 5, 6));
+  check(7, 0, 6);
+  words.push(imm(0x13, 7, 5, 1, 2));
+  check(7, 1, 7);
+  words.push(imm(0x13, 7, 6, -1, 3));
+  check(7, 1, 8);
+  words.push(imm(0x13, 7, 5, 0x5a, 7));
+  check(7, 0x5a, 9);
+  words.push(imm(0x13, 7, 7, 0x1, 6));
+  check(7, 0x5b, 10);
+  words.push(imm(0x13, 7, 7, -1, 4));
+  check(7, -0x5c, 11);
+  words.push(imm(0x13, 7, 6, 31, 1), imm(0x13, 9, 7, 31, 5));
+  check(9, 1, 12);
+  words.push(imm(0x13, 9, 7, 0x41f, 5));
+  check(9, -1, 13);
+  check(9, 1, 14, 7);
+  check(7, -1, 15, 6);
+
+  // High BSS address receives only one real page; neighbouring bytes start zero.
+  words.push(lui(6, 0x101f), addi(5, 0, 0x7e), store(0, 5, 6, 0), imm(3, 7, 6, 0, 2));
+  check(7, 0x7e, 16);
+  words.push(lui(6, 0x22), imm(3, 7, 6, 0, 2), lui(8, 0x12345), addi(8, 8, 0x678));
+  words.push(branch(0, 7, 8, 16), ...exit(17), ...exit(0));
+  assert.equal((await emulateElf(twoSegmentElf(words))).status, 0);
+});
+
+test('guest read consumes only provided binary stdin and guest writes separate streams', async () => {
+  const words = [
+    addi(10, 0, 0), addi(11, 2, -16), addi(12, 0, 10), addi(17, 0, 63), ecall,
+    addi(12, 10, 0), addi(10, 0, 2), addi(17, 0, 64), ecall,
+    addi(10, 0, 1), ecall,
+    addi(10, 0, 0), addi(17, 0, 63), ecall, addi(17, 0, 93), ecall,
+  ];
+  const input = Buffer.from([0, 0xff, 0x0a, 120]);
+  const result = await emulateElf(twoSegmentElf(words), input);
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.stdout, input);
+  assert.deepEqual(result.stderr, input);
+});
+
+test('loader rejects overlapping mapped ranges and cannot execute a writable stack', async () => {
+  const overlap = twoSegmentElf(exit(0));
+  overlap.writeUInt32LE(BASE + START, 92);
+  await assert.rejects(emulateElf(overlap), /متداخلة/);
+  await assert.rejects(emulateElf(twoSegmentElf([imm(0x67, 0, 2, 0)])), /صلاحية/);
 });
