@@ -1,6 +1,10 @@
-import { chmod, readFile, writeFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile, runModule } from "../wasm/build.mjs";
+import { linkProgram, linkedCompiler } from "./link.mjs";
 
 const here = name => new URL(name, import.meta.url);
 const seed = () => readFile(here("../wasm/compiler.wasm"));
@@ -22,13 +26,49 @@ export async function build(sourceBytes) {
   return Buffer.from(hex, "hex");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [input = here("hello.burhan"), output = "hello.riscv", ...extra] = process.argv.slice(2);
+let guestBackend;
+export async function emit(source) {
+  guestBackend ??= (async () => WebAssembly.compile(await compile(await seed(), await linkedCompiler())))();
+  return runModule(await guestBackend, source);
+}
+
+function checked(command, args, options = {}) {
+  const r = spawnSync(command, args, { ...options, stdio: "inherit" });
+  if (r.status !== 0) throw r.error ?? new Error(`${command}: exit=${r.status ?? r.signal}`);
+}
+
+async function packageTransport(transport, template, output) {
+  const dir = await mkdtemp(join(tmpdir(), "burhan-rv-build-"));
   try {
-    if (extra.length) throw new Error("node riscv/build.mjs [input.burhan output.riscv]");
-    const elf = await build(await readFile(input));
-    await writeFile(output, elf, { mode: 0o755 });
+    const path = join(dir, "transport.txt");
+    await writeFile(path, transport);
+    checked(process.env.PYTHON ?? "python3", [fileURLToPath(here("native/pack.py")),
+      "transport", template, path, output]);
     await chmod(output, 0o755);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+export async function compileApplication(source, template, output) {
+  await packageTransport(await emit(await linkProgram(source)), template, output);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [command, ...args] = process.argv.slice(2);
+  try {
+    if (command === "compile" && args.length === 3) {
+      await compileApplication(await readFile(args[0], "utf8"), args[1], args[2]);
+    } else if (command === "linked" && args.length === 1) {
+      await writeFile(args[0], await linkedCompiler());
+    } else if (!["compile", "linked"].includes(command) && args.length <= 1) {
+      const output = args[0] ?? "hello.riscv";
+      const elf = await build(await readFile(command ?? here("hello.burhan")));
+      await writeFile(output, elf, { mode: 0o755 });
+      await chmod(output, 0o755);
+    } else {
+      throw new Error("node riscv/build.mjs compile SOURCE TEMPLATE ELF | linked OUT | [HELLO_SOURCE HELLO_ELF]");
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
