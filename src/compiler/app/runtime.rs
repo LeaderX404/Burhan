@@ -401,7 +401,7 @@ impl Runtime<'_> {
         let a = self.pop()?;
         Ok(match id {
             57 => {
-                let source = a.string()?;
+                let source = guest::line_terminated_source(a.string()?);
                 // Budget the nested guest run independently of the app instruction counter.
                 self.charge(64 * 1024 * 1024 + source.len() * 64)?;
                 let bytes = guest::compile_guest_source_with_payload(

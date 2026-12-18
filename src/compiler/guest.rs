@@ -6,6 +6,16 @@ use super::emulator::{
 
 pub const SEED: &[u8] = include_bytes!("../bin/bootstrap_compiler.bin");
 
+/// Interactive Stage-1 entry points accept a final line without Enter.
+/// The compiler's raw byte interface and seed reproduction stay unchanged.
+pub fn line_terminated_source(source: &str) -> std::borrow::Cow<'_, str> {
+    if source.ends_with('\n') {
+        source.into()
+    } else {
+        format!("{source}\n").into()
+    }
+}
+
 /// Compile source bytes with an explicitly supplied Stage-1 seed.
 pub fn compile_guest_source_with_payload(
     source: &[u8],

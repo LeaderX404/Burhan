@@ -30,6 +30,7 @@ fn find_key(character: char) -> Option<&'static KeyMapEntry> {
 }
 
 fn assemble_stage1(source: &str) -> Result<Vec<u8>, JsValue> {
+    let source = guest::line_terminated_source(source);
     guest::compile_guest_source_with_payload(source.as_bytes(), guest::SEED, 100_000_000)
         .map_err(|error| JsValue::from_str(&error))
 }

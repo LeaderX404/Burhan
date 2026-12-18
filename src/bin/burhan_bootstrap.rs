@@ -1,5 +1,6 @@
 use std::env;
 use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 
@@ -7,10 +8,12 @@ use burhan_web::compiler::boot_sector::{
     build_bootable_image, build_stage1_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE,
     MAX_BOOT_PAYLOAD_SIZE, SECTOR_SIZE,
 };
-use burhan_web::compiler::emulator::{BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT};
+use burhan_web::compiler::emulator::{
+    BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_SOURCE_SIZE,
+};
 use burhan_web::compiler::guest::compile_guest_source_with_payload;
 #[cfg(test)]
-use burhan_web::compiler::emulator::{STAGE1_MAX_OUTPUT_SIZE, STAGE1_MAX_SOURCE_SIZE};
+use burhan_web::compiler::emulator::STAGE1_MAX_OUTPUT_SIZE;
 
 const DEFAULT_OUTPUT: &str = "compiler.img";
 const SELF_HOST_STEP_LIMIT: usize = 100_000_000;
@@ -219,7 +222,7 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
         &generation_three,
         SELF_HOST_STEP_LIMIT,
     )?;
-    require_identical_seed("Seed-3", &generation_three, "إعادة بناء Seed-3", &reproduced)?;
+    require_identical_seed("Seed-3", &generation_three, "Seed-4", &reproduced)?;
 
     verify_seed_generations(
         generation_one,
@@ -228,15 +231,41 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
         repository_root,
     )?;
 
-    fs::write(output_path, &generation_two)
+    fs::write(output_path, &generation_three)
         .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
 
     println!(
         "نجحت الاستضافة الذاتية: {} ({} بايت).",
         output_path.display(),
-        generation_two.len()
+        generation_three.len()
     );
     Ok(())
+}
+
+// This path only loads the explicitly chosen seed and source. It never
+// consults the embedded seed, checkout source, or the Rust Stage-0 compiler.
+fn advance_external_seed(seed_path: &Path, source_path: &Path, output: &Path) -> Result<(), String> {
+    let seed = read_bounded(seed_path, MAX_BOOT_PAYLOAD_SIZE)?;
+    let source = read_bounded(source_path, STAGE1_MAX_SOURCE_SIZE)?;
+    let next = compile_guest_source_with_payload(&source, &seed, SELF_HOST_STEP_LIMIT)?;
+    require_identical_seed("Seed-N", &seed, "Seed-(N+1)", &next)?;
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(output)
+        .map_err(|error| format!("تعذّر إنشاء {} دون استبدال ملف قائم: {error}", output.display()))?;
+    file.write_all(&next)
+        .map_err(|error| format!("تعذّرت كتابة {}: {error}", output.display()))?;
+    Ok(())
+}
+
+fn read_bounded(path: &Path, max: usize) -> Result<Vec<u8>, String> {
+    let file = fs::File::open(path)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", path.display()))?;
+    let mut bytes = Vec::new();
+    file.take(max as u64 + 1).read_to_end(&mut bytes)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", path.display()))?;
+    if bytes.len() > max {
+        return Err(format!("{} يتجاوز الحد {max} بايت.", path.display()));
+    }
+    Ok(bytes)
 }
 
 fn require_identical_seed(
@@ -414,14 +443,17 @@ fn run() -> Result<(), String> {
             emit_stage1_file(&PathBuf::from(source), &PathBuf::from(output)).map(|_| ())
         }
         Some("--self-host") => {
-            let output = args
-                .next()
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from(SELF_HOST_DEFAULT_OUTPUT));
-            if args.next().is_some() {
-                return Err("--self-host يقبل مسار ملف خرج واحداً اختيارياً.".to_owned());
+            let options: Vec<String> = args.collect();
+            match options.as_slice() {
+                [] => build_self_hosted_seed(Path::new(SELF_HOST_DEFAULT_OUTPUT)),
+                [output] if !output.starts_with('-') => build_self_hosted_seed(Path::new(output)),
+                [from, seed, source_flag, source, output_flag, output]
+                    if from == "--from-seed" && source_flag == "--source" && output_flag == "--output" =>
+                {
+                    advance_external_seed(Path::new(seed), Path::new(source), Path::new(output))
+                }
+                _ => Err("الاستخدام: --self-host [output.bin] أو --self-host --from-seed seed.bin --source compiler.burhan --output next.bin".into()),
             }
-            build_self_hosted_seed(&output)
         }
         Some("--compile") => {
             let source = args
@@ -465,6 +497,7 @@ fn run() -> Result<(), String> {
             println!("  cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>");
             println!("  cargo run --bin burhan_bootstrap -- --emit-stage1 <source.burhan> <output.bin>");
             println!("  cargo run --bin burhan_bootstrap -- --self-host [output.bin]");
+            println!("  burhan_bootstrap --self-host --from-seed seed.bin --source compiler.burhan --output next.bin");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
             println!("The precompiled compiler.burhan seed parses source bytes in guest memory and emits x86-32.");
             Ok(())

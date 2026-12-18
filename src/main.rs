@@ -76,7 +76,7 @@ fn run_direct_payload_emulator() {
     println!("برهان — محاكي نواة x86-32 في Protected Mode");
 
     let result = compile_stage1(BARE_METAL_PROGRAM).and_then(|code| {
-        build_stage1_bootable_image(BARE_METAL_PROGRAM.as_bytes()).map(|image| (code, image))
+        build_stage1_bootable_image(guest::line_terminated_source(BARE_METAL_PROGRAM).as_bytes()).map(|image| (code, image))
     });
     let (code, mut image) = match result {
         Ok(out) => out,
@@ -231,9 +231,10 @@ fn compile_source_file_image(
     if source.trim().is_empty() {
         return Err(format!("ملف المصدر {} فارغ.", input_path.display()));
     }
+    let source = guest::line_terminated_source(source);
     // Validate with the Burhan compiler before writing an image. The BIOS
     // wrapper packages the seed and source so hardware repeats compilation.
-    compile_stage1(source)?;
+    compile_stage1(&source)?;
     let image = build_stage1_bootable_image(source.as_bytes())?;
     if image.len() != compiler::boot_sector::DISK_IMAGE_SIZE {
         return Err(format!(
@@ -263,6 +264,7 @@ fn compile_source_file_image(
 }
 
 fn compile_stage1(source: &str) -> Result<Vec<u8>, String> {
+    let source = guest::line_terminated_source(source);
     guest::compile_guest_source_with_payload(source.as_bytes(), guest::SEED, 100_000_000)
 }
 
