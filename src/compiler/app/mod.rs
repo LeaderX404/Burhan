@@ -3,6 +3,8 @@
 mod package;
 pub use package::MAX_PACKAGE;
 mod runtime;
+mod stdlib;
+pub use stdlib::bundled_module;
 mod value;
 
 use super::{
@@ -114,7 +116,10 @@ fn translate(compiler: &Program, source: &str) -> Result<String, String> {
 }
 
 pub fn lower(source: &str) -> Result<String, String> {
-    translate(frontend()?, source)
+    if source.len() > STAGE1_MAX_SOURCE_SIZE || source.contains('\0') {
+        return Err("حجم المصدر يتجاوز الحد أو يحتوي محرف الصفر".into());
+    }
+    translate(frontend()?, &stdlib::expand(source)?)
 }
 pub fn compile(source: &str) -> Result<Program, String> {
     assemble(&lower(source)?)

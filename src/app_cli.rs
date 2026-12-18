@@ -1,5 +1,5 @@
 //! Native-only file handling. Imported modules are restricted to the source
-//! tree. Guest programs see only a dedicated BFS image, never native paths.
+//! tree or the embedded Burhan standard library. Guest programs see only a dedicated BFS image, never native paths.
 use burhan_web::compiler::{
     app::{self, Disk, Program},
     emulator::{VirtualDisk, STAGE1_MAX_SOURCE_SIZE, VIRTUAL_DISK_SIZE},
@@ -36,10 +36,34 @@ struct Sources {
     paths: Vec<PathBuf>,
     active: HashSet<PathBuf>,
     seen: HashSet<PathBuf>,
+    bundled: HashSet<String>,
     bytes: usize,
 }
 
 impl Sources {
+    fn load_bundled(&mut self, name: &str) -> Result<(), String> {
+        let (source, dependencies) =
+            app::bundled_module(name).ok_or_else(|| format!("وحدة مضمّنة غير معروفة «{name}»"))?;
+        if !self.bundled.insert(name.to_owned()) {
+            return Ok(());
+        }
+        for dependency in dependencies {
+            self.load_bundled(dependency)?;
+        }
+        if self.paths.len() >= 256 || source.len() > STAGE1_MAX_SOURCE_SIZE - self.bytes {
+            return Err("تجاوز حد الوحدات أو مساحة المصدر".into());
+        }
+        let index = self.paths.len();
+        self.paths.push(PathBuf::from(name));
+        self.bytes += source.len();
+        for (row, line) in source.lines().enumerate() {
+            self.text.push_str(line);
+            self.text.push('\n');
+            self.lines.push((index, row + 1));
+        }
+        Ok(())
+    }
+
     fn load(&mut self, root: &Path, path: PathBuf) -> Result<(), String> {
         if !path.starts_with(root) || path.extension().and_then(|p| p.to_str()) != Some("burhan") {
             return Err("ملف المصدر يجب أن يكون بامتداد .burhan داخل مجلد المشروع".into());
@@ -83,6 +107,11 @@ impl Sources {
                     || !(rest.trim().is_empty() || rest.trim_start().starts_with('#'))
                 {
                     return Err(invalid());
+                }
+                if name.starts_with("برهان/") {
+                    self.load_bundled(name)
+                        .map_err(|e| format!("{}:{} — {e}", path.display(), row + 1))?;
+                    continue;
                 }
                 let child = path
                     .parent()

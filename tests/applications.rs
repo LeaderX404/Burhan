@@ -288,6 +288,52 @@ fn logic_command_runs_the_burhan_inference_demo() {
     ));
 }
 
+#[test]
+fn embedded_standard_library_works_without_a_repository_or_local_modules() {
+    let source = r#"استورد "برهان/مال"
+استورد "برهان/نصوص" # تبعية مستوردة سلفًا
+استورد "برهان/جداول"
+اطبع_سطر اعرض_مبلغ(اقرأ_مبلغ("-١٢٫٣"))
+اطبع_سطر اقرأ_مبلغ("") == لاشيء
+اطبع_سطر اقرأ_سجل_جدول("\"أ،ب\",ج", 1)[0]
+اطبع_سطر استبدل_النص("سس", "س", "أ") == بدل("سس", "س", "أ")
+اطبع_سطر استبدل_النص("س", "", "-") == بدل("س", "", "-")
+اطبع_سطر استبدل_النص("", "", "-") == بدل("", "", "-")
+"#;
+    let expected = "-12.30\nحق\nأ،ب\nحق\nحق\nحق\n";
+    assert_eq!(run(source, ""), expected);
+
+    let dir = scratch("stdlib");
+    let entry = dir.join("program.burhan");
+    let package = dir.join("program.brh");
+    fs::write(&entry, source).unwrap();
+    assert_eq!(success(&["run", entry.to_str().unwrap()], ""), expected);
+    success(&["compile", entry.to_str().unwrap(), package.to_str().unwrap()], "");
+    fs::remove_file(&entry).unwrap();
+    assert_eq!(success(&["exec", package.to_str().unwrap()], ""), expected);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn embedded_standard_library_rejects_unknown_and_late_imports() {
+    let dir = scratch("stdlib-errors");
+    let entry = dir.join("program.burhan");
+    fs::create_dir(dir.join("برهان")).unwrap();
+    fs::write(dir.join("برهان/خارج.burhan"), "اطبع 42").unwrap();
+    for (source, needle) in [
+        ("استورد \"برهان/خارج.burhan\"\n", "وحدة مضمّنة غير معروفة"),
+        ("اطبع 1\nاستورد \"برهان/نصوص\"\n", "بداية الملف"),
+    ] {
+        let error = app::compile(source).unwrap_err();
+        assert!(error.contains(needle), "{error}");
+        fs::write(&entry, source).unwrap();
+        let out = cli(&["check", entry.to_str().unwrap()], "");
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains(needle), "{out:?}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
     fs::create_dir(&dir).unwrap();
