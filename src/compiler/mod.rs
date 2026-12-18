@@ -1,9 +1,14 @@
 //! نواة برهان: شجرة القضايا، الإعراب، الاستدلال، وأدوات الترجمة المباشرة.
 
-pub mod athar;
-pub mod shajara;
-pub mod iraab;
-pub mod mantiq;
+// Rust is only a reference for parity with apps/lib/istidlal.burhan.
+#[cfg(all(test, feature = "unit-tests"))]
+mod athar;
+#[cfg(all(test, feature = "unit-tests"))]
+mod shajara;
+#[cfg(all(test, feature = "unit-tests"))]
+mod iraab;
+#[cfg(all(test, feature = "unit-tests"))]
+mod mantiq;
 pub mod mujammi;
 pub mod mmu;
 pub mod chemistry;
@@ -23,3 +28,6 @@ pub mod emulator;
 pub mod stage1;
 pub mod guest;
 pub mod app;
+
+#[cfg(all(test, feature = "unit-tests"))]
+mod logic_parity;

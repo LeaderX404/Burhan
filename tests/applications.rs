@@ -277,6 +277,17 @@ fn monthly_sales_applies_explicit_policy_and_validates_csv() {
     }
 }
 
+#[test]
+fn logic_command_runs_the_burhan_inference_demo() {
+    let actual = success(&["logic"], "");
+    assert!(actual.starts_with("برهان — محرك المنطق والاستدلال\n"));
+    assert!(actual.contains("├─ الخطوة 1: القياس الاقتراني الشرطي\n"));
+    assert!(actual.contains("└─ الخطوة 3: القياس الاستثنائي بإثبات المقدم\n"));
+    assert!(actual.ends_with(
+        "الحكم النهائي: استدلال ناجح\nالخلاصة: إذا كان هطول المطر فإن انتفاع النبات؛ ابتلال الأرض متحقق؛ انتفاع النبات متحقق\n\n"
+    ));
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
     fs::create_dir(&dir).unwrap();

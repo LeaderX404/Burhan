@@ -4,12 +4,8 @@ mod app_cli;
 
 use burhan_web::compiler;
 
-use compiler::athar::ProofStatus;
 use compiler::boot_sector::{build_bootable_image, build_stage1_bootable_image};
-use compiler::iraab::IraabState;
-use compiler::mantiq::istidlal;
 use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
-use compiler::shajara::{JidhrGraph, JidhrNode, RelationKind};
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
@@ -306,56 +302,17 @@ fn compile_source_file_image(
 }
 
 fn run_logic_engine() {
-    println!("برهان — محرك المنطق والاستدلال");
-    println!("بناء شجرة القضايا الشرطية...");
-
-    let mut shajara = JidhrGraph::new();
-
-    let rain = shajara.add_node(
-        JidhrNode::new(
-            "مطر".chars(),
-            "هطول المطر",
-            IraabState::Marfoo,
-        )
-        .as_asserted(),
+    const SOURCE: &str = concat!(
+        include_str!("../apps/lib/istidlal.burhan"),
+        "\n",
+        include_str!("../apps/lib/logic_demo.burhan"),
     );
-
-    let wet_ground = shajara.add_node(JidhrNode::new(
-        "بلل".chars(),
-        "ابتلال الأرض",
-        IraabState::Marfoo,
-    ));
-
-    let plants_benefit = shajara.add_node(JidhrNode::new(
-        "نفع".chars(),
-        "انتفاع النبات",
-        IraabState::Marfoo,
-    ));
-
-    if let Err(error) =
-        shajara.add_relation(rain, wet_ground, RelationKind::Conditional)
-    {
-        eprintln!("{error}");
-        std::process::exit(1);
-    }
-
-    if let Err(error) =
-        shajara.add_relation(wet_ground, plants_benefit, RelationKind::Conditional)
-    {
-        eprintln!("{error}");
-        std::process::exit(1);
-    }
-
-    println!("المقدمة الأولى: إذا هطل المطر ابتلت الأرض.");
-    println!("المقدمة الثانية: إذا ابتلت الأرض انتفع النبات.");
-    println!("المقدمة المثبتة: هطول المطر متحقق.");
-    println!("\nتشغيل محرك الاستدلال...");
-
-    let trace = istidlal(&shajara);
-    println!("{trace}");
-
-    if trace.status == ProofStatus::InvalidGraph {
-        std::process::exit(1);
+    match compiler::app::compile(SOURCE).and_then(|program| program.capture("")) {
+        Ok(output) => print!("{output}"),
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
     }
 }
 
