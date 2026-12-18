@@ -345,6 +345,78 @@ fn na7w_runs_all_five_generated_programs_through_the_compiler() {
 }
 
 #[test]
+fn na7w_rules_six_through_fifteen_compile_and_execute() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/na7w.burhan");
+    let dir = scratch("na7w-expanded");
+    let file = dir.join("generated.burhan");
+    // The prelude supplies variables or the function context when the rule
+    // intentionally emits a fragment rather than a stand-alone program.
+    let cases = [
+        ("اضرب 6 في 7", "اجعل النتيجة = 6 * 7\nاطبع النتيجة\n", "", "", "", "42"),
+        ("اقسم 9 على 2", "اجعل النتيجة = 9 / 2\nاطبع النتيجة\n", "", "", "", "4.5"),
+        (
+            "إذا كان عدد يساوي 2 فاطبع \"مساوٍ\"",
+            "إن عدد == 2\n    اطبع \"مساوٍ\"\nنهاية\n",
+            "اجعل عدد = 2\n", "", "", "مساوٍ",
+        ),
+        (
+            "إذا كان عدد أصغر من 3 فاطبع \"أصغر\"",
+            "إن عدد < 3\n    اطبع \"أصغر\"\nنهاية\n",
+            "اجعل عدد = 2\n", "", "", "أصغر",
+        ),
+        (
+            "إذا كان عدد أكبر من 3: اطبع \"أكبر\" نهاية",
+            "إن عدد > 3\n    اطبع \"أكبر\"\nنهاية\n",
+            "اجعل عدد = 7\n", "", "", "أكبر",
+        ),
+        (
+            "طالما عدد لا يساوي 3: اجعل عدد = عدد + 1 نهاية",
+            "طالما عدد != 3\n    اجعل عدد = عدد + 1\nنهاية\n",
+            "اجعل عدد = 0\n", "اطبع عدد\n", "", "3",
+        ),
+        (
+            "عرّف هات: أعد 7 نهاية",
+            "دالة هات()\n    أرجع 7\nنهاية\n",
+            "", "اطبع هات()\n", "", "7",
+        ),
+        (
+            "نادِ تحية",
+            "تحية()\n",
+            "دالة تحية()\n    اطبع \"أهلًا\"\nنهاية\n", "", "", "أهلًا",
+        ),
+        (
+            "أعد 7",
+            "أرجع 7\n",
+            "دالة اختبر()\n", "نهاية\nاطبع اختبر()\n", "", "7",
+        ),
+        (
+            "اقرأ اسم",
+            "اقرأ اسم\n",
+            "", "اطبع اسم\n", "ليلى\n", "ليلى",
+        ),
+    ];
+    for (sentence, expected_code, before, after, input, expected_output) in cases {
+        let code = success(&["run", path], &format!("{sentence}\n"));
+        assert_eq!(code, expected_code, "{sentence}");
+        fs::write(&file, format!("{before}{code}{after}")).unwrap();
+        assert_eq!(
+            success(&["run", file.to_str().unwrap()], input),
+            expected_output,
+            "{sentence}"
+        );
+    }
+    let compiler = app::compile(include_str!("../apps/na7w.burhan")).unwrap();
+    for bad in [
+        "عرّف هات: أعد 7",
+        "طالما عدد لا يساوي 3: احذف_ملف(\"دفتر\") نهاية",
+        "اقرأ نهاية",
+    ] {
+        assert!(compiler.capture(bad).is_err(), "{bad}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn arud_cuts_complete_tawil_and_kamil_verses() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/arud.burhan");
     for (verse, meter, feet) in [
