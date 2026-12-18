@@ -210,6 +210,34 @@ fn success(args: &[&str], input: &str) -> String {
     );
     String::from_utf8(out.stdout).unwrap()
 }
+#[test]
+fn qiyas_reads_two_premises_and_proves_the_conclusion() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/qiyas.burhan");
+    assert_eq!(
+        success(&["run", path], "كل إنسان فان\nسقراط إنسان\n"),
+        "النتيجة: سقراط فان\nالبرهان: 1) كل إنسان فان 2) سقراط إنسان 3) إذن سقراط فان\n"
+    );
+
+    let program = app::compile(include_str!("../apps/qiyas.burhan")).unwrap();
+    assert_eq!(
+        program.capture("  كل  طائر\tفقاري\nنسر طائر\n").unwrap(),
+        "النتيجة: نسر فقاري\nالبرهان: 1) كل طائر فقاري 2) نسر طائر 3) إذن نسر فقاري\n"
+    );
+    for (input, expected) in [
+        ("إنسان فان\nسقراط إنسان\n", "المقدمة الأولى"),
+        ("كل إنسان فان\n", "المقدمة الثانية"),
+        ("كل إنسان فان\nسقراط 123\n", "المقدمة الثانية"),
+        ("كل إنسان فان\nسقراط طائر\n", "الفئة في المقدمتين غير متطابقة"),
+    ] {
+        let output = program.capture(input).unwrap();
+        assert!(
+            output.starts_with("خطأ: ") && output.contains(expected),
+            "{input:?}: {output:?}"
+        );
+        assert_eq!(output.lines().count(), 1);
+    }
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
     fs::create_dir(&dir).unwrap();
