@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use burhan_web::compiler::boot_sector::{
-    build_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE, MAX_BOOT_PAYLOAD_SIZE, SECTOR_SIZE,
+    build_bootable_image, build_stage1_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE,
+    MAX_BOOT_PAYLOAD_SIZE, SECTOR_SIZE,
 };
 use burhan_web::compiler::emulator::{
     BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_OUTPUT_SIZE,
@@ -84,17 +85,15 @@ fn compile_source_to_image(source_path: &Path, output_path: &Path) -> Result<usi
     Ok(payload_len)
 }
 
-/// Write the precompiled guest compiler seed as compiler.img.
+/// Boot the same compiler and input as the QEMU self-hosting check.
+/// A raw seed alone has neither a source buffer nor an INT 20h handler.
 fn compile_seed_image() -> Result<(), String> {
-    let payload = include_bytes!("bootstrap_compiler.bin");
-    let payload_len = write_payload_to_image(payload, Path::new(DEFAULT_OUTPUT))?;
-    println!("تم إنشاء صورة المترجم من حمولة Stage 1 المضمّنة.");
-    println!("الحمولة: {} بايت.", payload_len);
-    println!("صورة القرص: {} ({} بايت).", DEFAULT_OUTPUT, DISK_IMAGE_SIZE);
-    println!("المحمّل: BIOS EDD → A20/GDT → Protected Mode 32-bit → 0x100000");
+    let image = build_stage1_bootable_image(include_bytes!("../../compiler.burhan"))?;
+    fs::write(DEFAULT_OUTPUT, &image)
+        .map_err(|error| format!("تعذرت كتابة {DEFAULT_OUTPUT}: {error}"))?;
+    println!("تم إنشاء {DEFAULT_OUTPUT} من البذرة ومصدر المترجم ({} بايت).", image.len());
     Ok(())
 }
-
 
 /// Rebuild the embedded Stage-1 seed from compiler.burhan using the existing Stage-0 compiler.
 fn rebuild_bootstrap_seed() -> Result<(), String> {
@@ -136,6 +135,10 @@ fn compile_guest_source_with_payload(
             source.len(),
             STAGE1_MAX_SOURCE_SIZE,
         ));
+    }
+
+    if source.contains(&0) {
+        return Err("مصدر Stage 1 لا يمكن أن يحتوي على محرف NUL.".to_owned());
     }
 
     let compilation =
@@ -189,6 +192,9 @@ fn compile_guest_source_with_payload(
         return Err(format!(
             "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset} (السطر {line}، العمود {column})."
         ));
+    }
+    if error_offset != u32::MAX || error_code != 0 {
+        return Err("تناقض بروتوكول Stage 1: نتيجة نجاح تحمل بيانات خطأ.".to_owned());
     }
     if reported_len < 2 {
         return Err(format!(
@@ -245,7 +251,16 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
     let mut unsupported = BTreeMap::<String, (usize, usize, String)>::new();
     for (line_index, raw_line) in source.lines().enumerate() {
         let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') || line.ends_with(':') { continue; }
+        if line.is_empty() || line.starts_with('#') { continue; }
+        if let Some(label) = line.strip_suffix(':') {
+            if !(1..=63).contains(&label.len()) {
+                return Err(format!(
+                    "السطر {}: طول العلامة {} بايت، والمسموح من 1 إلى 63 بايت.",
+                    line_index + 1, label.len()
+                ));
+            }
+            continue;
+        }
         let command = line.split_whitespace().next().unwrap_or("");
         let unsupported_form = match command {
             "احمل" => None,
@@ -307,6 +322,17 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
         SELF_HOST_STEP_LIMIT,
     )?;
 
+    require_identical_seed("Seed-1", generation_one, "Seed-2", &generation_two)?;
+    require_identical_seed("Seed-2", &generation_two, "Seed-3", &generation_three)?;
+
+    // Actually run the final compiler on its own source, independently of the samples.
+    let reproduced = compile_guest_source_with_payload(
+        &compiler_source,
+        &generation_three,
+        SELF_HOST_STEP_LIMIT,
+    )?;
+    require_identical_seed("Seed-3", &generation_three, "إعادة بناء Seed-3", &reproduced)?;
+
     verify_seed_generations(
         generation_one,
         &generation_two,
@@ -322,10 +348,24 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
         output_path.display(),
         generation_two.len()
     );
-    println!(
-        "التطابق البايتي بين الجيلين الثاني والثالث: {}",
-        if generation_two == generation_three { "نعم" } else { "لا؛ التكافؤ الوظيفي ناجح" }
-    );
+    Ok(())
+}
+
+fn require_identical_seed(
+    left_name: &str,
+    left: &[u8],
+    right_name: &str,
+    right: &[u8],
+) -> Result<(), String> {
+    if left != right {
+        let first_difference = left.iter().zip(right).position(|(a, b)| a != b)
+            .unwrap_or(left.len().min(right.len()));
+        return Err(format!(
+            "اختلف {left_name} ({} بايت) و{right_name} ({} بايت) عند الإزاحة {first_difference}.",
+            left.len(), right.len()
+        ));
+    }
+    println!("تطابق بايتي: {left_name} = {right_name} ({} بايت)", left.len());
     Ok(())
 }
 
@@ -392,7 +432,9 @@ fn verify_seed_generations(
                 ));
             }
         }
-        println!("تم التحقق من التكافؤ الوظيفي: {example}");
+        println!(
+            "نجحت الأجيال الثلاثة مع {example}: الخرج {expected_output:?}، العداد {expected_counter}."
+        );
     }
 
     Ok(())
@@ -528,7 +570,7 @@ fn run() -> Result<(), String> {
             println!("Burhan Stage-1 guest compiler");
             println!("  cargo run --bin burhan_bootstrap");
             println!("  cargo run --bin burhan_bootstrap -- --rebuild-seed");
-            println!("      compiler.burhan -> compiler.img");
+            println!("      compiler.burhan -> src/bin/bootstrap_compiler.bin");
             println!(
                 "  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]"
             );
@@ -565,7 +607,7 @@ mod tests {
         if set_output {
             code.push(0xBF);
             code.extend_from_slice(&(STAGE1_OUTPUT_BASE as u32).to_le_bytes());
-            code.extend_from_slice(&[0xC7, 0x07, 0x20, 0xCD, 0x00, 0x00]);
+            code.extend_from_slice(&[0xC7, 0x07, 0xCD, 0x20, 0x00, 0x00]);
         }
         for (offset, value) in [(0usize, STAGE1_RESULT_MAGIC), (4, status), (8, output_len), (12, error_offset), (16, 0u32)] {
             code.push(0xB8);
@@ -575,6 +617,81 @@ mod tests {
         }
         code.extend_from_slice(&[0xCD, 0x20]);
         code
+    }
+
+    fn compile_with_seed(source: &str) -> Result<Vec<u8>, String> {
+        super::compile_guest_source_with_payload(
+            source.as_bytes(),
+            include_bytes!("bootstrap_compiler.bin"),
+            super::DEFAULT_STEP_LIMIT,
+        )
+    }
+
+    #[test]
+    fn identical_seed_check_rejects_changes_and_truncation() {
+        assert!(super::require_identical_seed("a", &[1, 2], "b", &[1, 3]).is_err());
+        assert!(super::require_identical_seed("a", &[1, 2], "b", &[1]).is_err());
+    }
+
+    #[test]
+    fn embedded_seed_matches_stage_zero() {
+        let rebuilt = burhan_web::compiler::mujammi::compile_bootstrap_compiler(
+            include_str!("../../compiler.burhan"),
+        ).unwrap();
+        super::require_identical_seed(
+            "Stage-0", &rebuilt, "Seed-1", include_bytes!("bootstrap_compiler.bin"),
+        ).unwrap();
+    }
+
+    #[test]
+    fn guest_seed_rejects_truncated_sources_and_reports_real_error_fields() {
+        let prefix = "اطبع \"أ\"\n";
+        let error = compile_with_seed(&format!("{prefix}مجهول\n")).unwrap_err();
+        assert!(error.contains("status=2, error_code=1"), "{error}");
+        assert!(error.contains(&format!("source_offset={} ", prefix.len())), "{error}");
+        assert!(error.contains("السطر 2، العمود 1"), "{error}");
+        assert!(compile_with_seed("صفّر\0ارجع").unwrap_err().contains("NUL"));
+    }
+
+    #[test]
+    fn guest_seed_preserves_long_utf8_labels_and_rejects_byte_64() {
+        // Same first 62 bytes. The final byte distinguishes the two targets.
+        let prefix = "س".repeat(31);
+        let source = format!(
+            "اقفز إلى {prefix}b\n{prefix}a:\nاطبع \"خ\"\n{prefix}b:\nاطبع \"ص\"\n"
+        );
+        let execution = BurhanEmulator::run_kernel(&compile_with_seed(&source).unwrap());
+        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
+        assert_eq!(execution.console_output, "ص".as_bytes());
+        let too_long = format!("{prefix}س:\n");
+        assert!(super::validate_stage1_self_host_surface(&too_long).is_err());
+        let error = compile_with_seed(&too_long).unwrap_err();
+        assert!(error.contains("status=2, error_code=1"), "{error}");
+    }
+
+    #[test]
+    fn guest_seed_emits_signed_conditional_branches_in_both_directions() {
+        for (condition, opcode) in [
+            ("تساوى", 0x84), ("اختلف", 0x85), ("كان أكبر", 0x8F), ("كان أصغر", 0x8C),
+        ] {
+            let source = format!(
+                "بداية:\nإذا {condition} اقفز إلى نهاية\nارجع\nنهاية:\nإذا {condition} اقفز إلى بداية\n"
+            );
+            let code = compile_with_seed(&source).unwrap();
+            assert_eq!(code, [
+                0x0F, opcode, 1, 0, 0, 0, 0xC3,
+                0x0F, opcode, 0xF3, 0xFF, 0xFF, 0xFF, 0xCD, 0x20,
+            ]);
+        }
+        let error = compile_with_seed("إذا تساوى اقفز إلى مفقود\n").unwrap_err();
+        assert!(error.contains("status=2, error_code=1"), "{error}");
+    }
+
+    #[test]
+    fn first_pass_rejects_text_that_would_overwrite_vga() {
+        let text = "a".repeat(super::STAGE1_MAX_OUTPUT_SIZE / 4);
+        let error = compile_with_seed(&format!("اطبع \"{text}\"\n")).unwrap_err();
+        assert!(error.contains("status=2, error_code=1"), "{error}");
     }
 
     #[test]
@@ -612,6 +729,13 @@ mod tests {
         let payload = mock_stage1_result_compiler(1, 2, u32::MAX, true);
         let generated = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap();
         assert_eq!(generated, [0xCD, 0x20]);
+    }
+
+    #[test]
+    fn guest_seed_rejects_success_written_to_error_offset() {
+        let payload = mock_stage1_result_compiler(1, 2, 1, true);
+        let error = super::compile_guest_source_with_payload(b"x", &payload, 100).unwrap_err();
+        assert!(error.contains("بيانات خطأ"));
     }
 
     #[test]
@@ -690,16 +814,10 @@ mod tests {
         ));
         std::fs::write(&source_path, "اجعل عدد = 2147483648\n").unwrap();
 
-        let generated = super::compile_guest_source(&source_path).unwrap();
+        let error = super::compile_guest_source(&source_path).unwrap_err();
         let _ = std::fs::remove_file(&source_path);
-        let execution = BurhanEmulator::run_kernel(&generated);
-
-        assert_eq!(execution.stop_reason, Some(StopReason::Halted));
-        let output = String::from_utf8(execution.console_output).unwrap();
-        assert!(
-            output.contains("خطأ"),
-            "expected an Arabic error message, got: {output:?}"
-        );
+        assert!(error.contains("رفض مترجم") && error.contains("status=3, error_code=2"), "{error}");
+        assert!(error.contains("السطر 1"), "{error}");
     }
 
     #[test]

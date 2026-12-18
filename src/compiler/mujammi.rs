@@ -1780,6 +1780,16 @@ fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn conditional_jump_opcode(mnemonic: &str) -> Result<[u8; 2], String> {
+    match mnemonic {
+        "JE" => Ok([0x0F, 0x84]),
+        "JNE" => Ok([0x0F, 0x85]),
+        "JG" => Ok([0x0F, 0x8F]),
+        "JL" => Ok([0x0F, 0x8C]),
+        _ => Err(format!("القفزة الشرطية «{mnemonic}» غير مدعومة.")),
+    }
+}
+
 fn baremetal_statement_size(statement: &Statement) -> Result<usize, String> {
     match statement {
         Statement::Label(_) | Statement::FunctionLabel(_) => Ok(0),
@@ -3955,14 +3965,7 @@ fn compile_baremetal_program_with_options(
                 let next = code.len() + 6;
                 let displacement = i32::try_from(target as i64 - next as i64)
                     .map_err(|_| format!("مسافة القفز إلى «{label}» تجاوزت rel32."))?;
-                let opcode: [u8; 2] = match mnemonic.as_str() {
-                    "JE" => [0x0F, 0x84],
-                    "JNE" => [0x0F, 0x85],
-                    "JG" => [0x0F, 0x8F],
-                    "JL" => [0x0F, 0x8C],
-                    _ => return Err(format!("القفزة الشرطية «{mnemonic}» غير مدعومة.")),
-                };
-                code.extend_from_slice(&opcode);
+                code.extend_from_slice(&conditional_jump_opcode(mnemonic)?);
                 code.extend_from_slice(&displacement.to_le_bytes());
             }
             Statement::Instruction(instruction) => {
@@ -4075,7 +4078,53 @@ pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
         }
     }
 
-    compile_baremetal_program_with_options(source, true)
+    // The boot driver owns the IDT and the emulator owns the guest RAM.
+    // A shell preamble here would replace the INT 20h/30h handlers, write to
+    // the output window and make the seed depend on its load address.
+    let (statements, _, _) = parse_program_with_options(source, true)?;
+    let mut labels = HashMap::new();
+    let mut fixups = Vec::new();
+    let mut code = Vec::new();
+    for statement in &statements {
+        let target = match statement {
+            Statement::Label(name) => {
+                if labels.insert(name, code.len()).is_some() {
+                    return Err(format!("العلامة «{name}» مكررة."));
+                }
+                continue;
+            }
+            Statement::Instruction(instruction) => {
+                code.extend(encode_baremetal_instruction(instruction)?);
+                continue;
+            }
+            Statement::Return => {
+                code.push(0xC3);
+                continue;
+            }
+            Statement::Exit => {
+                // Same terminating INT as the guest compiler.
+                code.extend_from_slice(&[0xCD, 0x20]);
+                continue;
+            }
+            Statement::Call(name) | Statement::Jump(name) => {
+                code.push(if matches!(statement, Statement::Call(_)) { 0xE8 } else { 0xE9 });
+                name
+            }
+            Statement::ConditionalJump { mnemonic, label } => {
+                code.extend_from_slice(&conditional_jump_opcode(mnemonic)?);
+                label
+            }
+            _ => return Err(format!("تعليمة غير مدعومة في بذرة المترجم: {statement:?}")),
+        };
+        fixups.push((code.len(), target));
+        code.extend_from_slice(&[0; 4]);
+    }
+    for (at, target) in fixups {
+        let offset = labels.get(target)
+            .ok_or_else(|| format!("العلامة «{target}» غير معرّفة."))?;
+        patch_rel32(&mut code, at, 0, *offset)?;
+    }
+    Ok(code)
 }
 
 /// ترجمة البرنامج إلى عرض Assembly رمزي، مع إظهار المتغيرات والبيانات.

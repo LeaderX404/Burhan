@@ -754,12 +754,25 @@ fn append_stage1_text_handler(
     Ok((handler_offset, bitmaps, bitmap_address_operands))
 }
 
+/// First byte is the boot phase: 0 compiling, 1 running, 2 completed, 3 rejected.
+pub const STAGE1_RUNTIME_STATE: u32 = 0x0018_0000;
+/// Above the compiler tables, below the variable slots at 0x1F0000.
+pub const STAGE1_EXECUTION_BASE: u32 = 0x001B_0000;
+const _: () = assert!(
+    STAGE1_EXECUTION_BASE as usize + super::emulator::STAGE1_MAX_OUTPUT_SIZE <= 0x1F0000
+);
+
 fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
-    const SOURCE_BASE: u32 = 0x0008_0000;
-    const OUTPUT_BASE: u32 = 0x0009_0000;
-    const RUNTIME_STATE: u32 = 0x0018_0000;
+    use super::emulator::{
+        STAGE1_MAX_SOURCE_SIZE, STAGE1_OUTPUT_BASE, STAGE1_OUTPUT_LIMIT, STAGE1_RESULT_BASE,
+        STAGE1_RESULT_MAGIC, STAGE1_RESULT_STATUS_SUCCESS, STAGE1_SOURCE_BASE,
+    };
+    const SOURCE_BASE: u32 = STAGE1_SOURCE_BASE as u32;
+    const OUTPUT_BASE: u32 = STAGE1_OUTPUT_BASE as u32;
+    const RESULT: u32 = STAGE1_RESULT_BASE as u32;
+    const RUNTIME_STATE: u32 = STAGE1_RUNTIME_STATE;
     const IDT_LIMIT: usize = 256 * 8 - 1;
-    const MAX_SOURCE_SIZE: usize = 16_383;
+    const MAX_SOURCE_SIZE: usize = STAGE1_MAX_SOURCE_SIZE;
 
     if source.is_empty() || source.len() > MAX_SOURCE_SIZE {
         return Err(format!(
@@ -771,7 +784,9 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     }
 
     let compiler_seed = include_bytes!("../bin/bootstrap_compiler.bin");
-    let mut code = vec![0xFA]; // CLI
+    // Stage 2's temporary stack at 0x9F000 overlaps the guest output window.
+    let mut code = vec![0xFA, 0xBC]; // CLI; MOV ESP, top of guest RAM
+    code.extend_from_slice(&((super::emulator::RAM_SIZE - 16) as u32).to_le_bytes());
 
     code.extend_from_slice(&[0x0F, 0x01, 0x1D]); // LIDT [idtr]
     let idtr_address_operand = code.len();
@@ -808,18 +823,72 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     code.extend_from_slice(&[0x80, 0x3D]); // CMP byte [phase], 0
     code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
     code.push(0);
-    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE halt
-    let halt_branch = code.len() - 4;
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE completed
+    let completed_branch = code.len() - 4;
+    let mut reject_branches = Vec::new();
+
+    // The first INT 20h may also mean a compilation error. Validate the
+    // result before executing any bytes in the output window.
+    for (address, expected) in [
+        (RESULT, STAGE1_RESULT_MAGIC),
+        (RESULT + 4, STAGE1_RESULT_STATUS_SUCCESS),
+        (RESULT + 12, u32::MAX),
+        (RESULT + 16, 0),
+    ] {
+        code.extend_from_slice(&[0x81, 0x3D]); // CMP dword [address], expected
+        code.extend_from_slice(&address.to_le_bytes());
+        code.extend_from_slice(&expected.to_le_bytes());
+        code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]); // JNE reject
+        reject_branches.push(code.len() - 4);
+    }
+    for (limit, branch) in [(OUTPUT_BASE, 0x82), (STAGE1_OUTPUT_LIMIT as u32 - 2, 0x87)] {
+        code.extend_from_slice(&[0x81, 0xFF]); // CMP EDI, limit
+        code.extend_from_slice(&limit.to_le_bytes());
+        code.extend_from_slice(&[0x0F, branch, 0, 0, 0, 0]); // JB / JA reject
+        reject_branches.push(code.len() - 4);
+    }
+    code.extend_from_slice(&[0x89, 0xF8, 0x2D]); // MOV EAX, EDI; SUB EAX, OUTPUT_BASE - 2
+    code.extend_from_slice(&(OUTPUT_BASE - 2).to_le_bytes());
+    code.extend_from_slice(&[0x3B, 0x05]); // CMP EAX, [length]
+    code.extend_from_slice(&(RESULT + 8).to_le_bytes());
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    reject_branches.push(code.len() - 4);
+    code.extend_from_slice(&[0x66, 0x81, 0x3F, 0xCD, 0x20]); // CMP word [EDI], 20CDh
+    code.extend_from_slice(&[0x0F, 0x85, 0, 0, 0, 0]);
+    reject_branches.push(code.len() - 4);
     code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [phase], 1
     code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
     code.push(1);
     code.extend_from_slice(&[0x83, 0xC4, 0x0C]); // Discard the INT frame.
-    code.push(0xB8); // MOV EAX, OUTPUT_BASE
+    // A generated compiler writes into OUTPUT_BASE itself. Never run it
+    // in place: even a matching build uses overlapping dword stores.
+    code.extend_from_slice(&[0x89, 0xC1, 0xBE]); // MOV ECX, EAX (checked length); MOV ESI, source
     code.extend_from_slice(&OUTPUT_BASE.to_le_bytes());
+    code.push(0xBF); // MOV EDI, destination
+    code.extend_from_slice(&STAGE1_EXECUTION_BASE.to_le_bytes());
+    code.extend_from_slice(&[0xFC, 0xF3, 0xA4]); // CLD; REP MOVSB
+    // Clear the previous stream so a failed rebuild cannot look identical.
+    code.extend_from_slice(&[0x89, 0xC1, 0x31, 0xC0, 0xBF]); // MOV ECX,EAX; XOR EAX,EAX; MOV EDI,base
+    code.extend_from_slice(&OUTPUT_BASE.to_le_bytes());
+    code.extend_from_slice(&[0xF3, 0xAA, 0xB8]); // REP STOSB; MOV EAX, entry
+    code.extend_from_slice(&STAGE1_EXECUTION_BASE.to_le_bytes());
     code.extend_from_slice(&[0xFF, 0xE0]); // JMP EAX
+    let rejected_offset = code.len();
+    for branch in reject_branches {
+        patch_rel32(&mut code, branch, rejected_offset)?;
+    }
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [phase], 3
+    code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
+    code.extend_from_slice(&[3, 0xEB, 0]); // JMP halt
+    let halt_branch = code.len() - 1;
+    let completed_offset = code.len();
+    patch_rel32(&mut code, completed_branch, completed_offset)?;
+    code.extend_from_slice(&[0xC6, 0x05]); // MOV byte [phase], 2
+    code.extend_from_slice(&RUNTIME_STATE.to_le_bytes());
+    code.push(2);
     let halt_offset = code.len();
     code.extend_from_slice(&[0x83, 0xC4, 0x0C, 0xFA, 0xF4, 0xEB, 0xFD]); // HLT forever.
-    patch_rel32(&mut code, halt_branch, halt_offset)?;
+    patch_rel8(&mut code, halt_branch, halt_offset)?;
 
     let (int30_handler_offset, glyph_bitmaps, glyph_address_operands) =
         append_stage1_text_handler(&mut code, RUNTIME_STATE)?;
