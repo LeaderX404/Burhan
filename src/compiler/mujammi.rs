@@ -80,3 +80,40 @@ pub fn compile_bootstrap_compiler(source: &str) -> Result<Vec<u8>, String> {
     }
     Ok(code)
 }
+
+/// Temporary Stage-0 for the independent WASM seed. The existing x86 host
+/// executes the linked Burhan compiler once. Burhan chooses the Wasm
+/// instructions; Stage-0 only decodes the artifact and frames its metadata.
+pub fn compile_bootstrap_wasm(linked_source: &str) -> Result<Vec<u8>, String> {
+    let transport = super::app::compile(linked_source)?.capture(linked_source)?;
+    let (hex, constants) = transport
+        .split_once('\n')
+        .ok_or("يفتقد خرج بذرة WebAssembly قسم الثوابت.")?;
+    if hex.len() < 16 || hex.len() % 2 != 0 || hex.len() > 2 * 1024 * 1024
+        || constants.len() > 1024 * 1024 || !hex.is_ascii() {
+        return Err("خرج بذرة WebAssembly خارج الحدود.".into());
+    }
+    let mut bytes = Vec::with_capacity(hex.len() / 2 + constants.len() + 32);
+    for pair in hex.as_bytes().chunks_exact(2) {
+        let pair = std::str::from_utf8(pair).map_err(|e| e.to_string())?;
+        bytes.push(u8::from_str_radix(pair, 16).map_err(|e| e.to_string())?);
+    }
+    if !bytes.starts_with(b"\0asm\x01\0\0\0") {
+        return Err("ترويسة بذرة WebAssembly غير صالحة.".into());
+    }
+    fn leb(out: &mut Vec<u8>, mut n: usize) {
+        loop {
+            let rest = n >> 7;
+            out.push(((n & 127) as u8) | if rest == 0 { 0 } else { 128 });
+            if rest == 0 { return; }
+            n = rest;
+        }
+    }
+    let name = b"burhan.constants";
+    bytes.push(0);
+    leb(&mut bytes, 1 + name.len() + constants.len());
+    leb(&mut bytes, name.len());
+    bytes.extend(name);
+    bytes.extend(constants.as_bytes());
+    Ok(bytes)
+}

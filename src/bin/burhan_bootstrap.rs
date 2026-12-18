@@ -410,6 +410,17 @@ fn run() -> Result<(), String> {
             }
             rebuild_bootstrap_seed()
         }
+        Some("--rebuild-wasm-seed") => {
+            let options: Vec<String> = args.collect();
+            let [source, output] = options.as_slice() else {
+                return Err("الاستخدام: --rebuild-wasm-seed <linked.burhan> <output.wasm>".into());
+            };
+            let source = fs::read_to_string(source).map_err(|error| error.to_string())?;
+            let wasm = burhan_web::compiler::mujammi::compile_bootstrap_wasm(&source)?;
+            fs::write(output, &wasm).map_err(|error| error.to_string())?;
+            println!("WASM Stage-0: {} bytes", wasm.len());
+            Ok(())
+        }
         Some("--run-stage1") => {
             let source = args.next().ok_or_else(|| {
                 "الاستخدام: cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>"

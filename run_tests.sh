@@ -10,6 +10,13 @@ cd "$SCRIPT_DIR"
 
 sh scripts/stdlib_release.sh --verify
 
+if command -v node >/dev/null 2>&1; then
+    node wasm/poc/check.mjs
+    node --test wasm/backend.test.mjs
+else
+    echo "Node unavailable: skipped the separate WASM checks."
+fi
+
 MAX_BOOT_PAYLOAD_SIZE=458752
 
 check_bootstrap_seed_size() {
