@@ -16,7 +16,7 @@ export async function build(sourceBytes) {
   if (input.length > 2047) throw new RangeError("مصدر PoC يتجاوز 2047 بايت.");
   // Validate, but leave UTF-8 untouched. The guest parses and emits the ELF.
   new TextDecoder("utf-8", { fatal: true }).decode(input);
-  const source = (await readBurhan("encoder.burhan")) + "\n" + await readBurhan("compiler_riscv.burhan");
+  const source = (await readBurhan("encoder.burhan")) + "\n" + await readBurhan("poc.burhan");
   const hex = (await runBurhan(source, input.toString("hex"))).trim();
   if (!/^7f454c46(?:[0-9a-f]{2})+$/u.test(hex)) throw new Error("خرج RV32I غير صالح.");
   return Buffer.from(hex, "hex");
