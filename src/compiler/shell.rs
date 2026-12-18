@@ -6,7 +6,7 @@
 
 use super::font::{shape_text, ShapedGlyph};
 use super::emulator::BurhanEmulator;
-use super::mujammi::calculate_abjad;
+use super::encoder::calculate_abjad;
 use super::bfs::{BurhanFileSystem, SectorDevice};
 
 pub const PROMPT: &str = "برهان> ";

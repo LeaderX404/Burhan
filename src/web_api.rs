@@ -5,7 +5,7 @@ use wasm_bindgen::prelude::*;
 use crate::compiler::{
     emulator::{screen_text_preview, BurhanEmulator},
     keyboard::{KeyMapEntry, KEY_ENTER, KEY_MAP},
-    mujammi::{compile_baremetal_program, translate_to_asm},
+    baremetal_compat::{compile_baremetal_program, translate_to_asm},
 };
 
 const MAX_SOURCE_BYTES: usize = 32 * 1024;

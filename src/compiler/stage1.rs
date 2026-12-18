@@ -5,6 +5,8 @@
 //! and INT 0x20 terminates the guest. It is a reference implementation while
 //! the equivalent parser is being moved into compiler.burhan.
 
+#![cfg(test)]
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;

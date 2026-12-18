@@ -10,6 +10,7 @@ mod iraab;
 #[cfg(all(test, feature = "unit-tests"))]
 mod mantiq;
 pub mod mujammi;
+pub mod baremetal_compat;
 pub mod mmu;
 pub mod chemistry;
 pub mod fission;

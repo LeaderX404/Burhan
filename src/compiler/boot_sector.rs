@@ -1143,7 +1143,12 @@ mod tests {
         assert!(layout_text_positions(&format!("{}\nس", "\n".repeat(10)))[11].is_none());
 
         let source = format!("اطبع \"{text}\\nسيادة\"");
-        let compiled = super::super::stage1::compile_source(&source).unwrap();
+        let compiled = super::super::guest::compile_guest_source_with_payload(
+            source.as_bytes(),
+            super::super::guest::SEED,
+            200_000,
+        )
+        .unwrap();
         assert!(compiled.windows(2).any(|bytes| bytes == [0xCD, 0x30]));
 
         let payload = build_stage1_boot_payload(source.as_bytes()).unwrap();

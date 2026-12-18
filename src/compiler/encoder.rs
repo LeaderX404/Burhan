@@ -6,6 +6,49 @@
 use std::collections::HashMap;
 use super::morphology::{derive_word, Pattern};
 
+/// حساب الجُمّل الكبير للحروف العربية.
+/// تُوحّد أشكال الألف والهمزة، وتُهمل التشكيلات والتطويل.
+pub fn calculate_abjad(word: &str) -> u64 {
+    word.chars().fold(0u64, |total, character| {
+        total.saturating_add(abjad_letter_value(character).unwrap_or(0))
+    })
+}
+
+pub(super) fn abjad_letter_value(character: char) -> Option<u64> {
+    match character {
+        'ا' | 'أ' | 'إ' | 'آ' | 'ٱ' | 'ء' => Some(1),
+        'ب' => Some(2),
+        'ج' => Some(3),
+        'د' => Some(4),
+        'ه' | 'ة' => Some(5),
+        'و' | 'ؤ' => Some(6),
+        'ز' => Some(7),
+        'ح' => Some(8),
+        'ط' => Some(9),
+        'ي' | 'ى' | 'ئ' => Some(10),
+        'ك' => Some(20),
+        'ل' => Some(30),
+        'م' => Some(40),
+        'ن' => Some(50),
+        'س' => Some(60),
+        'ع' => Some(70),
+        'ف' => Some(80),
+        'ص' => Some(90),
+        'ق' => Some(100),
+        'ر' => Some(200),
+        'ش' => Some(300),
+        'ت' => Some(400),
+        'ث' => Some(500),
+        'خ' => Some(600),
+        'ذ' => Some(700),
+        'ض' => Some(800),
+        'ظ' => Some(900),
+        'غ' => Some(1000),
+        '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0640}' => None,
+        _ => None,
+    }
+}
+
 /// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resolver {
@@ -68,7 +111,7 @@ struct MorphologicalSchedule {
 
 fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, String> {
     if root.len() != 3 || root.iter().any(|character| {
-        super::mujammi::calculate_abjad(&character.to_string()) == 0
+        calculate_abjad(&character.to_string()) == 0
     }) {
         return Err("مفتاح التشفير الصرفي يجب أن يكون جذراً عربياً ثلاثياً.".to_owned());
     }
@@ -80,7 +123,7 @@ fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, 
     }
 
     let derived_weights: Vec<u64> = derived.chars()
-        .map(|character| super::mujammi::calculate_abjad(&character.to_string()))
+        .map(|character| calculate_abjad(&character.to_string()))
         .filter(|value| *value != 0)
         .collect();
     if derived_weights.is_empty() {
@@ -88,11 +131,11 @@ fn build_morphological_schedule(root: &[char]) -> Result<MorphologicalSchedule, 
     }
 
     let root_sum = root.iter().fold(0u64, |sum, character| {
-        sum.saturating_add(super::mujammi::calculate_abjad(&character.to_string()))
+        sum.saturating_add(calculate_abjad(&character.to_string()))
     });
 
     let root_hash = root.iter().fold(0xCBF2_9CE4_8422_2325u64, |hash, character| {
-        let value = super::mujammi::calculate_abjad(&character.to_string());
+        let value = calculate_abjad(&character.to_string());
         hash.rotate_left(7)
             .wrapping_add(value)
             .wrapping_mul(0x0000_0100_0000_01B3)

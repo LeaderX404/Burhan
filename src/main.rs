@@ -5,7 +5,7 @@ mod app_cli;
 use burhan_web::compiler;
 
 use compiler::boot_sector::{build_bootable_image, build_stage1_bootable_image};
-use compiler::mujammi::{compile_baremetal_program, translate_to_asm};
+use compiler::baremetal_compat::{compile_baremetal_program, translate_to_asm};
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
@@ -325,7 +325,7 @@ mod tests {
         MIN_PAYLOAD_SECTORS, PAYLOAD_LOAD_ADDRESS, SECTOR_SIZE, STAGE2_LOAD_ADDRESS,
         STAGE2_SECTOR_COUNT,
     };
-    use crate::compiler::mujammi::compile_baremetal_program;
+    use crate::compiler::baremetal_compat::compile_baremetal_program;
     use std::path::Path;
 
     #[test]

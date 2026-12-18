@@ -4,7 +4,7 @@
 //! by BFS_DATA_LBA_BASE so user files can never alias the boot stages or kernel.
 //! Records store the complete UTF-32 filename, allowing collision detection.
 
-use super::mujammi::calculate_abjad;
+use super::encoder::calculate_abjad;
 
 pub const BFS_MAGIC: [u8; 4] = *b"BFS1";
 pub const BFS_VERSION: u32 = 1;
