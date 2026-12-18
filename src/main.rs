@@ -5,7 +5,7 @@ mod app_cli;
 use burhan_web::compiler;
 
 use compiler::boot_sector::{build_bootable_image, build_stage1_bootable_image};
-use compiler::baremetal_compat::{compile_baremetal_program, translate_to_asm};
+use compiler::baremetal_compat::compile_baremetal_program;
 
 const BARE_METAL_PROGRAM: &str = "اطبع \"برهان> \"";
 
@@ -19,15 +19,6 @@ fn main() {
                 eprintln!("{error}");
                 std::process::exit(2);
             }
-        }
-        Some("asm") | Some("assembler") => {
-            let supplied_code = &cli_args[1..];
-            let source = if supplied_code.is_empty() {
-                BARE_METAL_PROGRAM.to_owned()
-            } else {
-                supplied_code.join(" ")
-            };
-            run_baremetal_assembler(&source);
         }
         Some("emulate") => {
             if cli_args.len() != 1 {
@@ -46,7 +37,7 @@ fn main() {
         }
         None => build_sovereign_boot_image(),
         Some(other) => {
-            eprintln!("أمر غير معروف «{other}». استخدم run أو check أو compile أو exec أو lower أو verify-apps أو build أو emulate أو asm أو logic.");
+            eprintln!("أمر غير معروف «{other}». استخدم run أو check أو compile أو exec أو lower أو verify-apps أو build أو emulate أو logic. للتجميع: run apps/asm.burhan.");
             std::process::exit(2);
         }
     }
@@ -116,23 +107,6 @@ fn run_direct_payload_emulator() {
     let lit_pixels = emulator.vga.iter().filter(|pixel| **pixel != 0).count();
     println!("محاكي x86-32: {} خطوة | بكسلات مضاءة: {} | الحالة: {:?}",
         emulator.steps, lit_pixels, emulator.stop_reason);
-}
-
-fn run_baremetal_assembler(source: &str) {
-    println!("برهان — مُجمّع 32-bit Protected Mode وصدفة Mode 13h");
-    println!("\nالبرنامج العربي:\n{source}");
-
-    let assembly = translate_to_asm(source);
-    println!("\nتمثيل Assembly:");
-    println!("{assembly}");
-
-    match compile_baremetal_program(source) {
-        Ok(code) => println!("\nحجم كود bare-metal: {} بايت", code.len()),
-        Err(error) => {
-            eprintln!("\nتعذر بناء هدف bare-metal: {error}");
-            std::process::exit(2);
-        }
-    }
 }
 
 /// Parsed build CLI options. Paths are kept separate from source text.

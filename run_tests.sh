@@ -101,7 +101,7 @@ if command -v cargo >/dev/null 2>&1; then
     run_native_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
     # Generate Seed-2 from Seed-1, then Seed-3 from Seed-2, and verify all three generations.
     cargo run --quiet --bin burhan_bootstrap -- --self-host
-    cargo run --quiet -- asm
+    printf '%s\n' 'احمل 5 في المسجل_الأول' | cargo run --quiet -- run apps/asm.burhan
     cargo run --quiet -- build
     check_disk_image
     # Leave the sovereign Stage-1 image ready to boot.

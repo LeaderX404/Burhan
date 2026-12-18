@@ -260,6 +260,22 @@ fn success(args: &[&str], input: &str) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 #[test]
+fn asm_application_prints_stage1_bytes_and_reports_rejections() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/asm.burhan");
+    let source = "اقفز إلى نهاية_البرنامج\nاحمل 5 في المسجل_الأول\nنهاية_البرنامج:\nاطبع \"A\"\n";
+    assert_eq!(
+        success(&["run", path], source),
+        "E9 05 00 00 00 B8 05 00 00 00 B2 41 CD 30 CD 20\n"
+    );
+    let bad = cli(&["run", path], "مجهول\n");
+    assert!(!bad.status.success());
+    assert!(bad.stdout.is_empty());
+    let diagnostic = String::from_utf8_lossy(&bad.stderr);
+    assert!(diagnostic.contains("السطر 1") && diagnostic.contains("«مجهول»"), "{diagnostic}");
+    assert!(!cli(&["asm"], "").status.success());
+}
+
+#[test]
 fn qiyas_reads_two_premises_and_proves_the_conclusion() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/qiyas.burhan");
     assert_eq!(

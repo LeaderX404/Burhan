@@ -7,6 +7,7 @@ use super::{
 use crate::compiler::{
     bfs::{BfsError, BurhanFileSystem},
     emulator::{BurhanEmulator, StopReason, VirtualDisk},
+    guest,
 };
 use std::{
     collections::BTreeMap,
@@ -204,7 +205,7 @@ impl Runtime<'_> {
         Ok(Text(s.into()))
     }
     // The high digits encode the operation, the low six encode its operand.
-    // Services 0..=56 have no inline operand. See docs/SELF_HOSTING.md.
+    // Services 0..=57 have no inline operand. See docs/SELF_HOSTING.md.
     fn service(&mut self, id: u32) -> Result<u32> {
         let n = (id % 1_000_000) as usize;
         if self.stack.len() > 65536 {
@@ -301,7 +302,7 @@ impl Runtime<'_> {
                     self.print("\n")?;
                     return Ok(0);
                 }
-                30..=56 => self.builtin(id)?,
+                30..=57 => self.builtin(id)?,
                 _ => return Err(format!("خدمة غير معروفة {id}")),
             },
             1 | 2 => self
@@ -399,6 +400,17 @@ impl Runtime<'_> {
         };
         let a = self.pop()?;
         Ok(match id {
+            57 => {
+                let source = a.string()?;
+                // Budget the nested guest run independently of the app instruction counter.
+                self.charge(64 * 1024 * 1024 + source.len() * 64)?;
+                let bytes = guest::compile_guest_source_with_payload(
+                    source.as_bytes(),
+                    guest::SEED,
+                    100_000_000,
+                )?;
+                self.list(bytes.into_iter().map(|byte| Int(i64::from(byte))).collect())?
+            }
             30 => Int(match a {
                 Text(s) => {
                     self.charge(s.len())?;

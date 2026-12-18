@@ -92,7 +92,7 @@ impl Program {
                         return Err(INVALID.into());
                     }
                     match id / 1_000_000 {
-                        0 if matches!(id, 0..=8 | 10..=23 | 25..=26 | 30..=56) => (),
+                        0 if matches!(id, 0..=8 | 10..=23 | 25..=26 | 30..=57) => (),
                         1 | 2 => {
                             if id as usize % 1_000_000 != literals
                                 || !matches!(
