@@ -11,7 +11,7 @@ cd "$SCRIPT_DIR"
 sh scripts/stdlib_release.sh --verify
 
 if command -v node >/dev/null 2>&1; then
-    node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs
+    node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs
 else
     echo "Node unavailable: skipped the separate WASM and RISC-V checks."
 fi
