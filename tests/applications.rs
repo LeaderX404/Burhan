@@ -737,3 +737,31 @@ fn docs_quick_start_works_as_published() {
     assert_eq!(run(example, "١٠\n٢٠\n١٢\n"), "المجموع 42\n");
     assert_eq!(run(example, "5\nلا\n-2\n\n6"), "أدخل عددا\nالمجموع 3\n");
 }
+
+#[test]
+fn na7w_repair_terminal_confirms_once_and_keeps_session_choices() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/na7w.burhan");
+    let out = success(
+        &["run", path],
+        "حوار\nاكتوب مرحبا\nنعم\nاسمي أحمد\n1\nما هو الاسم؟\nنعم\n",
+    );
+    let parts = out.lines().map(str::trim).collect::<Vec<_>>();
+    let repair = parts.iter().position(|p| p.contains("لم أفهم «اكتوب»")).unwrap();
+    let print = parts.iter().position(|p| *p == "مرحبا").unwrap();
+    let name = parts.iter().position(|p| p.contains("المتغير «اسم»")).unwrap();
+    let set = parts.iter().position(|p| *p == "تم.").unwrap();
+    let read = parts.iter().position(|p| *p == "أحمد").unwrap();
+    assert!(repair < print && print < name && name < set && set < read, "{out}");
+}
+
+#[test]
+fn na7w_repair_terminal_declines_without_writing_or_printing() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/apps/na7w.burhan");
+    let out = success(&["run", path], "حوار\nاكتوب مرحبا\nلا\nلا\nلا\n");
+    assert!(!out.lines().any(|line| line.trim() == "مرحبا"), "{out}");
+    assert_eq!(
+        out.lines().filter(|line| line.trim() == "اعتذر لم أفهم طلبك. يمكنك التواصل مع الدعم").count(),
+        1,
+        "{out}"
+    );
+}
