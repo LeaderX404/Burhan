@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { build, readBurhan, runBurhan } from "../riscv/build.mjs";
+import { verify } from "../riscv/verify.mjs";
 
 test("RV32I encoder matches golden words across instruction formats", async () => {
   const vectors = [
@@ -62,4 +63,14 @@ test("QEMU independently runs the generated RV32I binary", { skip: !qemuAvailabl
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, expected);
   }
+});
+
+test("fixed-point gate rejects a non-RISC-V seed before execution", async () => {
+  await assert.rejects(verify(Buffer.alloc(52), Buffer.from("source")), /Seed-1/u);
+});
+
+test("fixed-point gate must reject the deterministic hello binary", { skip: !qemuAvailable }, async () => {
+  const elf = await build(Buffer.from(await readBurhan("hello.burhan")));
+  const linked = (await readBurhan("encoder.burhan")) + "\n" + await readBurhan("compiler_riscv.burhan");
+  await assert.rejects(verify(elf, Buffer.from(linked), { qemu }), /Seed-2.*ELF32/u);
 });
