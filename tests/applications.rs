@@ -17,6 +17,55 @@ fn run(source: &str, input: &str) -> String {
     restored.capture(input).unwrap()
 }
 
+fn assert_stage1_rejection(source: &str, symbol: &str, expected: &str, example: &str) {
+    let input = format!("# السطر الأول\n{source}\n");
+    let error = guest::compile_guest_source_with_payload(input.as_bytes(), guest::SEED, 200_000)
+        .unwrap_err();
+    for fragment in ["السطر 2", symbol, expected, example] {
+        assert!(error.contains(fragment), "{error}");
+    }
+}
+
+#[test]
+fn stage1_explains_unknown_instruction() {
+    assert_stage1_rejection("مجهول", "«مجهول»", "توقعت: اجعل، اطبع، احمل", "مثال: اطبع");
+}
+
+#[test]
+fn stage1_explains_missing_quote() {
+    assert_stage1_rejection(r#"اطبع "نص"#, "«\"نص»", "توقعت: نصًا بين علامتي اقتباس", "مثال: اطبع");
+}
+
+#[test]
+fn stage1_explains_invalid_load_operand() {
+    assert_stage1_rejection(
+        "احمل قرد في المسجل_الأول",
+        "قرد",
+        "توقعت: عددًا أو سجلًا",
+        "مثال: احمل 5 في المسجل_الأول",
+    );
+}
+
+#[test]
+fn stage1_explains_missing_jump_label() {
+    assert_stage1_rejection(
+        "اقفز إلى غائب",
+        "«غائب»",
+        "توقعت: اسم علامة معرّفة",
+        "مثال: بداية:",
+    );
+}
+
+#[test]
+fn stage1_explains_out_of_range_integer() {
+    assert_stage1_rejection(
+        "اجعل عدد = 2147483648",
+        "«2147483648»",
+        "توقعت: اسم متغير = عدد صحيح من 32 بت",
+        "مثال: اجعل عدد = 5",
+    );
+}
+
 #[test]
 fn service_instruction_has_no_implicit_host_access() {
     let assemble =

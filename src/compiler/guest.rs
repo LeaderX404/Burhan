@@ -80,8 +80,14 @@ pub fn compile_guest_source_with_payload(
             .filter(|&&byte| byte & 0xC0 != 0x80)
             .count()
             + 1;
+        let end = source[offset..]
+            .iter()
+            .position(|&byte| byte == b'\n')
+            .map_or(source.len(), |relative| offset + relative);
+        let row = String::from_utf8_lossy(&source[line_start..end]);
+        let (symbol, expected, example) = rejection_hint(&row, error_code);
         return Err(format!(
-            "رفض مترجم Stage 1 المصدر: status={status}, error_code={error_code}, source_offset={error_offset} (السطر {line}، العمود {column})."
+            "رفض مترجم Stage 1 المصدر (السطر {line}، العمود {column}): الرمز «{symbol}». توقعت: {expected}. مثال: {example} [status={status}, error_code={error_code}, source_offset={error_offset} ]"
         ));
     }
     if error_offset != u32::MAX || error_code != 0 {
@@ -124,4 +130,46 @@ pub fn compile_guest_source_with_payload(
     }
 
     Ok(generated.to_vec())
+}
+
+// The guest owns the decision to reject. The host presents its offset and
+// error code as a bounded, readable hint without expanding the seed's strings.
+fn rejection_hint(row: &str, code: u32) -> (String, &'static str, &'static str) {
+    let row = row.trim();
+    let mut words = row.split_whitespace();
+    let command = words.next().unwrap_or("");
+    let tail = || row.split_whitespace().last().unwrap_or(command);
+    let (symbol, expected, example) = match code {
+        3 => (
+            row.strip_prefix("اطبع").unwrap_or(row).trim(),
+            "نصًا بين علامتي اقتباس",
+            "اطبع \"مرحبًا\"",
+        ),
+        4 => (tail(), "اسم علامة معرّفة في البرنامج", "بداية:"),
+        _ => match command {
+            "اطبع" => (tail(), "نصًا بين علامتي اقتباس", "اطبع \"مرحبًا\""),
+            "اجعل" => (
+                tail(),
+                "اسم متغير = عدد صحيح من 32 بت، أو تحديث متغير معرّف",
+                "اجعل عدد = 5",
+            ),
+            "احمل" | "اجمع" | "اطرح" => (
+                row.strip_prefix(command).unwrap_or(row).trim(),
+                "عددًا أو سجلًا ثم «في» واسم سجل صالح",
+                "احمل 5 في المسجل_الأول",
+            ),
+            "اقفز" | "نادِ" => (tail(), "«إلى» واسم علامة معرّفة، أو اسم الدالة بعد «نادِ»", "اقفز إلى بداية"),
+            "إن" | "طالما" => (row, "اسم متغير، ثم مقارنة وقيمة، ثم «نهاية» للكتلة", "إن عدد > 0"),
+            "إذا" => (row, "«تساوى» أو «اختلف» أو مقارنة، ثم قفز إلى علامة", "إذا تساوى اقفز إلى بداية"),
+            "نهاية" | "وإلا" => (command, "كتلة مفتوحة قبل هذا الأمر", "إن عدد > 0"),
+            _ => (command, "اجعل، اطبع، احمل، إذا، إن، طالما، أو تعريف علامة مثل «بداية:»", "اطبع \"مرحبًا\""),
+        },
+    };
+    let symbol = if symbol.is_empty() { "نهاية السطر" } else { symbol };
+    let mut chars = symbol.chars();
+    let mut excerpt: String = chars.by_ref().take(60).map(|ch| if ch.is_control() { '�' } else { ch }).collect();
+    if chars.next().is_some() {
+        excerpt.push('…');
+    }
+    (excerpt, expected, example)
 }

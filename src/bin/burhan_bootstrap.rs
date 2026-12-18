@@ -572,7 +572,7 @@ mod tests {
             ]);
         }
         let error = compile_with_seed("إذا تساوى اقفز إلى مفقود\n").unwrap_err();
-        assert!(error.contains("status=2, error_code=1"), "{error}");
+        assert!(error.contains("status=2, error_code=4"), "{error}");
     }
 
     #[test]
