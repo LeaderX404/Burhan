@@ -1,5 +1,7 @@
 //! نقطة تشغيل صدفة برهان وبناء صورة قرص IDE قابلة للإقلاع عبر BIOS INT 13h.
 
+mod app_cli;
+
 use burhan_web::compiler;
 
 use compiler::athar::ProofStatus;
@@ -16,6 +18,12 @@ fn main() {
     let cli_args: Vec<String> = std::env::args().skip(1).collect();
 
     match cli_args.first().map(String::as_str) {
+        Some("run" | "check" | "lower" | "compile" | "exec" | "verify-apps") => {
+            if let Err(error) = app_cli::command(&cli_args) {
+                eprintln!("{error}");
+                std::process::exit(2);
+            }
+        }
         Some("asm") | Some("assembler") => {
             let supplied_code = &cli_args[1..];
             let source = if supplied_code.is_empty() {
@@ -42,7 +50,7 @@ fn main() {
         }
         None => build_sovereign_boot_image(),
         Some(other) => {
-            eprintln!("أمر غير معروف «{other}». استخدم build أو emulate أو asm أو logic.");
+            eprintln!("أمر غير معروف «{other}». استخدم run أو check أو compile أو exec أو lower أو verify-apps أو build أو emulate أو asm أو logic.");
             std::process::exit(2);
         }
     }

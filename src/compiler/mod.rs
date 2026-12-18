@@ -20,3 +20,5 @@ pub mod bfs;
 
 pub mod emulator;
 pub mod stage1;
+pub mod guest;
+pub mod app;

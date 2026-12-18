@@ -3,3 +3,7 @@
 /program.elf
 /burhan.img
 /bootstrap_compiler_v2.bin
+
+# Compiled applications and local persistent data
+*.brh
+*.bfs

@@ -1,2 +1,3 @@
 *.burhan linguist-language=Burhan
 *.burhan linguist-detectable=true
+*.stage1 text eol=lf linguist-generated=true
