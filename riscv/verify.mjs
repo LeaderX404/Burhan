@@ -1,7 +1,7 @@
-// Future acceptance gate. This deliberately never calls the hosted compiler.
+// Native acceptance gate. This deliberately never calls the hosted compiler.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,7 +15,7 @@ function nativeElf(bytes, name) {
   return bytes;
 }
 
-export async function verify(seed, linkedSource, { qemu = "qemu-riscv32" } = {}) {
+export async function verify(seed, linkedSource, { qemu = "qemu-riscv32", outputDirectory } = {}) {
   nativeElf(seed, "Seed-1");
   if (linkedSource.length === 0) throw new Error("المصدر المربوط فارغ.");
   const dir = await mkdtemp(join(tmpdir(), "burhan-rv-fixed-"));
@@ -36,10 +36,15 @@ export async function verify(seed, linkedSource, { qemu = "qemu-riscv32" } = {})
 
     // Distinguish a compiler reading stdin from a binary merely copying itself.
     for (const [i, text] of ["سيادة", "برهان"].entries()) {
-      const program = Buffer.from(`اطبع "${text}"\n`);
+      const program = Buffer.from(`اطبع_سطر "${text}"\n`);
       const compiled = nativeElf(await execute(third, `Seed-3-${i}`, program), `probe-${i}`);
       const printed = await execute(compiled, `probe-${i}`, Buffer.alloc(0));
       if (!printed.equals(Buffer.from(text + "\n"))) throw new Error(`probe-${i}: ناتج البرنامج غير مطابق.`);
+    }
+    if (outputDirectory) {
+      await mkdir(outputDirectory, { recursive: true });
+      await writeFile(join(outputDirectory, "Seed-2.riscv"), second, { mode: 0o755 });
+      await writeFile(join(outputDirectory, "Seed-3.riscv"), third, { mode: 0o755 });
     }
     return { size: third.length, sha256: createHash("sha256").update(third).digest("hex") };
   } finally {
@@ -48,10 +53,10 @@ export async function verify(seed, linkedSource, { qemu = "qemu-riscv32" } = {})
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [seed, source, ...extra] = process.argv.slice(2);
+  const [seed, source, directory, ...extra] = process.argv.slice(2);
   try {
-    if (!seed || !source || extra.length) throw new Error("node riscv/verify.mjs Seed-1.riscv linked-compiler.burhan");
-    const result = await verify(await readFile(seed), await readFile(source), { qemu: process.env.QEMU_RISCV32 });
+    if (!seed || !source || extra.length) throw new Error("node riscv/verify.mjs Seed-1.riscv linked-compiler.burhan [OUTPUT_DIRECTORY]");
+    const result = await verify(await readFile(seed), await readFile(source), { qemu: process.env.QEMU_RISCV32, outputDirectory: directory });
     console.log(`RV32I Seed-1 = Seed-2 = Seed-3: ${result.size} bytes; sha256=${result.sha256}`);
   } catch (error) {
     console.error(error.message);

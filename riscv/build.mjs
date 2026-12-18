@@ -54,20 +54,40 @@ export async function compileApplication(source, template, output) {
   await packageTransport(await emit(await linkProgram(source)), template, output);
 }
 
+// Temporary Stage-0: run the linked Burhan emitter using the existing Rust/x86
+// app runner once. The emitter chooses RV32I instructions; stage zero packages them.
+export async function bootstrap(template, output) {
+  const dir = await mkdtemp(join(tmpdir(), "burhan-rv-stage0-"));
+  try {
+    const path = join(dir, "compiler.burhan");
+    const source = await linkedCompiler();
+    await writeFile(path, source);
+    const result = spawnSync(process.env.CARGO ?? "cargo", ["run", "--quiet", "--bin",
+      "burhan_logic_engine", "--", "run", path], { cwd: here("../"), input: source,
+      timeout: 120000, maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "inherit"] });
+    if (result.status !== 0) throw result.error ?? new Error(`Stage-0: exit=${result.status ?? result.signal}`);
+    await packageTransport(result.stdout, template, output);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, ...args] = process.argv.slice(2);
   try {
     if (command === "compile" && args.length === 3) {
       await compileApplication(await readFile(args[0], "utf8"), args[1], args[2]);
+    } else if (command === "bootstrap" && args.length === 2) {
+      await bootstrap(...args);
     } else if (command === "linked" && args.length === 1) {
       await writeFile(args[0], await linkedCompiler());
-    } else if (!["compile", "linked"].includes(command) && args.length <= 1) {
+    } else if (!["compile", "bootstrap", "linked"].includes(command) && args.length <= 1) {
       const output = args[0] ?? "hello.riscv";
       const elf = await build(await readFile(command ?? here("hello.burhan")));
       await writeFile(output, elf, { mode: 0o755 });
       await chmod(output, 0o755);
     } else {
-      throw new Error("node riscv/build.mjs compile SOURCE TEMPLATE ELF | linked OUT | [HELLO_SOURCE HELLO_ELF]");
+      throw new Error("node riscv/build.mjs compile SOURCE TEMPLATE ELF | bootstrap TEMPLATE SEED | linked OUT | [HELLO_SOURCE HELLO_ELF]");
     }
   } catch (error) {
     console.error(error.message);
