@@ -10,12 +10,12 @@ pub const VGA_SIZE: usize = 320 * 200;
 /// Disjoint guest buffers used by compiler.burhan for source input and x86 output.
 pub const STAGE1_SOURCE_BASE: usize = 0x40000;
 pub const STAGE1_OUTPUT_BASE: usize = 0x70000;
-/// Keep the emitted x86 stream below the VGA framebuffer and the label table at 0xB0000.
+/// Keep the emitted x86 stream below the VGA framebuffer and the label table at 0x190000.
 pub const STAGE1_OUTPUT_LIMIT: usize = VGA_BASE;
 pub const STAGE1_MAX_SOURCE_SIZE: usize = STAGE1_OUTPUT_BASE - STAGE1_SOURCE_BASE - 1;
 pub const STAGE1_MAX_OUTPUT_SIZE: usize = STAGE1_OUTPUT_LIMIT - STAGE1_OUTPUT_BASE;
 /// Fixed result block written by compiler.burhan for the host-side loader.
-pub const STAGE1_RESULT_BASE: usize = 0x000C_F000;
+pub const STAGE1_RESULT_BASE: usize = 0x001A_F000;
 pub const STAGE1_RESULT_MAGIC: u32 = 0x3148_5242; // BRH1
 pub const STAGE1_RESULT_SIZE: usize = 20;
 pub const STAGE1_RESULT_STATUS_PENDING: u32 = 0;
@@ -1593,10 +1593,10 @@ mod tests {
             STAGE1_OUTPUT_BASE + STAGE1_MAX_OUTPUT_SIZE,
             STAGE1_OUTPUT_LIMIT
         );
-        assert!(STAGE1_OUTPUT_LIMIT < 0xB0000);
-        assert_eq!(STAGE1_RESULT_BASE, 0xCF000);
-        assert!(STAGE1_RESULT_BASE + STAGE1_RESULT_SIZE <= 0xCFF00);
-        assert!(STAGE1_RESULT_BASE >= 0xC4500);
+        assert!(STAGE1_OUTPUT_LIMIT < 0x190000);
+        assert_eq!(STAGE1_RESULT_BASE, 0x1AF000);
+        assert!(STAGE1_RESULT_BASE + STAGE1_RESULT_SIZE <= 0x1AFF00);
+        assert!(STAGE1_RESULT_BASE >= 0x1A4580);
     }
 
     #[test]

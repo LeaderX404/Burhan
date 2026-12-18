@@ -24,6 +24,11 @@ check_bootstrap_seed_size() {
     fi
 
     echo "Bootstrap seed size: $seed_size / $MAX_BOOT_PAYLOAD_SIZE bytes."
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum compiler.burhan src/bin/bootstrap_compiler.bin
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 compiler.burhan src/bin/bootstrap_compiler.bin
+    fi
 }
 
 check_stage1_output() {
@@ -94,10 +99,17 @@ if command -v cargo >/dev/null 2>&1; then
     run_native_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
     # Generate Seed-2 from Seed-1, then Seed-3 from Seed-2, and verify all three generations.
     cargo run --quiet --bin burhan_bootstrap -- --self-host
-    cargo run --quiet
     cargo run --quiet -- asm
     cargo run --quiet -- build
     check_disk_image
+    # Leave the sovereign Stage-1 image ready to boot.
+    cargo run --quiet
+    check_disk_image
+    if command -v qemu-system-i386 >/dev/null 2>&1; then
+        cargo run --quiet --example verify_stage1_qemu
+    else
+        echo "QEMU unavailable: skipped the independent BIOS checks."
+    fi
 elif command -v docker >/dev/null 2>&1; then
     echo "Cargo not found. Using the repository Dockerfile..."
     docker build -t burhan-rust .
@@ -116,15 +128,11 @@ elif command -v docker >/dev/null 2>&1; then
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --self-host
     docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
     check_disk_image
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet
+    check_disk_image
+    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --example verify_stage1_qemu
 else
     echo "No Rust/Cargo or Docker installation was found." >&2
     echo "Install Rust, then run: sh run_tests.sh" >&2
     exit 127
-fi
-
-if command -v qemu-system-i386 >/dev/null 2>&1; then
-    echo "QEMU is installed. Launch with:"
-    echo "qemu-system-i386 -drive format=raw,file=burhan.img,if=ide,index=0 -boot c"
-else
-    echo "QEMU is not installed; emulator execution was not attempted."
 fi
