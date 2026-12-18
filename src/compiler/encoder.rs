@@ -4,7 +4,6 @@
 //! لا يعتمد على NASM أو GAS أو GCC.
 
 use std::collections::HashMap;
-use super::mujammi::calculate_abjad;
 use super::morphology::{derive_word, Pattern};
 
 /// سجل الرموز: يربط أسماء العلامات بإزاحاتها داخل الملف التنفيذي.

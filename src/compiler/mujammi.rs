@@ -4155,7 +4155,6 @@ fn render_assembly(source: &str) -> Result<String, String> {
         "MOV EDI, 0xA0000".to_owned(),
         "; 0xA0000 framebuffer in 256-color Mode 13h".to_owned(),
     ];
-    let mut print_index = 0usize;
 
     for statement in statements {
         match statement {
@@ -4172,7 +4171,6 @@ fn render_assembly(source: &str) -> Result<String, String> {
             }
             Statement::Instruction(instruction) => lines.push(instruction),
             Statement::PrintLiteral { .. } => {
-                print_index += 1;
                 lines.push("; shape UTF-8 text into Arabic glyph forms".to_owned());
                 lines.push("MOV ESI, <bitmap rows>".to_owned());
                 lines.push("CALL burhan_draw_glyph".to_owned());
@@ -4487,7 +4485,7 @@ mod tests {
     }
 
     #[test]
-    fn يجمع_موقع_الدالة_ويولد_CALL_نسبي_مع_عودة_صحيحة() {
+    fn يجمع_موقع_الدالة_ويولد_call_نسبي_مع_عودة_صحيحة() {
         let source = "دالة_تحية:\nاطبع \"مرحباً من داخل الدالة!\"\nارجع\nعلامة_البداية:\nاطبع \"بداية البرنامج.\"\nنادِ دالة_تحية\nاطبع \"انتهى البرنامج.\"";
         let program = compile_program(source).unwrap();
 
@@ -4531,7 +4529,7 @@ mod tests {
     }
 
     #[test]
-    fn يقبل_تحميل_عنوان_المتغير_إلى_RAX_بالصيغة_المختصرة() {
+    fn يقبل_تحميل_عنوان_المتغير_إلى_rax_بالصيغة_المختصرة() {
         let program = compile_program("اجعل قيمة = \"س\"\nاحمل [قيمة]").unwrap();
         assert!(program.code.windows(3).any(|bytes| bytes == [0x48, 0x8D, 0x05]));
     }

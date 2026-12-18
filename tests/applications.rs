@@ -1,0 +1,301 @@
+use burhan_web::compiler::{
+    app::{self, Program},
+    emulator::{BurhanEmulator, StopReason},
+    guest,
+};
+use std::{
+    fs,
+    io::Write,
+    path::PathBuf,
+    process::{Command, Output, Stdio},
+};
+
+fn run(source: &str, input: &str) -> String {
+    let p = app::compile(source).unwrap();
+    let restored = Program::unpack(&p.pack()).unwrap();
+    assert_eq!(p, restored);
+    restored.capture(input).unwrap()
+}
+
+#[test]
+fn service_instruction_has_no_implicit_host_access() {
+    let assemble =
+        |s: &str| guest::compile_guest_source_with_payload(s.as_bytes(), guest::SEED, 200_000);
+    let payload = assemble("خدمة 1234567\n").unwrap();
+    assert_eq!(payload, [0xb8, 0x87, 0xd6, 0x12, 0, 0xcd, 0x31, 0xcd, 0x20]);
+    assert_eq!(
+        BurhanEmulator::run_kernel(&payload).stop_reason,
+        Some(StopReason::UnsupportedOpcode(0x31))
+    );
+    for bad in ["خدمة \n", "خدمة لا", "خدمة 5 س", "خدمتك 5"] {
+        assert!(assemble(bad).is_err(), "{bad}")
+    }
+}
+
+#[test]
+fn arithmetic_precedence_and_numeric_boundaries() {
+    assert_eq!(
+        run(
+            "اطبع_سطر ٣ + ٤ * ۲، \"/\"، (٣ + ٤) * ۲\nاطبع -17 // 5، \",\"، -17 % 5، \",\"، ٥٫٥ / ٢",
+            ""
+        ),
+        "11/14\n-3,-2,2.75"
+    );
+    assert_eq!(
+        run(
+            "اطبع 9007199254740993 == 9007199254740992.0, ١ == 1.0, جذر(٨١), مطلق(-6), قرب(٢٫٧)",
+            ""
+        ),
+        "باطلحق963"
+    );
+    assert_eq!(
+        run(
+            "اطبع باطل و (1 / 0), حق أو ارفض(\"خطأ\"), ليس (حق و باطل)",
+            ""
+        ),
+        "باطلحقحق"
+    );
+}
+
+#[test]
+fn calls_forward_recursion_and_frame_isolation() {
+    let code = r#"اجعل أصل = ٧
+اطبع حاصل(5)
+دالة حاصل(ن)
+    اجعل أصل = ن
+    إن ن <= 1
+        أرجع 1
+    نهاية
+    أرجع حاصل(ن - 1) * أصل
+نهاية
+دالة خارج()
+    أرجع أصل
+نهاية
+اطبع " ", خارج()"#;
+    assert_eq!(run(code, ""), "120 7");
+}
+
+#[test]
+fn iterable_control_flow_and_mutation() {
+    let code = r#"اجعل جدول = {
+    "س": [
+        1, 2, 3, # فاصل
+    ],
+}
+اجعل مرجع = جدول["س"]
+اجعل مرجع[1] = 10
+لكل عنصر في جدول["س"]
+    إن عنصر == 1
+        تابع
+    وإلا إن عنصر == 3
+        توقف
+    وإلا
+        اطبع عنصر
+    نهاية
+نهاية
+اطبع احذف(مرجع, 0), جزء(مرجع, 1, 2), طول(جدول), احذف(جدول, "مفقود")"#;
+    assert_eq!(run(code, ""), "101[3]1لاشيء");
+}
+
+#[test]
+fn strings_input_eof_and_empty_line_are_distinct() {
+    let code = r#"اقرأ اسم
+اطبع_سطر اسم[1], جزء(اسم,0,2), " # \" \\ \t"
+اطبع اقرأ() == "", اقرأ() == لاشيء"#;
+    assert_eq!(run(code, "أب🌙\r\n\n"), "بأب # \" \\ \t\nحقحق");
+    assert_eq!(run("اطبع \"\"\n# فقط", ""), "");
+    assert_eq!(run("", ""), "");
+}
+
+#[test]
+fn frontend_rejects_invalid_programs_with_locations() {
+    for (source, reason) in [
+        ("اطبع \"س", "نص غير مغلق"),
+        ("اطبع \"\\q\"", "تهريب"),
+        ("اجعل س = ٢\nاطبع مجهول", "السطر 2، العمود 6"),
+        ("توقف", "خارج حلقة"),
+        ("أرجع", "خارج دالة"),
+        ("إن حق\nاطبع 1", "نهاية"),
+        ("نهاية", "زائد"),
+        ("اجعل إن = 1", "اسما"),
+        ("دالة د(أ,أ)\nنهاية", "مكرر"),
+        ("طول()", "وسائط"),
+        ("شبح(1)", "غير معروفة"),
+        ("د(1)\nدالة د()\nنهاية", "وسائط"),
+        ("دالة د()\nنهاية\nدالة د()\nنهاية", "مسبقا"),
+        ("اطبع [1, 2)", "توقعت"),
+        ("اطبع 9223372036854775808", "خارج المجال"),
+    ] {
+        let error = app::compile(source).unwrap_err();
+        assert!(error.contains(reason), "{source} — {error}");
+    }
+}
+
+#[test]
+fn runtime_faults_are_diagnostics() {
+    for (source, reason) in [
+        ("اطبع 9223372036854775807 + 1", "تجاوز"),
+        ("اطبع ٤ / ٠", "صفر"),
+        ("اطبع [1][2]", "الفهرس"),
+        ("اطبع {}[\"س\"]", "مفتاح"),
+        ("اطبع 1 + \"أ\"", "عددا"),
+        ("اطبع عدد(\"خطأ\")", "صالح"),
+        ("إن باطل\nاجعل س = ١\nنهاية\nاطبع س", "تهيئته"),
+        ("اجعل س = []\nأضف(س,س)\nاطبع س", "دورية"),
+        ("دالة أ()\nأرجع أ()\nنهاية\nأ()", "عمق"),
+        ("دالة ب()\nأرجع 1 % 0\nنهاية\nب()", "السطر 2 ← 4"),
+        ("احفظ(\"اب\", \"نص\")\nاحفظ(\"با\", \"س\")", "تصادم"),
+    ] {
+        let error = app::compile(source).unwrap().capture("").unwrap_err();
+        assert!(error.contains(reason), "{source} — {error}")
+    }
+}
+
+#[test]
+fn malformed_packages_never_reach_emulator() {
+    let p = app::compile("دالة د()\nأرجع 1\nنهاية\nاطبع د()")
+        .unwrap()
+        .pack();
+    for n in 0..p.len() {
+        assert!(Program::unpack(&p[..n]).is_err(), "{n}")
+    }
+    let mut bad = p.clone();
+    bad[12] = 0x90;
+    assert!(Program::unpack(&bad).is_err());
+    let mut bad = p.clone();
+    bad[13..17].copy_from_slice(&1i32.to_le_bytes());
+    assert!(Program::unpack(&bad).is_err());
+    let mut bad = p.clone();
+    bad[8..12].fill(0xff);
+    assert!(Program::unpack(&bad).is_err());
+}
+
+#[test]
+fn applications_use_real_input() {
+    assert_eq!(
+        run(
+            include_str!("../examples/programs/words.burhan"),
+            "برهان، برهان.\nلغة\n"
+        ),
+        "برهان × 2\nلغة × 1\n"
+    );
+    let maze = include_str!("../examples/programs/maze.burhan");
+    assert_eq!(run(maze, "S.#\n#.#\n#.E\n"), "S*#\n#*#\n#*E\n");
+    assert_eq!(run(maze, "S#E\n"), "لا يوجد مسار\n");
+}
+
+fn cli(args: &[&str], input: &str) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_burhan_logic_engine"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+fn success(args: &[&str], input: &str) -> String {
+    let out = cli(args, input);
+    assert!(
+        out.status.success(),
+        "{:?} {}",
+        args,
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("burhan-{}-{name}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn compiled_ledger_survives_restart_and_rolls_back_on_failure() {
+    let dir = scratch("ledger");
+    let file = dir.join("app.brh");
+    let package = file.to_str().unwrap();
+    let disk = dir.join("store.bfs");
+    let image = disk.to_str().unwrap();
+    success(&["compile", "examples/programs/ledger.burhan", package], "");
+    let args = ["exec", package, "--disk", image];
+    assert!(success(&args, "قلم\n12\n").contains("رصيد قلم = 12"));
+    assert!(success(&args, "قلم\n-3\n").contains("رصيد قلم = 9"));
+    let saved = fs::read(&disk).unwrap();
+    assert!(!cli(&args, "قلم\n4\n!!\n").status.success());
+    assert_eq!(fs::read(&disk).unwrap(), saved);
+    fs::write(&disk, b"foreign").unwrap();
+    assert!(!cli(&args, "").status.success());
+    assert_eq!(fs::read(&disk).unwrap(), b"foreign");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn modules_reports_and_bad_imports() {
+    let grades = success(
+        &["run", "examples/programs/grades.burhan"],
+        "عمر،٨٥\nمها,40\nهدى,١٠١\n",
+    );
+    assert!(grades.contains("درجة غير صالحة"));
+    assert!(grades.ends_with("المتوسط 62.5 والوسيط 62.5\n"));
+    let dir = scratch("modules");
+    let main = dir.join("main.burhan");
+    let module = dir.join("lib.burhan");
+    let args = ["run", main.to_str().unwrap()];
+    fs::write(
+        &main,
+        "استورد \"lib.burhan\"\nاستورد \"lib.burhan\"\nاطبع د()",
+    )
+    .unwrap();
+    fs::write(&module, "دالة د()\nأرجع ٣\nنهاية").unwrap();
+    assert_eq!(success(&args, ""), "3");
+    fs::write(&module, "استورد \"main.burhan\"").unwrap();
+    assert!(!cli(&args, "").status.success());
+    fs::write(&module, "دالة د()\nأرجع 1 / 0\nنهاية").unwrap();
+    assert!(String::from_utf8(cli(&args, "").stderr)
+        .unwrap()
+        .contains("lib.burhan:2"));
+    fs::create_dir(dir.join("sub")).unwrap();
+    let child = dir.join("sub/child.burhan");
+    fs::write(&child, "استورد \"../lib.burhan\"").unwrap();
+    assert!(!cli(&["check", child.to_str().unwrap()], "")
+        .status
+        .success());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn three_application_generations_and_independent_probe() {
+    assert!(app::verify().unwrap() > 0)
+}
+
+#[test]
+fn execution_limits_report_errors_and_isolate_the_next_run() {
+    let loop_program = app::compile("طالما حق\nنهاية").unwrap();
+    assert!(loop_program
+        .capture("")
+        .unwrap_err()
+        .contains("خطوات التنفيذ"));
+    let growing = app::compile("اجعل س = \"ن\"\nطالما حق\nاجعل س = س + س\nنهاية").unwrap();
+    assert!(growing.capture("").unwrap_err().contains("ميزانية"));
+    assert_eq!(run("اطبع ٦ * ٧", ""), "42");
+}
+
+#[test]
+fn docs_quick_start_works_as_published() {
+    let example = include_str!("../docs/APPLICATIONS.md")
+        .split_once("```text\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    assert_eq!(run(example, "١٠\n٢٠\n١٢\n"), "المجموع 42\n");
+    assert_eq!(run(example, "5\nلا\n-2\n\n6"), "أدخل عددا\nالمجموع 3\n");
+}

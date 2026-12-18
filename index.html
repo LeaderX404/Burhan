@@ -32,6 +32,7 @@
     label { display: block; margin: 14px 0 8px; color: #aebbd0; font-size: .9rem; }
     textarea { width: 100%; border: 1px solid #344765; border-radius: 10px; background: #080e1b; color: #eaf2ff; padding: 14px; font: 15px/1.8 "Cascadia Code", Consolas, monospace; resize: vertical; outline: none; }
     textarea:focus { border-color: #5c9ee9; box-shadow: 0 0 0 3px rgba(92,158,233,.13); }
+    select { width: 100%; padding: 10px; font: inherit; color: #e7edf8; background: #080e1b; border: 1px solid #344765; border-radius: 10px; }
     #source { min-height: 230px; }
     #typed-input { min-height: 82px; }
     .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
@@ -59,30 +60,37 @@
     <section class="layout">
       <div class="panel">
         <h2>محرر البرنامج العربي</h2>
+        <label for="mode">بيئة التنفيذ</label>
+        <select id="mode">
+          <option value="kernel">النواة وشاشة VGA</option>
+          <option value="app">برنامج طرفية ببرهان</option>
+        </select>
         <label for="source">الشيفرة المصدرية</label>
         <textarea id="source" spellcheck="false" dir="auto">اطبع "برهان> "</textarea>
 
-        <label for="typed-input">مدخلات لوحة المفاتيح المحاكية — اختيارية</label>
+        <label id="input-label" for="typed-input">مدخلات لوحة المفاتيح المحاكية — اختيارية</label>
         <textarea id="typed-input" spellcheck="false" dir="auto" placeholder="مثال: اطبع مرحباً ثم Enter"></textarea>
 
         <div class="actions">
           <button id="run" type="button" disabled>تشغيل</button>
           <span id="status" role="status">جارٍ تحميل WebAssembly…</span>
         </div>
-        <p class="notice">يُنفّذ التجميع والمحاكاة محلياً داخل المتصفح. مدخلات لوحة المفاتيح تستخدم خريطة Arabic Set-1 المتاحة في برهان؛ وقد تُرفض المحارف التي لا تملك مفتاحاً مقابلاً.</p>
+        <p id="notice" class="notice">يُنفّذ التجميع والمحاكاة محلياً داخل المتصفح. مدخلات لوحة المفاتيح تستخدم خريطة Arabic Set-1 المتاحة في برهان؛ وقد تُرفض المحارف التي لا تملك مفتاحاً مقابلاً.</p>
       </div>
 
       <div class="panel">
-        <h2>نتيجة التجميع</h2>
-        <pre id="compile-result" class="result">بانتظار التشغيل…</pre>
+        <h2 id="result-label">نتيجة التجميع</h2>
+        <pre aria-live="polite" id="compile-result" class="result">بانتظار التشغيل…</pre>
 
-        <h2 style="margin-top:22px">شاشة VGA Mode 13h</h2>
-        <div class="screen-wrap">
-          <canvas id="vga" width="320" height="200" aria-label="شاشة VGA افتراضية بدقة 320×200"></canvas>
-        </div>
-        <div class="screen-meta">
-          <span id="screen-text">معاينة النص ستظهر هنا</span>
-          <span id="emulator-meta">320×200</span>
+        <div id="vga-output">
+          <h2 style="margin-top:22px">شاشة VGA Mode 13h</h2>
+          <div class="screen-wrap">
+            <canvas id="vga" width="320" height="200" aria-label="شاشة VGA افتراضية بدقة 320×200"></canvas>
+          </div>
+          <div class="screen-meta">
+            <span id="screen-text">معاينة النص ستظهر هنا</span>
+            <span id="emulator-meta">320×200</span>
+          </div>
         </div>
       </div>
     </section>
@@ -99,6 +107,37 @@
       const emulatorMeta = document.getElementById("emulator-meta");
       const canvas = document.getElementById("vga");
       const context = canvas.getContext("2d", { alpha: false });
+
+      const mode = document.getElementById("mode");
+      const inputLabel = document.getElementById("input-label");
+      const notice = document.getElementById("notice");
+      const kernel = {
+        source: sourceField.value, input: inputField.value,
+        label: inputLabel.textContent, hint: notice.textContent,
+        placeholder: inputField.placeholder
+      };
+      const app = {
+        source: 'اجعل مجموع = ٠\nلكل سطر في قسم(تنظيف(اقرأ_الكل())، "\\n")\n    اجعل مجموع = مجموع + عدد(سطر)\nنهاية\nاطبع_سطر "المجموع "، مجموع',
+        input: "١٠\n٢٠\n١٢",
+        label: "المدخلات النصية للبرنامج",
+        hint: "يعمل برنامج واحد داخل المتصفح. تُقرأ المدخلات بالترتيب، ويبدأ كل تشغيل بقرص مؤقت جديد. استخدم سطر الأوامر لاستيراد الملفات وحفظ القرص.",
+        placeholder: "اكتب كل مدخل في سطر"
+      };
+      let current = kernel;
+      mode.addEventListener("change", () => {
+        current.source = sourceField.value;
+        current.input = inputField.value;
+        current = mode.value === "app" ? app : kernel;
+        sourceField.value = current.source;
+        inputField.value = current.input;
+        inputField.placeholder = current.placeholder;
+        inputLabel.textContent = current.label;
+        notice.textContent = current.hint;
+        document.getElementById("vga-output").hidden = current === app;
+        document.getElementById("result-label").textContent = current === app ? "خرج الطرفية" : "نتيجة التجميع";
+        compileResult.textContent = "بانتظار التشغيل…";
+        if (!runButton.disabled) status.textContent = "جاهز";
+      });
 
       const vgaPalette = [
         [0,0,0], [0,0,170], [0,170,0], [0,170,170],
@@ -153,6 +192,11 @@
         status.textContent = "جارٍ التجميع والمحاكاة…";
         try {
           const source = sourceField.value;
+          if (current === app) {
+            compileResult.textContent = bindings.run_program(source, inputField.value);
+            status.textContent = "اكتمل التشغيل.";
+            return;
+          }
           const compilation = bindings.compile_arabic(source);
           const snapshot = bindings.run_emulator(source, inputField.value);
 

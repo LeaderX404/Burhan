@@ -124,3 +124,12 @@ pub fn run_emulator(source: &str, typed_input: &str) -> Result<EmulatorSnapshot,
         stop_reason: format!("{:?}", emulator.stop_reason),
     })
 }
+
+/// Run a single hosted application with captured input and a fresh BFS disk.
+#[wasm_bindgen]
+pub fn run_program(source: &str, input: &str) -> Result<String, JsValue> {
+    validate_source(source)?;
+    crate::compiler::app::compile(source)
+        .and_then(|program| program.capture(input))
+        .map_err(|error| JsValue::from_str(&error))
+}

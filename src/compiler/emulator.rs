@@ -843,13 +843,39 @@ impl BurhanEmulator {
     }
 
     fn execute(&mut self, limit: usize) {
-        let mut repeat = false;
+        self.execute_with_services(limit, None);
+    }
+
+    /// Only the application driver can supply host services. Stage 1 and
+    /// bare-metal images still run with no access to application I/O.
+    pub(crate) fn run_application(
+        payload: &[u8],
+        limit: usize,
+        services: &mut dyn FnMut(u32) -> Option<u32>,
+    ) -> Option<StopReason> {
+        if payload.is_empty() || payload.len() > STAGE1_MAX_OUTPUT_SIZE {
+            return Some(StopReason::MemoryFault(PAYLOAD_BASE));
+        }
+        let mut emu = Self::default();
+        emu.ram[PAYLOAD_BASE..PAYLOAD_BASE + payload.len()].copy_from_slice(payload);
+        emu.program_size = payload.len();
+        emu.set_reg(4, (RAM_SIZE - 16) as u32);
+        emu.set_eip(PAYLOAD_BASE as u32);
+        emu.execute_with_services(limit, Some(services));
+        emu.stop_reason
+    }
+
+    fn execute_with_services(
+        &mut self,
+        limit: usize,
+        mut services: Option<&mut dyn FnMut(u32) -> Option<u32>>,
+    ) {
         while self.steps < limit {
             let Some(mut opcode) = self.fetch8() else { self.fail(self.eip() as usize); return; };
 
             // Generated-kernel prefixes: 66 selects 16-bit PIO words and F3
             // repeats string and ATA data-port transfers.
-            repeat = false;
+            let mut repeat = false;
             let mut operand16 = false;
             loop {
                 match opcode {
@@ -1132,6 +1158,13 @@ impl BurhanEmulator {
                     } else if vector == 0x30 {
                         // Burhan terminal ABI: MOV DL, byte; INT 30h.
                         self.console_output.push(self.read_reg8(2));
+                    } else if vector == 0x31 {
+                        let Some(call) = services.as_mut() else {
+                            self.stop_reason = Some(StopReason::UnsupportedOpcode(vector));
+                            return;
+                        };
+                        let Some(value) = call(self.reg(0)) else { return; };
+                        self.set_reg(0, value);
                     } else if vector == 0x99 {
                         self.hell_active = true;
                         // يتغير أول opcode قابل للتحويل بعد INT 99h، داخل البرنامج الضيف فقط.
