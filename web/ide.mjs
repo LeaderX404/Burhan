@@ -61,6 +61,7 @@ try {
   if (incoming) {
     program.value = incoming.source;
     mode.value = incoming.mode;
+    input.value = "";
     status.textContent = "فُتح رابط الشيفرة دون تشغيله تلقائيًا.";
   }
 } catch {
@@ -115,12 +116,20 @@ get("share").addEventListener("click", async () => {
   }
 });
 
-const javascript = document.querySelector('link[rel="modulepreload"]')?.href;
-const wasm = document.querySelector('link[rel="preload"][type="application/wasm"]')?.href;
+const compilerURL = new URL("./compiler.wasm", import.meta.url).href;
 let worker;
 let ready = false;
 let pending;
 let timer;
+let downloadURL;
+const download = get("download-wasm");
+
+function clearDownload() {
+  if (downloadURL) URL.revokeObjectURL(downloadURL);
+  downloadURL = null;
+  download.hidden = true;
+  download.removeAttribute("href");
+}
 
 function write(text, isError = false) {
   output.textContent = text;
@@ -147,10 +156,6 @@ function startRun() {
   timer = setTimeout(() => stop("توقّف البرنامج لأنه استغرق وقتًا طويلًا."), 20000);
 }
 function startWorker() {
-  if (!javascript || !wasm) {
-    stop("لم يُبنَ WebAssembly بعد. شغّل المحرّر من Trunk.");
-    return;
-  }
   try {
     worker = new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });
     worker.onerror = event => { event.preventDefault(); stop("تعذّر تشغيل مترجم برهان في هذا المتصفح."); };
@@ -167,15 +172,21 @@ function startWorker() {
       }
       const error = data.kind === "error";
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
+      if (!error && data.wasm instanceof Uint8Array) {
+        downloadURL = URL.createObjectURL(new Blob([data.wasm], {type: "application/wasm"}));
+        download.href = downloadURL;
+        download.hidden = false;
+      }
       idle(error ? "راجع رسالة الخطأ." : "اكتمل التشغيل.");
     };
     timer = setTimeout(() => stop("تأخّر تحميل مترجم برهان."), 20000);
-    worker.postMessage({ type: "init", javascript, wasm });
+    worker.postMessage({ type: "init" });
   } catch {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }
 }
 run.addEventListener("click", () => {
+  clearDownload();
   if (new TextEncoder().encode(program.value).length > maxSourceBytes) {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
     return;
@@ -203,7 +214,7 @@ program.addEventListener("keydown", event => {
 });
 
 async function installOffline() {
-  if (!("serviceWorker" in navigator) || !javascript || !wasm) {
+  if (!("serviceWorker" in navigator)) {
     offline.textContent = "العمل بلا إنترنت يحتاج HTTPS أو localhost وبناء Trunk.";
     return;
   }
@@ -221,11 +232,11 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...Object.keys(samples).map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),
-      javascript,
-      wasm,
+      compilerURL,
     ];
     registration.active.postMessage({ type: "CACHE_IDE", urls: assets }, [channel.port2]);
     await ready;

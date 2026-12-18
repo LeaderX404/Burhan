@@ -6,7 +6,15 @@
   <meta name="theme-color" content="#0b1324">
   <title>برهان | محرّر عربي</title>
   <meta name="description" content="اكتب برهان وشغّله محليًا داخل متصفحك.">
-  <link data-trunk rel="rust" href="../Cargo.toml" data-target-name="burhan_web" data-wasm-import-name="burhan">
+  <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>
+  <link data-trunk rel="copy-file" href="../wasm/compiler.wasm">
+  <link data-trunk rel="copy-file" href="../wasm/runtime.mjs">
+  <link data-trunk rel="copy-file" href="../wasm/transport.mjs">
+  <link data-trunk rel="copy-file" href="../wasm/linker.mjs">
+  <link data-trunk rel="copy-file" href="../apps/lib/text.burhan">
+  <link data-trunk rel="copy-file" href="../apps/lib/csv.burhan">
+  <link data-trunk rel="copy-file" href="../apps/lib/money.burhan">
+  <link data-trunk rel="copy-file" href="../apps/lib/istidlal.burhan">
   <link data-trunk rel="css" href="ide.css">
   <link data-trunk rel="copy-file" href="ide.mjs">
   <link data-trunk rel="copy-file" href="core.mjs">
@@ -35,14 +43,14 @@
               <option value="qiyas">القياس المنطقي</option>
               <option value="arud">العَروض</option>
               <option value="muadalat">حل معادلة</option>
-              <option value="daftar">دفتر الملاحظات</option>
+              <option value="daftar" disabled>دفتر الملاحظات (BFS غير متاح هنا)</option>
               <option value="na7w">النحو العربي</option>
             </select>
           </label>
           <label>وضع التشغيل
             <select id="mode">
               <option value="app">برنامج برهان</option>
-              <option value="asm">تجميع Stage 1</option>
+              <option value="asm">معاينة وتصدير WASM</option>
             </select>
           </label>
         </div>
@@ -71,6 +79,7 @@
       <section class="panel" aria-labelledby="output-title">
         <h2 id="output-title">المخرجات</h2>
         <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">تظهر النتيجة هنا بعد التشغيل.</pre>
+        <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
         <p class="tip" id="engine-status" role="status">جاهز لتجربة برنامجك.</p>
       </section>
     </div>

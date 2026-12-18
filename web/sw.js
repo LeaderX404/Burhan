@@ -1,18 +1,23 @@
 // Explicit offline snapshots of Burhan-IDE's static build, never runtime data.
 const scope = new URL(self.registration.scope);
-const prefix = "burhan-ide:v1:" + scope.href + ":";
+const prefix = "burhan-ide:v2:" + scope.href + ":";
 const metadataCache = prefix + "meta";
 const pointerKey = new URL("./__burhan_ide_snapshot__", scope).href;
 const shellKey = new URL("./index.html", scope).href;
+const scripts = [
+  "ide.mjs", "core.mjs", "runner.mjs", "sw.js", "runtime.mjs", "transport.mjs", "linker.mjs",
+];
+const sources = [
+  "text.burhan", "istidlal.burhan", "csv.burhan", "money.burhan",
+  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "daftar.burhan", "na7w.burhan",
+];
+const compiler = "compiler.wasm";
+const required = [...scripts, ...sources, compiler];
 const assetKinds = new Map([
-  ["", "html"], ["index.html", "html"],
-  ["ide.mjs", "js"], ["core.mjs", "js"], ["runner.mjs", "js"], ["sw.js", "js"], ["ide.css", "css"],
-  ["qiyas.burhan", "text"], ["arud.burhan", "text"], ["muadalat.burhan", "text"],
-  ["daftar.burhan", "text"], ["na7w.burhan", "text"],
+  ["", "html"], ["index.html", "html"], ["ide.css", "css"], [compiler, "wasm"],
+  ...scripts.map(name => [name, "js"]), ...sources.map(name => [name, "text"]),
 ]);
-const binding = /^burhan(?:_logic_engine|_web)?-[0-9a-f]{8,64}\.js$/i;
 const stylesheet = /^ide-[0-9a-f]{8,64}\.css$/i;
-const wasm = /^burhan(?:_logic_engine|_web)?-[0-9a-f]{8,64}_bg\.wasm$/i;
 const mime = {
   html: /^(?:text\/html|application\/xhtml\+xml)$/i,
   js: /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/i,
@@ -30,9 +35,7 @@ function scopedPath(url) {
 
 function kind(name) {
   if (name === null) return null;
-  if (binding.test(name)) return "js";
   if (stylesheet.test(name)) return "css";
-  if (wasm.test(name)) return "wasm";
   return assetKinds.get(name) || null;
 }
 
@@ -72,14 +75,8 @@ async function saveSnapshot(urls) {
   }
 
   const shell = resources.get("index.html") || resources.get("");
-  const bindings = [...resources.keys()].filter(name => binding.test(name));
-  const modules = [...resources.keys()].filter(name => wasm.test(name));
   const styles = [...resources.keys()].filter(name => kind(name) === "css");
-  const required = [
-    "ide.mjs", "core.mjs", "runner.mjs", "sw.js", "qiyas.burhan", "arud.burhan",
-    "muadalat.burhan", "daftar.burhan", "na7w.burhan",
-  ];
-  if (!shell || bindings.length !== 1 || modules.length !== 1 || styles.length !== 1 ||
+  if (!shell || styles.length !== 1 ||
       !required.every(name => resources.has(name))) {
     throw new Error("حزمة برهان ناقصة؛ أعد تحميل الصفحة وحاول مرة أخرى.");
   }
@@ -106,7 +103,7 @@ async function saveSnapshot(urls) {
       }
       if (name === "index.html") {
         const html = await response.clone().text();
-        if (![bindings[0], modules[0], styles[0]].every(file => html.includes(file))) {
+        if (![compiler, styles[0]].every(file => html.includes(file))) {
           throw new Error("تغيّرت ملفات التجميع؛ أعد تحميل الصفحة وحاول مرة أخرى.");
         }
       }
@@ -127,7 +124,8 @@ async function saveSnapshot(urls) {
     // the old pointer untouched, including across worker restarts.
     await meta.put(pointerKey, new Response(JSON.stringify({ current, previous })));
     committed = true;
-    // Keep one older set of hashed assets for tabs opened before an update.
+    // Keep one previous snapshot for the hashed CSS of tabs already open.
+    // Never load unversioned compiler/runtime assets from it.
     try {
       for (const entry of await caches.keys()) {
         if (entry.startsWith(prefix + "bundle:") && entry !== current && entry !== previous) {
@@ -187,8 +185,7 @@ self.addEventListener("fetch", event => {
         const key = kind(name) === "html" ? shellKey : request.url;
         const saved = await caches.match(key, { cacheName: snapshot.current });
         if (saved) return saved;
-        if ((binding.test(name) || wasm.test(name)) &&
-            snapshot.previous?.startsWith(prefix + "bundle:")) {
+        if (stylesheet.test(name) && snapshot.previous?.startsWith(prefix + "bundle:")) {
           const previous = await caches.match(key, { cacheName: snapshot.previous });
           if (previous) return previous;
         }
