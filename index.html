@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="برهان — مترجم عربي ومحاكي x86-32 يعملان داخل المتصفح باستخدام WebAssembly.">
-  <title>برهان | بيئة البرمجة العربية</title>
+  <meta name="description" content="اكتب برنامجًا بلغة برهان وشغّله داخل متصفحك دون تثبيت.">
+  <title>Burhan-UI | جرّب برهان</title>
   <link data-trunk rel="rust" href="Cargo.toml"
         data-target-name="burhan_web"
         data-wasm-import-name="burhan">
   <link data-trunk rel="copy-file" href="sales-demo.js">
+  <link data-trunk rel="copy-file" href="burhan-ui.js">
+  <link data-trunk rel="copy-file" href="burhan-worker.js">
+  <link data-trunk rel="copy-file" href="apps/qiyas.burhan">
   <link data-trunk rel="copy-file" href="apps/monthly_sales.burhan">
   <link data-trunk rel="copy-file" href="examples/data/monthly_sales.csv">
   <style>
@@ -54,6 +57,21 @@
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; image-rendering: pixelated; background: #000; border-radius: 5px; }
     .screen-meta { display: flex; justify-content: space-between; gap: 12px; color: #8fa1bb; font-size: .78rem; margin: 10px 2px 0; }
     .notice { color: #8798b2; font-size: .82rem; line-height: 1.7; margin: 18px 2px 0; }
+    .workbench { margin-block-end: 24px; }
+    .workbench .panel { min-width: 0; }
+    .workbench label, .workbench .hint { font-size: .9375rem; }
+    .workbench .hint { color: #aebbd0; line-height: 1.65; }
+    .workbench textarea, .workbench .result { font-size: 1rem; }
+    #ui-source { min-height: 148px; }
+    #ui-input { min-height: 94px; }
+    #ui-output { min-height: 136px; }
+    #ui-output[data-error] { color: #ffaf9e; }
+    #ui-status { min-height: 1.5em; color: #b8c6dc; }
+    .secondary { background: #263855; }
+    .extra { margin-top: 14px; }
+    .extra > summary, .workbench summary { cursor: pointer; color: #c4d7f2; padding: 10px 0; }
+    .extra > summary { margin-bottom: 8px; }
+    :focus-visible { outline: 2px solid #9ed0ff; outline-offset: 3px; }
     @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
   </style>
 </head>
@@ -61,12 +79,38 @@
   <main class="shell">
     <header>
       <div>
-        <h1>بُرهان</h1>
-        <p class="subtitle">مترجم عربي ومحاكي x86-32 داخل المتصفح</p>
+        <h1>جرّب برهان</h1>
+        <p class="subtitle">اكتب برنامجًا بالعربية وشغّله هنا، بلا تثبيت.</p>
       </div>
-      <span class="tag">WebAssembly · بلا خادم خلفي</span>
+      <span class="tag">Burhan-UI</span>
     </header>
 
+    <section class="layout workbench" aria-label="مساحة تشغيل برهان">
+      <div class="panel">
+        <h2>اكتب برنامجك</h2>
+        <label for="ui-source">شيفرة برهان</label>
+        <textarea id="ui-source" dir="rtl" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ui-hint">اطبع_سطر "أهلًا بك في برهان!"</textarea>
+        <p class="hint" id="ui-hint">اضغط «تشغيل» لتجربة المثال، أو غيّر ما بين علامتَي الاقتباس.</p>
+        <details id="ui-inputs">
+          <summary>مدخلات البرنامج (اختيارية)</summary>
+          <label for="ui-input">اكتب كل مدخل في سطر</label>
+          <textarea id="ui-input" dir="auto" spellcheck="false"></textarea>
+        </details>
+        <div class="actions">
+          <button id="ui-run" type="button" disabled>تشغيل</button>
+          <button id="ui-qiyas" class="secondary" type="button">تحميل مثال القياس</button>
+        </div>
+        <p id="ui-status" role="status">جارٍ تجهيز برهان…</p>
+      </div>
+      <div class="panel">
+        <h2>المخرج</h2>
+        <pre id="ui-output" class="result" dir="auto" aria-live="polite">ستظهر النتيجة هنا.</pre>
+        <p class="hint">تُنفّذ الشيفرة داخل متصفحك. لا تُرفع الشيفرة أو المدخلات.</p>
+      </div>
+    </section>
+
+    <details class="extra">
+      <summary>تجربة إضافية: تقرير المبيعات بالعربية</summary>
     <section class="panel" id="sales-demo" aria-labelledby="sales-title">
       <h2 id="sales-title">تجربة: اطلب تقرير مبيعات بالعربية</h2>
       <p class="subtitle">جرّب ملف المثال أو اختر ملف CSV بعمودي «التاريخ» و«المبلغ» (UTF-8). يعمل التقرير في متصفحك ولا يرفع الملف أو يغيّره.</p>
@@ -94,6 +138,10 @@
       </div>
     </section>
 
+    </details>
+
+    <details class="extra">
+      <summary>أدوات متقدمة: المترجم ومحاكي الشاشة</summary>
     <section class="layout">
       <div class="panel">
         <h2>محرر البرنامج العربي</h2>
@@ -131,8 +179,10 @@
         </div>
       </div>
     </section>
+    </details>
   </main>
 
+  <script type="module" src="./burhan-ui.js"></script>
   <script type="module" src="./sales-demo.js"></script>
   <script>
     (() => {
