@@ -33,10 +33,13 @@ jobs:
       - name: Verify the self-hosted WASM compiler
         run: node wasm/build.mjs verify
 
-      - name: Install QEMU for optional BIOS image verification
+      - name: Install QEMU for BIOS and Linux i386 verification
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 qemu-utils
+          sudo apt-get install -y qemu-system-x86 qemu-utils qemu-user
+
+      - name: Verify Linux i386 syscalls, apps and self-hosting
+        run: QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
 
       - name: Check, test, build, and verify native Burhan
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
