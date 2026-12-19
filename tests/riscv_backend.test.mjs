@@ -71,6 +71,6 @@ test("fixed-point gate rejects a non-RISC-V seed before execution", async () => 
 
 test("fixed-point gate must reject the deterministic hello binary", { skip: !qemuAvailable }, async () => {
   const elf = await build(Buffer.from(await readBurhan("hello.burhan")));
-  const linked = (await readBurhan("encoder.burhan")) + "\n" + await readBurhan("poc.burhan");
+  const linked = (await Promise.all(["encoder.burhan", "literal.burhan", "poc.burhan"].map(readBurhan))).join("\n");
   await assert.rejects(verify(elf, Buffer.from(linked), { qemu }), /Seed-2.*ELF32/u);
 });

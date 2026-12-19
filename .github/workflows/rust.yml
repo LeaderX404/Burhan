@@ -36,7 +36,7 @@ jobs:
       - name: Install QEMU for native RV32I and BIOS verification
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user qemu-system-x86 qemu-utils gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+          sudo apt-get install -y qemu-user qemu-system-x86 qemu-system-misc qemu-utils gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 
       - name: Check, test, build, and verify native Burhan
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh

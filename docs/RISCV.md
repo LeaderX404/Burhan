@@ -73,3 +73,5 @@ chmod +x /tmp/burhan-rv/qiyas.riscv
 node riscv/build.mjs riscv/hello.burhan /tmp/hello.riscv
 node riscv/run.mjs /tmp/hello.riscv
 ```
+
+لإخراج UART دون Linux في نموذج محدود، راجع [إثبات اللوحة الافتراضية QEMU virt](RISCV-VIRT.md).
