@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { invokeLinux, unavailable, rv32, wasm } from "./linux-runner.mjs";
 
-const seed = process.env.BURHAN_TEST_SEED ?? fileURLToPath(new URL(wasm ? "../wasm/sovereign/seed1.wasm" : rv32 ? "../riscv/rv32/seed1" : "../seed1",import.meta.url));
+const seed = process.env.BURHAN_TEST_SEED ?? fileURLToPath(new URL(wasm ? "../wasm/sovereign/seed1.wasm" : rv32 ? (process.env.BURHAN_TEST_RV32I === "1" ? "../riscv/rv32i/seed1" : "../riscv/rv32/seed1") : "../seed1",import.meta.url));
 async function program(t, source, input) {
   const cwd = await mkdtemp(join(tmpdir(), "burhan-rt-"));
   t.after(() => rm(cwd,{recursive:true,force:true}));

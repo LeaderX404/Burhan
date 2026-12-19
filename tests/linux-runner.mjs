@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 export const wasm = process.env.BURHAN_TEST_WASM === "1";
 const adapter = fileURLToPath(new URL("../wasm/sovereign/run.mjs",import.meta.url));
 
-export const rv32 = process.env.BURHAN_TEST_RV32 === "1";
+export const strictRv32 = process.env.BURHAN_TEST_RV32I === "1";
+export const rv32 = strictRv32 || process.env.BURHAN_TEST_RV32 === "1";
 const requested = rv32 ? process.env.QEMU_RISCV32 : process.env.QEMU_I386;
 const native = process.platform === "linux" &&
   (rv32 ? process.env.BURHAN_NATIVE_RV32 === "1" :
@@ -23,6 +24,6 @@ export const unavailable = !wasm && !qemu && !native ?
 export function invokeLinux(binary, args, options = {}) {
   if (wasm) return spawnSync(process.execPath,[adapter,binary,...args], {timeout: 10000,...options});
   if (unavailable) throw new Error(unavailable);
-  return spawnSync(qemu ?? binary, qemu ? [binary, ...args] : args,
+  return spawnSync(qemu ?? binary, qemu ? [...(strictRv32 ? ["-cpu","rv32i"] : []), binary, ...args] : args,
     { timeout: 10000, ...options });
 }

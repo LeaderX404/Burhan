@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile, runModule } from "../wasm/build.mjs";
-import { linkProgram, linkedCompiler } from "./link.mjs";
+import { linkedCompiler } from "./link.mjs";
 
 const here = name => new URL(name, import.meta.url);
 const seed = () => readFile(here("../wasm/compiler.wasm"));
@@ -37,36 +37,21 @@ function checked(command, args, options = {}) {
   if (r.status !== 0) throw r.error ?? new Error(`${command}: exit=${r.status ?? r.signal}`);
 }
 
-async function packageTransport(transport, template, output) {
+// The shipped RV32I seed compiles and packages ELF by itself. Node is an
+// optional convenience launcher; neither it nor a template is part of codegen.
+export function compileFile(sourcePath, output) {
+  const seedPath = fileURLToPath(here("rv32i/seed1"));
+  const native = process.env.BURHAN_NATIVE_RV32 === "1";
+  checked(native ? seedPath : process.env.QEMU_RISCV32 ?? "qemu-riscv32",
+    native ? [sourcePath, output] : ["-cpu", "rv32i", seedPath, sourcePath, output]);
+}
+
+export async function compileApplication(source, output) {
   const dir = await mkdtemp(join(tmpdir(), "burhan-rv-build-"));
   try {
-    const path = join(dir, "transport.txt");
-    await writeFile(path, transport);
-    checked(process.env.PYTHON ?? "python3", [fileURLToPath(here("native/pack.py")),
-      "transport", template, path, output]);
-    await chmod(output, 0o755);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-}
-
-export async function compileApplication(source, template, output) {
-  await packageTransport(await emit(await linkProgram(source)), template, output);
-}
-
-// Temporary Stage-0: run the linked Burhan emitter using the existing Rust/x86
-// app runner once. The emitter chooses RV32I instructions; stage zero packages them.
-export async function bootstrap(template, output) {
-  const dir = await mkdtemp(join(tmpdir(), "burhan-rv-stage0-"));
-  try {
-    const path = join(dir, "compiler.burhan");
-    const source = await linkedCompiler();
+    const path = join(dir, "application.burhan");
     await writeFile(path, source);
-    const result = spawnSync(process.env.CARGO ?? "cargo", ["run", "--quiet", "--bin",
-      "burhan_logic_engine", "--", "run", path], { cwd: here("../"), input: source,
-      timeout: 120000, maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "inherit"] });
-    if (result.status !== 0) throw result.error ?? new Error(`Stage-0: exit=${result.status ?? result.signal}`);
-    await packageTransport(result.stdout, template, output);
+    compileFile(path, output);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -75,10 +60,8 @@ export async function bootstrap(template, output) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, ...args] = process.argv.slice(2);
   try {
-    if (command === "compile" && args.length === 3) {
-      await compileApplication(await readFile(args[0], "utf8"), args[1], args[2]);
-    } else if (command === "bootstrap" && args.length === 2) {
-      await bootstrap(...args);
+    if (command === "compile" && args.length === 2) {
+      compileFile(...args);
     } else if (command === "linked" && args.length === 1) {
       await writeFile(args[0], await linkedCompiler());
     } else if (!["compile", "bootstrap", "linked"].includes(command) && args.length <= 1) {
@@ -87,7 +70,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       await writeFile(output, elf, { mode: 0o755 });
       await chmod(output, 0o755);
     } else {
-      throw new Error("node riscv/build.mjs compile SOURCE TEMPLATE ELF | bootstrap TEMPLATE SEED | linked OUT | [HELLO_SOURCE HELLO_ELF]");
+      throw new Error("node riscv/build.mjs compile SOURCE ELF | linked OUT | [HELLO_SOURCE HELLO_ELF]");
     }
   } catch (error) {
     console.error(error.message);
