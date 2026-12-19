@@ -23,7 +23,7 @@ cp "$root/apps/compiler.burhan" "$fs/proof/apps/"
 for lib in text csv money istidlal; do
     cp "$root/apps/lib/$lib.burhan" "$fs/proof/apps/lib/"
 done
-for src in compiler_linux bindings link_seed seed_cli; do
+for src in compiler_linux bindings link_seed seed_cli link_core core runtime; do
     cp "$here/$src.burhan" "$fs/proof/linux/x86/"
 done
 cat > "$fs/init" <<'GUEST'
@@ -42,9 +42,17 @@ cd /alone
 /bin/busybox cat /actual
 cd /proof
 /alone/seed1 linux/x86/link_seed.burhan link
-./link . > compiler.burhan
+/alone/seed1 linux/x86/link_core.burhan link-core
+./link-core . > core.burhan
+/alone/seed1 core.burhan core
+./core < linux/x86/runtime.burhan > runtime.hex
+./link . runtime.hex > compiler.burhan
 /alone/seed1 compiler.burhan seed2
-./seed2 compiler.burhan seed3
+./seed2 core.burhan core2
+./core2 < linux/x86/runtime.burhan > runtime2.hex
+/bin/busybox cmp runtime.hex runtime2.hex
+./link . runtime2.hex > compiler2.burhan
+./seed2 compiler2.burhan seed3
 /bin/busybox cmp /alone/seed1 seed2
 /bin/busybox cmp seed2 seed3
 /bin/busybox sha256sum /alone/seed1 seed2 seed3
@@ -57,7 +65,7 @@ GUEST
 chmod 755 "$fs/init"
 (cd "$fs" && find . -print0 | cpio --quiet -0 -o -H newc --owner=0:0) > "$work/initrd"
 status=0
-timeout 120 qemu-system-x86_64 -accel tcg -cpu max -m 384 -nodefaults \
+timeout 240 qemu-system-x86_64 -accel tcg -cpu max -m 384 -nodefaults \
     -no-reboot -display none -serial stdio -nic none -kernel "$1" -initrd "$work/initrd" \
     -append 'console=ttyS0 quiet panic=1 ia32_emulation=1' > "$work/log" 2>&1 || status=$?
 cat "$work/log"

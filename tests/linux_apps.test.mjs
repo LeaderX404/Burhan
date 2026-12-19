@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,15 +6,10 @@ import { invokeLinux, unavailable } from "./linux-runner.mjs";
 import test from "node:test";
 import { compileLinux } from "../linux/x86/compile.mjs";
 
-const run = (cmd,args,options={}) => spawnSync(cmd,args,{timeout:10000,...options});
-const cc = process.env.LINUX_I386_CC || "gcc";
-const ld = process.env.LINUX_I386_LD || "ld";
-const canBuild = run(cc,["-m32","-ffreestanding","-x","c","-S","-o","/dev/null","-"],{input:"int x;\n"}).status === 0 &&
-  /elf_i386/u.test(run(ld,["-V"]).stdout?.toString() ?? "");
 const source = name => new URL("../"+name,import.meta.url);
 
 test("ordinary Burhan qiyas and muadalat build to deterministic and runnable Linux i386 ELF", {
-  skip: canBuild ? false : "needs freestanding GCC -m32 and GNU ld elf_i386",
+  skip: unavailable,
 }, async t => {
   const dir=await mkdtemp(join(tmpdir(),"burhan-linux-apps-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
@@ -25,8 +19,7 @@ test("ordinary Burhan qiyas and muadalat build to deterministic and runnable Lin
   assert.equal(qiyas.readUInt16LE(18),3);
   const offset=qiyas.readUInt32LE(28), size=qiyas.readUInt16LE(42);
   const headers=Array.from({length:qiyas.readUInt16LE(44)},(_,i)=>[qiyas.readUInt32LE(offset+i*size),qiyas.readUInt32LE(offset+i*size+24)]);
-  assert.deepEqual(headers,[[1,5],[1,6],[0x6474e551,6]]);
-  if (unavailable) return t.skip(unavailable);
+  assert.deepEqual(headers,[[1,5],[1,6],[1,5],[0x6474e551,6]]);
   for(const [name,elf,input,wanted] of [
     ["qiyas",qiyas,"كل إنسان فان\nسقراط إنسان\n","النتيجة: سقراط فان\nالبرهان: 1) كل إنسان فان 2) سقراط إنسان 3) إذن سقراط فان\n"],
     ["muadalat",muadalat,"3س = 2\n","الحل: س = 2/3\n"],
@@ -40,7 +33,7 @@ test("ordinary Burhan qiyas and muadalat build to deterministic and runnable Lin
 });
 
 test("high-level Linux calls read and write real UTF-8 files and can choose exit status", {
-  skip: canBuild ? false : "needs freestanding GCC -m32 and GNU ld elf_i386",
+  skip: unavailable,
 }, async t => {
   const dir=await mkdtemp(join(tmpdir(),"burhan-linux-files-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
@@ -48,7 +41,6 @@ test("high-level Linux calls read and write real UTF-8 files and can choose exit
   const content=Buffer.from(("سيادة☃ 🌍\r\n").repeat(900));
   await writeFile(exe,await compileLinux(source("examples/linux_files_app.burhan")),{mode:0o700});
   await writeFile(input,content);
-  if (unavailable) return t.skip(unavailable);
   const result=invokeLinux(exe,[input,output]);
   assert.equal(result.status,0,result.stderr?.toString());
   assert.equal(result.stdout.toString(),"تم حفظ النص.\n");
