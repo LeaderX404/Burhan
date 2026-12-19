@@ -774,3 +774,10 @@ fn marsad_profiles_a_real_arabic_csv_with_local_modules() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(std::str::from_utf8(&output.stdout).unwrap(), expected);
 }
+
+#[test]
+fn kashaf_searches_arabic_corpus_from_x86_cli() {
+    let sample = include_str!("../examples/data/kashaf.txt");
+    let expected = include_str!("../examples/data/kashaf.expected.txt");
+    assert_eq!(success(&["run", "apps/kashaf.burhan"], sample), expected);
+}
