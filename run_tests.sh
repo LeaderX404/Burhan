@@ -55,7 +55,7 @@ trap 'exit 130' 2
 trap 'exit 143' 15
 
 sh scripts/stdlib_release.sh --verify
-node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/marsad_csv.test.mjs tests/marsad.test.mjs tests/tap.test.mjs tests/kashaf.test.mjs
+node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/marsad_csv.test.mjs tests/marsad.test.mjs tests/tap.test.mjs tests/kashaf.test.mjs tests/package-app.test.mjs
 cargo test --all-targets --features unit-tests
 
 run_stage1_check() {

@@ -1,0 +1,6 @@
+{
+  "name": "kashaf",
+  "version": "0.1.0",
+  "entry": "kashaf.burhan",
+  "targets": ["x86", "wasm", "riscv"]
+}
