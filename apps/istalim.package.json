@@ -1,0 +1,6 @@
+{
+  "name": "istalim",
+  "version": "0.1.0",
+  "entry": "istalim.burhan",
+  "targets": ["wasm", "riscv", "x86"]
+}
