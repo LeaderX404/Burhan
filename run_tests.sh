@@ -130,3 +130,12 @@ if command -v qemu-system-i386 >/dev/null 2>&1; then
 else
     echo "BIOS QEMU unavailable: skipped the independent BIOS checks."
 fi
+
+if command -v "${QEMU_SYSTEM_I386:-qemu-system-i386}" >/dev/null 2>&1 &&
+    command -v python3 >/dev/null 2>&1 &&
+    "${X86_AS:-as}" --32 --version >/dev/null 2>&1 &&
+    "${X86_LD:-ld}" -V 2>/dev/null | grep -q elf_i386; then
+    python3 x86/self_host_qemu.py verify
+else
+    echo "Independent x86 QEMU runner unavailable: needs QEMU, Python and GNU i386 binutils."
+fi
