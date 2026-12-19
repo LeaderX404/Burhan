@@ -55,7 +55,7 @@ trap 'exit 130' 2
 trap 'exit 143' 15
 
 sh scripts/stdlib_release.sh --verify
-node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/marsad_csv.test.mjs tests/marsad.test.mjs
+node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/marsad_csv.test.mjs tests/marsad.test.mjs tests/tap.test.mjs
 cargo test --all-targets --features unit-tests
 
 run_stage1_check() {
@@ -113,6 +113,7 @@ run_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
 run_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
 
 cargo run --quiet --bin burhan_bootstrap -- --self-host all "$SEED_DIR"
+node tools/test-program.mjs apps/test_suite.burhan all
 check_generations x86 bin
 check_generations wasm wasm
 check_generations riscv riscv
