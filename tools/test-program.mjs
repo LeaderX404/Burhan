@@ -47,7 +47,8 @@ function processOutput(command, args, input, name) {
   return r.stdout;
 }
 
-export async function runProgramTests(path, selected = "all") {
+export async function runPortableSource(path, selected = "all", input = "") {
+  if (typeof input !== "string") throw new TypeError("مدخل برهان يجب أن يكون نصًا.");
   if (selected !== "all" && !levels.includes(selected)) throw new Error("هدف اختبار غير معروف.");
   const source = await linkProjectFile(path);
   const selectedLevels = selected === "all" ? levels : [selected];
@@ -57,12 +58,12 @@ export async function runProgramTests(path, selected = "all") {
       const executable = process.env.BURHAN_X86;
       const cliArgs = ["run", resolve(path)];
       const output = executable
-        ? processOutput(executable, cliArgs, undefined, level)
-        : processOutput(process.env.CARGO || "cargo", ["run", "--quiet", "--bin", "burhan_logic_engine", "--", ...cliArgs], undefined, level);
+        ? processOutput(executable, cliArgs, input, level)
+        : processOutput(process.env.CARGO || "cargo", ["run", "--quiet", "--bin", "burhan_logic_engine", "--", ...cliArgs], input, level);
       reports.set(level, new TextDecoder("utf-8", { fatal: true }).decode(output));
     } else if (level === "wasm") {
       const seed = await readFile(new URL("wasm/compiler.wasm", root));
-      reports.set(level, await runModule(await compile(seed, source)));
+      reports.set(level, await runModule(await compile(seed, source), input));
     } else {
       const dir = await mkdtemp(join(tmpdir(), "burhan-test-program-"));
       try {
@@ -73,12 +74,18 @@ export async function runProgramTests(path, selected = "all") {
             elf.readUInt16LE(18) !== 243) throw new Error("خرج المترجم ليس ELF لـ RV32I.");
         const file = join(dir, "test.riscv");
         await writeFile(file, elf, { mode: 0o700 });
-        reports.set(level, new TextDecoder("utf-8", { fatal: true }).decode(processOutput(qemu, [file], undefined, level)));
+        reports.set(level, new TextDecoder("utf-8", { fatal: true }).decode(processOutput(qemu, [file], input, level)));
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
     }
   }
+  return reports;
+}
+
+export async function runProgramTests(path, selected = "all") {
+  const reports = await runPortableSource(path, selected);
+  const selectedLevels = [...reports.keys()];
   const first = reports.get(selectedLevels[0]);
   const summary = parseTap(first);
   for (const [level, output] of reports) {
