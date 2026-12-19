@@ -5,14 +5,39 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test, { after } from "node:test";
 import { linkedSeed } from "../linux/x86/seed.mjs";
 
 const root = new URL("../", import.meta.url);
 const seed = fileURLToPath(new URL("linux/x86/seed1",root));
 const pinned = await readFile(seed);
 const invoke = (binary,args,cwd,input) =>
-  invokeLinux(binary,args,{timeout:30000,cwd,env:{PATH:"/not-present"},input});
+  invokeLinux(binary,args,{timeout:90000,cwd,env:{PATH:"/not-present"},input});
+
+// Recompile the native runtime from source. No binary fixture or host compiler.
+let fixture;
+let coreDir;
+after(async () => { if (coreDir) await rm(coreDir,{recursive:true,force:true}); });
+async function runtimeFiles() {
+  if (fixture) return fixture;
+  const dir = await mkdtemp(join(tmpdir(),"burhan-core-"));
+  coreDir = dir;
+  const src = fileURLToPath(new URL("linux/x86/link_core.burhan",root));
+  function checked(program, args, input) {
+    const r = invoke(program,args,dir,input);
+    assert.equal(r.status,0,r.error?.message ?? r.stderr?.toString());
+    return r.stdout;
+  }
+  checked(seed,[src,"link-core"]);
+  await writeFile(join(dir,"core.burhan"), checked("./link-core",[fileURLToPath(root)]));
+  checked(seed,["core.burhan","core"]);
+  const source = await readFile(new URL("linux/x86/runtime.burhan",root),"utf8");
+  const hex = checked("./core",[],source).toString();
+  const path = join(dir,"runtime.hex");
+  await writeFile(path,hex);
+  fixture = {path,source,hex,core:join(dir,"core")};
+  return fixture;
+}
 
 test("pinned Linux seed is an immutable static ELF32", async () => {
   const pin=await readFile(new URL("linux/x86/SHA256SUMS",root),"utf8");
@@ -40,10 +65,10 @@ test("seed1 compiles qiyas with embedded imports and self-hosts three identical 
   const linker = fileURLToPath(new URL("linux/x86/link_seed.burhan", root));
   const built = invoke(seed, [linker, link], dir);
   assert.equal(built.status, 0, built.stderr?.toString());
-  const linked = invoke(link, [fileURLToPath(root)], dir);
+  const linked = invoke(link, [fileURLToPath(root),(await runtimeFiles()).path], dir);
   assert.equal(linked.status, 0, linked.stderr?.toString());
   // The independent JS implementation is an oracle only, never a build input.
-  assert.deepEqual(linked.stdout, Buffer.from(await linkedSeed()));
+  assert.deepEqual(linked.stdout, Buffer.from(await linkedSeed((await runtimeFiles()).hex)));
   await writeFile(join(dir,"compiler.burhan"),linked.stdout);
   const second=invoke(seed,["compiler.burhan","seed2"],dir);
   assert.equal(second.status,0,second.stderr?.toString());
@@ -113,14 +138,14 @@ test("Burhan linker reads repository sources and rejects broken frontend contrac
     await copyFile(new URL(path,root),join(tree,path));
   }
   await writeFile(frontend, "# علامة اختبار\n" + original);
-  const changed = invoke(link,[tree],dir);
+  const changed = invoke(link,[tree,(await runtimeFiles()).path],dir);
   assert.equal(changed.status,0,changed.stderr?.toString());
   assert.match(changed.stdout.toString(),/# علامة اختبار/u);
   for (const broken of [original.replace("حلل(اقرأ_الكل())",""),
       original.replace("اجعل عمليات = {","اجعل عمليات = {\nاجعل عمليات = {"),
       original + "اطبع 1\n"]) {
     await writeFile(frontend,broken);
-    const rejected = invoke(link,[tree],dir);
+    const rejected = invoke(link,[tree,(await runtimeFiles()).path],dir);
     assert.equal(rejected.status,1);
     assert.match(rejected.stderr.toString(),/تغيّر عقد/u);
     assert.equal(rejected.stdout.length,0);
@@ -192,7 +217,7 @@ test("changing only Burhan source controls CLI naming and ELF program headers", 
   t.after(() => rm(dir,{recursive:true,force:true}));
   const linker=fileURLToPath(new URL("linux/x86/link_seed.burhan",root));
   assert.equal(invoke(seed,[linker,"link"],dir).status,0);
-  const linked=invoke("./link",[fileURLToPath(root)],dir);
+  const linked=invoke("./link",[fileURLToPath(root),(await runtimeFiles()).path],dir);
   assert.equal(linked.status,0,linked.stderr?.toString());
   const variant=linked.stdout.toString()
     .replace(' + ".i386"', ' + ".probe"')
@@ -232,4 +257,51 @@ test("binary transport checks mode and all hex digits before exclusive creation"
   assert.equal(valid.status,0,valid.stderr?.toString());
   assert.equal(invoke("./bytes.i386",["41","384"],dir).status,1);
   assert.deepEqual(await readFile(join(dir,"data")),Buffer.from([0,255,160]));
+});
+
+test("every executable runtime byte comes from runtime.burhan and a source edit changes behavior", {
+  skip: unavailable,
+}, async t => {
+  const {hex,source,core}=await runtimeFiles();
+  const dir=await mkdtemp(join(tmpdir(),"burhan-runtime-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const runtime=elf=>elf.subarray(4096,elf.readUInt32LE(52+16)).toString("hex");
+  assert.equal(runtime(pinned),hex);
+  const edited=source.replace('حرفي("باطل")','حرفي("اختبار")');
+  assert.notEqual(edited,source);
+  const altered=invoke(core,[],dir,edited);
+  assert.equal(altered.status,0,altered.stderr?.toString());
+  assert.notEqual(altered.stdout.toString(),hex);
+  await writeFile(join(dir,"edited.hex"),altered.stdout);
+  const linker=fileURLToPath(new URL("linux/x86/link_seed.burhan",root));
+  assert.equal(invoke(seed,[linker,"link"],dir).status,0);
+  const linked=invoke("./link",[fileURLToPath(root),"edited.hex"],dir);
+  assert.equal(linked.status,0,linked.stderr?.toString());
+  await writeFile(join(dir,"changed.burhan"),linked.stdout);
+  const build=invoke(seed,["changed.burhan","changed"],dir);
+  assert.equal(build.status,0,build.stderr?.toString());
+  await writeFile(join(dir,"print.burhan"),"اطبع_سطر باطل\n");
+  assert.equal(invoke(seed,["print.burhan","original"],dir).status,0);
+  assert.equal(invoke("./changed",["print.burhan","edited"],dir).status,0);
+  const original=await readFile(join(dir,"original"));
+  const revised=await readFile(join(dir,"edited"));
+  assert.equal(runtime(original),hex);
+  assert.equal(runtime(revised),altered.stdout.toString());
+  // Same application instructions and constants. Only the runtime changed.
+  assert.deepEqual(revised.subarray(revised.readUInt32LE(120)),original.subarray(original.readUInt32LE(120)));
+  assert.equal(invoke("./original",[],dir).stdout.toString(),"باطل\n");
+  assert.equal(invoke("./edited",[],dir).stdout.toString(),"اختبار\n");
+});
+
+test("unboxed runtime primitives are unavailable to application programs", {
+  skip: unavailable,
+}, async t => {
+  const dir=await mkdtemp(join(tmpdir(),"burhan-isolation-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  for(const src of ["كلمة(1)", "ضع(1،2)", "نظام(1،0،0،0)", "لينكس_مقاطع_التشغيل()"]) {
+    await writeFile(join(dir,"raw.burhan"),src+"\n");
+    const result=invoke(seed,["raw.burhan"],dir);
+    assert.equal(result.status,1);
+    assert.match(result.stderr.toString(),/دالة غير معروفة/u);
+  }
 });

@@ -1,10 +1,31 @@
-// Stage-0 only: seed1 itself does not need JavaScript/GCC/ld.
-import { readFile, writeFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+// Optional compatibility commands. The seed build itself is entirely in Burhan.
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { catalog } from "../../tools/source-linker.mjs";
-import { compileLinkedLinux, linkedLinuxCompiler } from "./compile.mjs";
+import { linkedLinuxCompiler } from "./compile.mjs";
 
-export async function linkedSeed() {
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+async function rebuild(name) {
+  const tmp = await mkdtemp(join(tmpdir(), "burhan-rebuild-"));
+  try {
+    const here = fileURLToPath(new URL(".", import.meta.url));
+    const out = join(tmp,"out");
+    const result = spawnSync("sh", [join(here,"rebuild.sh"), join(here,"seed1"), out],
+      { encoding:"utf8", timeout:240000 });
+    if (result.status !== 0) throw result.error ?? new Error(result.stderr);
+    return await readFile(join(out,name));
+  } finally {
+    await rm(tmp,{recursive:true,force:true});
+  }
+}
+
+export async function linkedSeed(runtime) {
+  runtime ??= (await rebuild("runtime.hex")).toString();
+  if (!/^(?:[0-9a-f]{2}){26,}$/u.test(runtime)) throw new Error("Invalid runtime bytes");
+  const prefix = 'دالة بذ_نواة()\n    أرجع "' + runtime + '"\nنهاية\n';
   const files = await Promise.all([...catalog].map(async ([name,[file,...deps]]) => {
     const content = await readFile(new URL("../../apps/lib/"+file,import.meta.url),"utf8");
     const prefix = deps.map(dep=>`استورد "برهان/${dep}"\n`).join("");
@@ -22,7 +43,7 @@ export async function linkedSeed() {
   if (compiler.split(input).length!==2 || compiler.split(output).length!==2) {
     throw new Error("تغيّر عقد ربط CLI بالمحلل.");
   }
-  return embedded + "\n" + cli + "\n" + compiler
+  return prefix + embedded + "\n" + cli + "\n" + compiler
     .replace(input,"حلل(بذ_مصدر(طلب_بذرة))").replace(output,"بذ_احفظ(طلب_بذرة، لكس_أجزاء(شيفرة))");
 }
 
@@ -32,8 +53,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!["build","linked"].includes(kind)||!target||extra.length) {
       throw new Error("node linux/x86/seed.mjs build SEED1 | linked SOURCE.burhan");
     }
-    const source=await linkedSeed();
-    const bytes=kind==="build" ? await compileLinkedLinux(source,{slot:true}) : source;
+    const bytes=kind==="build" ? await rebuild("seed") : await linkedSeed();
     await writeFile(target,bytes,{flag:"wx",mode:kind==="build"?0o700:0o644});
   } catch (error) {
     console.error(error.message);

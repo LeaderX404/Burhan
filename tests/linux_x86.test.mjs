@@ -139,3 +139,24 @@ test("CLI leaves existing outputs intact and creates no file for rejected source
   assert.equal(execute(process.execPath, [build,good,output]).status, 1);
   assert.equal(await readFile(output, "utf8"), "تم");
 });
+
+test("the raw syscall assembler and ELF writer run entirely under the Linux seed", {
+  skip: unavailable,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(),"burhan-linux-raw-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const resolve = name => fileURLToPath(new URL("../"+name,import.meta.url));
+  const opts = {cwd:dir, env:{PATH:"/not-present"}, timeout:60000};
+  for (const [src, name] of [["apps/linux_x86.burhan","asm"],["linux/x86/write_elf.burhan","write-elf"]]) {
+    const r = run(resolve("seed1"), [resolve(src),name],opts);
+    assert.equal(r.status,0,r.stderr?.toString());
+  }
+  const hex = run("./asm",[],{...opts,input:source});
+  assert.equal(hex.status,0,hex.stderr?.toString());
+  const write = run("./write-elf",["cat.i386"],{...opts,input:hex.stdout});
+  assert.equal(write.status,0,write.stderr?.toString());
+  assert.deepEqual(await readFile(join(dir,"cat.i386")),raw);
+  const copy = run("./cat.i386",["cat.i386"],opts);
+  assert.equal(copy.status,0,copy.stderr?.toString());
+  assert.deepEqual(copy.stdout,raw);
+});
