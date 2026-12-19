@@ -248,3 +248,7 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | cargo run --quiet -- r
 الـ IDE في مستودع منفصل: [LeaderX404/Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE).
 
 يبقى مصدر المترجم وأدوات إعادة البناء والتحقق هنا؛ راجع [إثبات سلسلة بذور WASM](docs/WASM.md).
+
+## مسارات الاستضافة المستقلة
+
+راجع [إثبات الأهداف وحدود الاستقلال](docs/SOVEREIGN_TARGETS.md) لتشغيل Linux/i386 وLinux/RV32IMFD وWebAssembly وإقلاع Stage-1 عبر BIOS دون Rust أو GCC في مسار التحقق الجديد.
