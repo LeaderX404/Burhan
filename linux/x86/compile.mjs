@@ -12,20 +12,17 @@ const frontSink = 'اطبع صل(شيفرة, "\\n") + "\\n"';
 const builtins = '\nاجعل عمليات = {';
 let cached;
 export async function linkedLinuxCompiler() {
-  const [frontend, backend] = await Promise.all([
+  const [frontend, backend, bindings] = await Promise.all([
     readFile(here("../../apps/compiler.burhan"), "utf8"),
     readFile(here("compiler_linux.burhan"), "utf8"),
+    readFile(here("bindings.burhan"), "utf8"),
   ]);
   const source = frontend.trimEnd();
   if (!source.endsWith(frontSink) || source.split(builtins).length !== 2) {
     throw new Error("تغيّر عقد ربط المحلل المشترك.");
   }
-  const bindings = [
-    ["لينكس_اقرأ_ملف", 58, 1], ["لينكس_اكتب_ملف", 59, 2],
-    ["لينكس_وسيط", 60, 1], ["لينكس_اخرج", 61, 1], ["لينكس_تنفيذي_جديد", 62, 2],
-  ].map(([name,id,n]) => `اجعل مكتبة["${name}"] = [${id}, ${n}]`).join("\n");
   return backend + "\n" + source.slice(0, -frontSink.length)
-    .replace(builtins, "\n" + bindings + "\n" + builtins) + "اطبع لكس_أصدر(شيفرة)\n";
+    .replace(builtins, "\n" + bindings.trimEnd() + "\n" + builtins) + "اطبع لكس_أصدر(شيفرة)\n";
 }
 async function compiler() {
   return WebAssembly.compile(await compile(await readFile(here("../../wasm/compiler.wasm")), await linkedLinuxCompiler()));
