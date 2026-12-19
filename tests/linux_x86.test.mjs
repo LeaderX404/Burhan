@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { linuxElf, loadLinuxEmitter } from "../linux/x86/build.mjs";
+
+const emitter = await loadLinuxEmitter();
+const source = await readFile(new URL("../examples/linux_file.burhan", import.meta.url), "utf8");
+const raw = await linuxElf(emitter, source);
+const execute = (cmd, args, options = {}) => spawnSync(cmd, args, {timeout: 5000, ...options});
+
+test("Burhan emits deterministic i386 ELF with separate RX and RW, non-executable stack and no interpreter", async () => {
+  assert.deepEqual(await linuxElf(emitter, source.replaceAll("\n", "\r\n")), raw);
+  assert.equal(raw.subarray(0, 7).toString("hex"), "7f454c46010101");
+  assert.equal(raw.readUInt16LE(16), 2);
+  assert.equal(raw.readUInt16LE(18), 3);
+  const head = raw.readUInt32LE(28);
+  const count = raw.readUInt16LE(44);
+  const size = raw.readUInt16LE(42);
+  assert.deepEqual([head, count, size], [52, 3, 32]);
+  const headers = [0, 1, 2].map(i => Array.from({length:8}, (_, j) =>
+    raw.readUInt32LE(head + size*i + 4*j)));
+  assert.deepEqual(headers.map(h => [h[0], h[6]]), [[1,5], [1,6], [0x6474e551,6]]);
+  assert.equal(headers[0][4], raw.length);
+  assert.equal(headers[1][4], 0);
+  assert.equal(headers[1][5], 4096);
+  assert.equal(raw.readUInt32LE(24), headers[0][2] + head + count*size);
+  for (const id of [1, 3, 4, 5]) {
+    assert(raw.includes(Buffer.from([0xb8, id, 0, 0, 0, 0xcd, 0x80])));
+  }
+});
+
+test("Linux emitter rejects unknown opcodes, labels, names, sizes and syscalls before output", async () => {
+  const exit = "\nنداء_لينكس خروج\n";
+  for (const [text, expected] of [
+    ["شيء" + exit, /السطر 1.*أمر غير معروف/u],
+    ["نداء_لينكس تشغيل" + exit, /نداء غير مدعوم/u],
+    ["اقفز غائبة" + exit, /علامة غير معروفة/u],
+    ["عنوان ecx غائب" + exit, /مخزن غير معروف/u],
+    ["مخزن كتلة 1\nمخزن كتلة 2" + exit, /السطر 2.*مكرر/u],
+    ["مخزن كتلة 65537" + exit, /65536/u],
+    ["احمل eax 4294967296" + exit, /32 بت/u],
+    ["احمل esp 1" + exit, /سجل غير معروف/u],
+    ["احمل eax 0", /أضف نداء_لينكس خروج/u],
+  ]) await assert.rejects(linuxElf(emitter, text), expected);
+});
+
+test("Linux i386 actually opens, streams and exits with independent kernel ABI behavior", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "burhan-linux-test-"));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const file = join(dir, "قطعة بيانات.bin"), exe = join(dir, "copy.i386");
+  const minimal = join(dir, "exit.i386");
+  await writeFile(minimal, await linuxElf(emitter, "احمل ebx 19\nنداء_لينكس خروج\n"), {mode:0o700});
+  await writeFile(exe, raw, {mode:0o700});
+  const content = Buffer.concat([Buffer.from("سيادة\n"), Buffer.alloc(18209, 0xa5), Buffer.from([0, 255, 10])]);
+  await writeFile(file, content);
+  const requested = process.env.QEMU_I386;
+  const emulators = requested ? [requested] : ["qemu-i386", "qemu-i386-static"];
+  const qemu = emulators.find(command => execute(command, ["--version"]).status === 0);
+  if (requested) assert(qemu, `QEMU_I386 did not start: ${requested}`);
+  if (!qemu && process.platform !== "linux") return t.skip("Linux i386 runner unavailable");
+  const run = (binary, args, options) => qemu ?
+    execute(qemu, [binary, ...args], options) : execute(binary, args, options);
+  const start = run(minimal, []);
+  if (!qemu && start.error?.code === "ENOEXEC") return t.skip("kernel lacks i386 execution; install qemu-i386");
+  assert.equal(start.status, 19, start.stderr?.toString());
+  const result = run(exe, [file]);
+  assert.equal(result.status, 0, result.stderr?.toString());
+  assert.deepEqual(result.stdout, content);
+  for (const [args, status] of [[[],64], [[join(dir,"غائب")],66], [[dir],74]]) {
+    const failure = run(exe, args);
+    assert.equal(failure.status, status, failure.stderr?.toString());
+    assert.deepEqual(failure.stdout, Buffer.alloc(0));
+  }
+  const readOnly = await open(file, "r");
+  try {
+    assert.equal(run(exe, [file], {stdio:["ignore", readOnly.fd, "pipe"]}).status, 75);
+  } finally { await readOnly.close(); }
+  assert.deepEqual(await readFile(file), content);
+});
+
+test("CLI leaves existing outputs intact and creates no file for rejected source", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "burhan-linux-cli-"));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const good = fileURLToPath(new URL("../examples/linux_file.burhan", import.meta.url));
+  const build = fileURLToPath(new URL("../linux/x86/build.mjs", import.meta.url));
+  const bad = join(dir, "bad.burhan"), output = join(dir, "try");
+  await writeFile(bad, "نداء_لينكس غير_معروف\n");
+  assert.equal(execute(process.execPath, [build,bad,output]).status, 1);
+  await assert.rejects(readFile(output), {code:"ENOENT"});
+  await writeFile(output, "تم");
+  assert.equal(execute(process.execPath, [build,good,output]).status, 1);
+  assert.equal(await readFile(output, "utf8"), "تم");
+});
