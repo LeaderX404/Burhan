@@ -1,0 +1,5 @@
+استورد "lib/marsad_csv.burhan"
+استورد "lib/marsad_profile.burhan"
+استورد "lib/masar_plan.burhan"
+
+اطبع_سطر مخ_خطط(مر_اقرأ_جدول(اقرأ_الكل()))
