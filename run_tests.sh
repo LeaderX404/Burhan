@@ -135,7 +135,9 @@ if command -v "${QEMU_SYSTEM_I386:-qemu-system-i386}" >/dev/null 2>&1 &&
     command -v python3 >/dev/null 2>&1 &&
     "${X86_AS:-as}" --32 --version >/dev/null 2>&1 &&
     "${X86_LD:-ld}" -V 2>/dev/null | grep -q elf_i386; then
-    python3 x86/self_host_qemu.py verify
+    python3 tools/verify-seeds.py --output-dir "$SEED_DIR/independent" >"$SEED_DIR/independent-proof.json"
+    cmp "$SEED_DIR/independent-proof.json" "$SEED_DIR/independent/proof.json"
+    echo "Independent seed proof: x86, WASM, and RV32I match pinned bytes without Rust."
 else
     echo "Independent x86 QEMU runner unavailable: needs QEMU, Python and GNU i386 binutils."
 fi
