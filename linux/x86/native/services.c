@@ -25,18 +25,18 @@ static int valid_utf8(const unsigned char *s, uint32_t size) {
     }
     return 1;
 }
-static uint32_t linux_open(Val name, uint32_t flags) {
+static uint32_t open_mode(Val name, uint32_t flags, uint32_t mode) {
     unsigned long len;
     const char *path=v_string(name,&len);
     if(!len||len>4095) rv_fail("Linux: طول المسار غير صالح.");
     for(uint32_t i=0;i<len;i++) if(!path[i]) rv_fail("Linux: المسار يحوي بايتًا صفريًا.");
     int32_t fd;
-    do { fd=linux_sys(5,(uintptr_t)path,flags,0600); } while(fd==-4);
+    do { fd=linux_sys(5,(uintptr_t)path,flags,mode); } while(fd==-4);
     if(fd<0) rv_fail("Linux: تعذّر فتح الملف.");
     return (uint32_t)fd;
 }
 static Val read_file(Val path) {
-    uint32_t fd=linux_open(path,0), len=0;
+    uint32_t fd=open_mode(path,0,0), len=0;
     static unsigned char data[IO_LIMIT+1];
     for(;;) {
         int32_t count=linux_read(fd,data+len,IO_LIMIT+1-len);
@@ -53,14 +53,17 @@ static Val write_file(Val path, Val text) {
     unsigned long len;
     const char *data=v_string(text,&len);
     if(!valid_utf8((const unsigned char *)data,len)) rv_fail("Linux: النص المراد حفظه ليس UTF-8 صالحًا.");
-    uint32_t fd=linux_open(path,1u|64u|512u); /* O_WRONLY | O_CREAT | O_TRUNC */
+    uint32_t fd=open_mode(path,1u|64u|512u,0600); /* O_WRONLY | O_CREAT | O_TRUNC */
     int written=linux_write(fd,data,len);
     int32_t closed=linux_sys(6,fd,0,0);
     if(!written||closed<0) rv_fail("Linux: تعذّرت كتابة الملف.");
     return v_bool(1);
 }
+#ifdef BURHAN_NATIVE_SLOT
+#include "slot-elf.h"
+#endif
 uint32_t linux_svc(uint32_t id) {
-    if(id<58||id>61) {
+    if(id<58||id>62) {
         if(id>=50&&id<=52) rv_fail("BFS غير متاح في هدف Linux؛ استخدم دوال لينكس_ للملفات.");
         return shared_i386_svc(id);
     }
@@ -68,6 +71,15 @@ uint32_t linux_svc(uint32_t id) {
     --fuel;
     if(id==58) { push(read_file(pop())); return 0; }
     if(id==59) { Val content=pop(), path=pop(); push(write_file(path,content)); return 0; }
+    if(id==62) {
+#ifdef BURHAN_NATIVE_SLOT
+        Val payload=pop(), name=pop();
+        push(linux_make_elf(name,payload));
+        return 0;
+#else
+        rv_fail("خدمة البناء الذاتي متاحة في بذرة Linux فقط.");
+#endif
+    }
     VInt number=v_integer(pop());
     if(id==61) {
         if(number<0||number>255) rv_fail("Linux: حالة الخروج يجب أن تكون بين 0 و255.");

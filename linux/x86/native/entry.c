@@ -53,8 +53,17 @@ const char *linux_arg(uint32_t index) { return index<argc?argv[index]:0; }
 __attribute__((noreturn)) void linux_entry(const uintptr_t *stack) {
     argc=stack[0];
     argv=(const char *const *)(stack+1);
+#ifdef BURHAN_NATIVE_SLOT
+    const uint32_t *header=(const uint32_t *)0x10000000u;
+    uint32_t code=header[1], meta=header[2];
+    if(header[0]!=0x314c5242u||!code||code>262144u||meta>4u*1024u*1024u||header[3]!=0)
+        rv_fail("ترويسة حمولة Linux غير صالحة.");
+    rv_init((const char *)(header+4)+code,meta,0);
+    ((void (*)(void))(header+4))();
+#else
     rv_init(burhan_meta,(uint32_t)((uintptr_t)burhan_meta_end-(uintptr_t)burhan_meta),0);
     burhan_code();
+#endif
     rv_finish();
     linux_exit(0);
 }
