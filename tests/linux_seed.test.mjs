@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { invokeLinux, unavailable } from "./linux-runner.mjs";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { invokeLinux, qemu, unavailable } from "./linux-runner.mjs";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -125,4 +125,111 @@ test("Burhan linker reads repository sources and rejects broken frontend contrac
     assert.match(rejected.stderr.toString(),/تغيّر عقد/u);
     assert.equal(rejected.stdout.length,0);
   }
+});
+
+test("standalone ./seed1 foo.burhan reads only the source and emits a runnable static ELF", {
+  skip: unavailable,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(),"burhan-alone-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  await copyFile(new URL("seed1",root), join(dir,"seed1"));
+  await writeFile(join(dir,"foo.burhan"), 'اطبع_سطر "برهان 🌍"\n');
+  assert.deepEqual((await readdir(dir)).sort(), ["foo.burhan","seed1"]);
+  const run = qemu ? invoke("-strace",["./seed1","foo.burhan"],dir)
+                   : invoke("./seed1",["foo.burhan"],dir);
+  assert.equal(run.status,0,run.stderr?.toString());
+  if (qemu) {
+    const trace = run.stderr.toString();
+    assert.doesNotMatch(trace,/\b(execve|execveat|fork|clone|vfork)\(/);
+    assert.deepEqual(Array.from(trace.matchAll(/\bopen(?:at)?\([^"]*"([^"]+)"/g), m => m[1]),
+      ["foo.burhan","foo.i386"]);
+  }
+  assert.equal((await stat(join(dir,"foo.i386"))).mode & 0o777,0o700);
+  const elf = await readFile(join(dir,"foo.i386"));
+  assert.equal(elf.subarray(0,7).toString("hex"),"7f454c46010101");
+  assert.equal(elf.readUInt16LE(18),3);
+  assert.equal(elf.readUInt32LE(28),52);
+  assert.equal(elf.readUInt16LE(44),4);
+  const headers = [52,84,116,148];
+  assert.deepEqual(headers.map(i=>elf.readUInt32LE(i)),[1,1,1,0x6474e551]);
+  assert.deepEqual(headers.map(i=>elf.readUInt32LE(i+24)),[5,6,5,6]);
+  const slot = elf.readUInt32LE(120);
+  assert.equal(slot%4096,0);
+  assert.equal(elf.toString("ascii",slot,slot+4),"BRL1");
+  assert.equal(slot+16+elf.readUInt32LE(slot+4)+elf.readUInt32LE(slot+8),elf.length);
+  const app=invoke("./foo.i386",[],dir);
+  assert.equal(app.status,0,app.stderr?.toString());
+  assert.equal(app.stdout.toString(),"برهان 🌍\n");
+});
+
+test("Burhan CLI validates arguments, checks without writing, and honors -o", {
+  skip: unavailable,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(),"burhan-options-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const src = "ملف تجريبي.burhan";
+  await writeFile(join(dir,src),"اطبع_سطر 42\n");
+  for (const args of [[],["--help","x"],["--check"],["--check",src,"out"],
+    ["--unknown"],[src,"-o"],[src,"-o","out","extra"],[src,""],["foo.txt"],["missing.burhan"]]) {
+    const bad=invoke(seed,args,dir);
+    assert.equal(bad.status,1,JSON.stringify(args));
+    assert.ok(bad.stderr.length);
+  }
+  assert.equal(invoke(seed,["--check",src],dir).status,0);
+  assert.deepEqual(await readdir(dir),[src]);
+  const build=invoke(seed,[src,"-o","نتيجة"],dir);
+  assert.equal(build.status,0,build.stderr?.toString());
+  assert.equal(invoke("./نتيجة",[],dir).stdout.toString(),"42\n");
+  await writeFile(join(dir,src),"اجعل س =\n");
+  assert.equal(invoke(seed,["--check",src],dir).status,1);
+  assert.equal((await readdir(dir)).length,2);
+});
+
+test("changing only Burhan source controls CLI naming and ELF program headers", {
+  skip: unavailable,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(),"burhan-changed-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const linker=fileURLToPath(new URL("linux/x86/link_seed.burhan",root));
+  assert.equal(invoke(seed,[linker,"link"],dir).status,0);
+  const linked=invoke("./link",[fileURLToPath(root)],dir);
+  assert.equal(linked.status,0,linked.stderr?.toString());
+  const variant=linked.stdout.toString()
+    .replace(' + ".i386"', ' + ".probe"')
+    .replace("1685382481، 0، 0، 0، 0، 6، 4)", "1685382481، 0، 0، 0، 0، 6، 16)");
+  await writeFile(join(dir,"variant.burhan"),variant);
+  const build=invoke(seed,["variant.burhan","changed"],dir);
+  assert.equal(build.status,0,build.stderr?.toString());
+  await writeFile(join(dir,"foo.burhan"),"اطبع_سطر 17\n");
+  for (const compiler of [seed,"./changed"]) {
+    const run=invoke(compiler,["foo.burhan"],dir);
+    assert.equal(run.status,0,run.stderr?.toString());
+  }
+  const original=await readFile(join(dir,"foo.i386"));
+  const changed=await readFile(join(dir,"foo.probe"));
+  // Fourth program header, p_align. All other bytes must stay identical.
+  assert.equal(original.readUInt32LE(176),4);
+  assert.equal(changed.readUInt32LE(176),16);
+  original.writeUInt32LE(16,176);
+  assert.deepEqual(changed,original);
+  assert.equal(invoke("./foo.probe",[],dir).stdout.toString(),"17\n");
+});
+
+test("binary transport checks mode and all hex digits before exclusive creation", {
+  skip: unavailable,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(),"burhan-bytes-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  await writeFile(join(dir,"bytes.burhan"),
+    'لينكس_أنشئ_ثنائي("data"، لينكس_وسيط(1)، عدد(لينكس_وسيط(2)))\n');
+  const build=invoke(seed,["bytes.burhan"],dir);
+  assert.equal(build.status,0,build.stderr?.toString());
+  for(const args of [["f","384"],["00g0","384"],["00","511"]]) {
+    assert.equal(invoke("./bytes.i386",args,dir).status,1);
+    await assert.rejects(stat(join(dir,"data")),{code:"ENOENT"});
+  }
+  const valid=invoke("./bytes.i386",["00ffA0","384"],dir);
+  assert.equal(valid.status,0,valid.stderr?.toString());
+  assert.equal(invoke("./bytes.i386",["41","384"],dir).status,1);
+  assert.deepEqual(await readFile(join(dir,"data")),Buffer.from([0,255,160]));
 });

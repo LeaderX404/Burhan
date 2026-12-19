@@ -23,7 +23,7 @@ export async function linkedSeed() {
     throw new Error("تغيّر عقد ربط CLI بالمحلل.");
   }
   return embedded + "\n" + cli + "\n" + compiler
-    .replace(input,"حلل(بذ_مصدر())").replace(output,"بذ_احفظ(لكس_أصدر(شيفرة))");
+    .replace(input,"حلل(بذ_مصدر(طلب_بذرة))").replace(output,"بذ_احفظ(طلب_بذرة، لكس_أجزاء(شيفرة))");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
