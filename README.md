@@ -16,14 +16,17 @@ cargo run --release -- verify-apps
 
 ## برامج Linux على x86-32
 
-تدعم [واجهة Linux/i386](docs/LINUX-X86.md) نداءات `open` و`read` و`write` و`exit` عبر `int 0x80`. يولّد المثال التالي ملف ELF32 يعرض محتوى ملف من القرص ويحافظ على كل بايت.
+على Linux الداعم لـ i386، نفّذ من جذر المستودع في غياب ملف ناتج سابق.
 
 ```sh
-node linux/x86/build.mjs examples/linux_file.burhan ./burhan-cat.i386
-qemu-i386 ./burhan-cat.i386 examples/linux_file.burhan
+printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
+./seed1 foo.burhan
+./foo.i386
 ```
 
-تعمل الملفات مباشرة على Linux الداعم لـ i386. لترجمة تطبيق كامل استعمل [البذرة المستقلة](linux/x86/seed1) كما يشرح الدليل. تستخدم هذه التطبيقات ملفات Linux بصلاحيات المستخدم.
+يشير `./seed1` مباشرة إلى [بذرة Linux](linux/x86/seed1). يستطيع الملف التنفيذي وحده ترجمة برنامجك. استخدم `./seed1 --check foo.burhan` للفحص أو `./seed1 foo.burhan -o my-app` لاختيار الناتج. على نواة لا تشغّل i386 ضع `qemu-i386` قبل كل ملف تنفيذي.
+
+يشرح [دليل Linux/i386](docs/LINUX-X86.md) حدود الاستقلال وإعادة إنتاج الأجيال الثلاثة، ويتضمن مسارًا منفصلًا لأمثلة نداءات النظام الخام `open` و`read` و`write` و`exit`. تعمل البرامج بصلاحيات المستخدم.
 
 ## المكتبة القياسية
 
