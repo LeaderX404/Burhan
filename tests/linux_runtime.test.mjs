@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { invokeLinux, unavailable } from "./linux-runner.mjs";
+import { invokeLinux, unavailable, rv32, wasm } from "./linux-runner.mjs";
 
-const seed = fileURLToPath(new URL("../seed1",import.meta.url));
+const seed = process.env.BURHAN_TEST_SEED ?? fileURLToPath(new URL(wasm ? "../wasm/sovereign/seed1.wasm" : rv32 ? "../riscv/rv32/seed1" : "../seed1",import.meta.url));
 async function program(t, source, input) {
   const cwd = await mkdtemp(join(tmpdir(), "burhan-rt-"));
   t.after(() => rm(cwd,{recursive:true,force:true}));
@@ -14,7 +14,7 @@ async function program(t, source, input) {
   const opts = {cwd,env:{PATH:"/not-present"}};
   const built = invokeLinux(seed,["test.burhan"],opts);
   assert.equal(built.status,0,built.stderr?.toString());
-  return invokeLinux("./test.i386",[],{...opts,input});
+  return invokeLinux(wasm ? "./test.wasm" : rv32 ? "./test.riscv" : "./test.i386",[],{...opts,input});
 }
 
 for (const [feature,source,expected,input] of [
