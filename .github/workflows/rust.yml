@@ -38,6 +38,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils qemu-user
 
+      - name: Reproduce the Linux seed with Burhan and QEMU
+        run: QEMU_I386=qemu-i386 sh linux/x86/verify.sh
+
       - name: Verify Linux i386 syscalls, apps and self-hosting
         run: QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
 
