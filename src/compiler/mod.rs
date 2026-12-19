@@ -25,8 +25,6 @@ pub mod shell;
 pub mod bfs;
 
 pub mod emulator;
-#[cfg(test)]
-pub mod stage1;
 pub mod guest;
 pub mod app;
 

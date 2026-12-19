@@ -33,10 +33,10 @@ jobs:
       - name: Verify the self-hosted WASM compiler
         run: node wasm/build.mjs verify
 
-      - name: Install QEMU for optional BIOS image verification
+      - name: Install QEMU for native RV32I and BIOS verification
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 qemu-utils
+          sudo apt-get install -y qemu-user qemu-system-x86 qemu-utils gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 
       - name: Check, test, build, and verify native Burhan
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
@@ -44,10 +44,13 @@ jobs:
       - name: Run bootstrap variable test and run_tests.sh
         run: sh run_tests.sh
 
-      - name: Upload regenerated Stage-1 seed
+      - name: Upload verified pinned seeds
         uses: actions/upload-artifact@v4
         with:
-          name: burhan-stage1-bootstrap-seed
-          path: src/bin/bootstrap_compiler.bin
+          name: burhan-pinned-seeds
+          path: |
+            src/bin/bootstrap_compiler.bin
+            wasm/compiler.wasm
+            riscv/compiler.riscv
           if-no-files-found: error
           retention-days: 3

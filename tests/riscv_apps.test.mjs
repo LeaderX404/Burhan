@@ -130,12 +130,10 @@ test("native RV32I recursion, else, branches and collection aliases agree with W
 );
 
 test("RV32I compiler reproduces itself while running as native RV32I (independent QEMU)",
-  { skip: skipMessage || (!exists(qemu) && "qemu-riscv32 unavailable") }, async () => {
-    const header = await prepare();
+  { skip: !exists(qemu) && "qemu-riscv32 unavailable" }, async () => {
     const source = await linkedCompiler();
-    const seed = join(dir, "seed.riscv");
-    await compileApplication(source, header, seed); // Create Seed-1 only; verify runs on RV32I.
-    const { size, sha256 } = await verify(await readFile(seed), Buffer.from(source), { qemu });
+    const seed = await readFile(new URL("../riscv/compiler.riscv", import.meta.url));
+    const { size, sha256 } = await verify(seed, Buffer.from(source), { qemu });
     assert.ok(size > 0x20000);
     assert.match(sha256, /^[0-9a-f]{64}$/u);
     console.log(`RV32I Seed-1 = Seed-2 = Seed-3: ${size} bytes; sha256=${sha256}`);

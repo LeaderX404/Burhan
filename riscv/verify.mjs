@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { linkedCompiler } from "./link.mjs";
 
 function nativeElf(bytes, name) {
   if (bytes.length < 52 ||
@@ -43,6 +44,7 @@ export async function verify(seed, linkedSource, { qemu = "qemu-riscv32", output
     }
     if (outputDirectory) {
       await mkdir(outputDirectory, { recursive: true });
+      await writeFile(join(outputDirectory, "Seed-1.riscv"), seed, { mode: 0o755 });
       await writeFile(join(outputDirectory, "Seed-2.riscv"), second, { mode: 0o755 });
       await writeFile(join(outputDirectory, "Seed-3.riscv"), third, { mode: 0o755 });
     }
@@ -53,10 +55,16 @@ export async function verify(seed, linkedSource, { qemu = "qemu-riscv32", output
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [seed, source, directory, ...extra] = process.argv.slice(2);
   try {
-    if (!seed || !source || extra.length) throw new Error("node riscv/verify.mjs Seed-1.riscv linked-compiler.burhan [OUTPUT_DIRECTORY]");
-    const result = await verify(await readFile(seed), await readFile(source), { qemu: process.env.QEMU_RISCV32, outputDirectory: directory });
+    const args = process.argv.slice(2);
+    const pinned = !args.length || args[0] === "--pinned";
+    if (pinned && args.length > 2 || !pinned && (args.length < 2 || args.length > 3)) {
+      throw new Error("node riscv/verify.mjs [--pinned [OUTPUT_DIRECTORY] | SEED LINKED_SOURCE [OUTPUT_DIRECTORY]]");
+    }
+    const seed = await readFile(pinned ? new URL("./compiler.riscv", import.meta.url) : args[0]);
+    const source = pinned ? Buffer.from(await linkedCompiler()) : await readFile(args[1]);
+    const result = await verify(seed, source, { qemu: process.env.QEMU_RISCV32,
+      outputDirectory: args[pinned ? 1 : 2] });
     console.log(`RV32I Seed-1 = Seed-2 = Seed-3: ${result.size} bytes; sha256=${result.sha256}`);
   } catch (error) {
     console.error(error.message);

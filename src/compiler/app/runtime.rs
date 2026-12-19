@@ -406,7 +406,7 @@ impl Runtime<'_> {
                 self.charge(64 * 1024 * 1024 + source.len() * 64)?;
                 let bytes = guest::compile_guest_source_with_payload(
                     source.as_bytes(),
-                    guest::SEED,
+                    &guest::load_seed()?,
                     100_000_000,
                 )?;
                 self.list(bytes.into_iter().map(|byte| Int(i64::from(byte))).collect())?

@@ -2,7 +2,7 @@ use std::env;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process;
+use std::process::{self, Command};
 
 use burhan_web::compiler::boot_sector::{
     build_bootable_image, build_stage1_bootable_image, BOOT_PAYLOAD_LBA, DISK_IMAGE_SIZE,
@@ -11,13 +11,13 @@ use burhan_web::compiler::boot_sector::{
 use burhan_web::compiler::emulator::{
     BurhanEmulator, StopReason, DEFAULT_STEP_LIMIT, STAGE1_MAX_SOURCE_SIZE,
 };
-use burhan_web::compiler::guest::compile_guest_source_with_payload;
+use burhan_web::compiler::guest::{compile_guest_source_with_payload, load_seed, SEED_FILE, SEED_MISSING};
 #[cfg(test)]
 use burhan_web::compiler::emulator::STAGE1_MAX_OUTPUT_SIZE;
 
 const DEFAULT_OUTPUT: &str = "compiler.img";
 const SELF_HOST_STEP_LIMIT: usize = 100_000_000;
-const SELF_HOST_DEFAULT_OUTPUT: &str = "bootstrap_compiler_v2.bin";
+const SELF_HOST_DEFAULT_DIRECTORY: &str = "target/self-host";
 
 /// Package an x86-32 payload in a BIOS disk image.
 ///
@@ -97,25 +97,6 @@ fn compile_seed_image() -> Result<(), String> {
     Ok(())
 }
 
-/// Rebuild the embedded Stage-1 seed from compiler.burhan using the existing Stage-0 compiler.
-fn rebuild_bootstrap_seed() -> Result<(), String> {
-    let stage1_source = include_str!("../../compiler.burhan");
-    let payload = burhan_web::compiler::mujammi::compile_bootstrap_compiler(stage1_source)?;
-    if payload.is_empty() {
-        return Err("أنتج Stage-0 بذرة Stage-1 فارغة.".to_owned());
-    }
-
-    let output_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/bin/bootstrap_compiler.bin");
-    fs::write(&output_path, &payload)
-        .map_err(|error| format!("تعذرت إعادة توليد بذرة Stage-1: {error}"))?;
-    println!(
-        "أُعيد توليد bootstrap_compiler.bin من compiler.burhan عبر Stage-0 ({} بايت).",
-        payload.len()
-    );
-    Ok(())
-}
-
 /// Build hello.img by running the guest compiler on examples/hello.burhan.
 ///
 /// compiler.burhan now reads a NUL-terminated source buffer supplied by its
@@ -125,13 +106,13 @@ fn compile_hello_example() -> Result<(), String> {
     Ok(())
 }
 
-/// Load a source file into the currently embedded Stage-1 compiler.
+/// Compile a source file using the pinned Stage-1 compiler.
 fn compile_guest_source(source_path: &Path) -> Result<Vec<u8>, String> {
     let source = fs::read(source_path)
         .map_err(|error| format!("تعذرت قراءة المصدر {}: {error}", source_path.display()))?;
     compile_guest_source_with_payload(
         &source,
-        include_bytes!("bootstrap_compiler.bin"),
+        &load_seed()?,
         SELF_HOST_STEP_LIMIT,
     )
 }
@@ -172,8 +153,9 @@ fn validate_stage1_self_host_surface(source: &str) -> Result<(), String> {
 }
 
 /// Compile compiler.burhan through successive guest compiler generations and verify behaviour.
-fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
-    if output_path.file_name().and_then(|name| name.to_str()) == Some("bootstrap_compiler.bin") {
+fn build_self_hosted_seed(output_directory: Option<&Path>, legacy_output: Option<&Path>) -> Result<(), String> {
+    let generation_one = load_seed()?;
+    if legacy_output.and_then(Path::file_name).and_then(|name| name.to_str()) == Some("bootstrap_compiler.bin") {
         return Err(
             "لن يستبدل --self-host البذرة الحالية؛ اختر اسماً مثل bootstrap_compiler_v2.bin."
                 .to_owned(),
@@ -187,7 +169,6 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     let compiler_source_text = std::str::from_utf8(&compiler_source)
         .map_err(|error| format!("compiler.burhan ليس UTF-8 صالحاً: {error}"))?;
     validate_stage1_self_host_surface(compiler_source_text)?;
-    let generation_one = include_bytes!("bootstrap_compiler.bin");
 
     println!(
         "الاستضافة الذاتية: ترجمة compiler.burhan ({} بايت) بالجيل الأول...",
@@ -195,7 +176,7 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     );
     let generation_two = compile_guest_source_with_payload(
         &compiler_source,
-        generation_one,
+        &generation_one,
         SELF_HOST_STEP_LIMIT,
     )?;
     if generation_two.len() > MAX_BOOT_PAYLOAD_SIZE {
@@ -213,7 +194,7 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
         SELF_HOST_STEP_LIMIT,
     )?;
 
-    require_identical_seed("Seed-1", generation_one, "Seed-2", &generation_two)?;
+    require_identical_seed("Seed-1", &generation_one, "Seed-2", &generation_two)?;
     require_identical_seed("Seed-2", &generation_two, "Seed-3", &generation_three)?;
 
     // Actually run the final compiler on its own source, independently of the samples.
@@ -225,25 +206,73 @@ fn build_self_hosted_seed(output_path: &Path) -> Result<(), String> {
     require_identical_seed("Seed-3", &generation_three, "Seed-4", &reproduced)?;
 
     verify_seed_generations(
-        generation_one,
+        &generation_one,
         &generation_two,
         &generation_three,
         repository_root,
     )?;
 
-    fs::write(output_path, &generation_three)
-        .map_err(|error| format!("تعذرت كتابة {}: {error}", output_path.display()))?;
+    if let Some(dir) = output_directory {
+        fs::create_dir_all(dir).map_err(|error| format!("تعذر إنشاء {}: {error}", dir.display()))?;
+        for (name, bytes) in [("Seed-1.bin", &generation_one), ("Seed-2.bin", &generation_two), ("Seed-3.bin", &generation_three)] {
+            write_generation(&dir.join(name), bytes)?;
+        }
+    }
+    if let Some(path) = legacy_output {
+        write_generation(path, &generation_three)?;
+    }
+    println!("نجحت الاستضافة الذاتية: x86 ({} بايت).", generation_three.len());
+    Ok(())
+}
 
-    println!(
-        "نجحت الاستضافة الذاتية: {} ({} بايت).",
-        output_path.display(),
-        generation_three.len()
-    );
+fn write_generation(path: &Path, data: &[u8]) -> Result<(), String> {
+    // Refuse to clobber an existing file; re-running with identical output is fine.
+    match fs::OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(mut file) => file.write_all(data),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            if read_bounded(path, data.len()).is_ok_and(|existing| existing == data) {
+                return Ok(());
+            }
+            Err(error)
+        }
+        Err(error) => Err(error),
+    }.map_err(|error| format!("تعذرت كتابة {} دون استبدال ملف قائم: {error}", path.display()))
+}
+
+fn self_host(target: &str, directory: &Path) -> Result<(), String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let targets: &[(&str, &str, &str)] = &[
+        ("x86", SEED_FILE, ""),
+        ("wasm", "wasm/compiler.wasm", "wasm/build.mjs"),
+        ("riscv", "riscv/compiler.riscv", "riscv/verify.mjs"),
+    ];
+    // Check the physical first generation before writing any output.
+    for (name, seed, _) in targets.iter().copied().filter(|(name, _, _)| target == "all" || *name == target) {
+        let path = root.join(seed);
+        if !path.is_file() {
+            return Err(if name == "x86" { SEED_MISSING.to_owned() } else { format!("{SEED_MISSING} ({name}: {seed})") });
+        }
+    }
+    for (name, _, driver) in targets.iter().copied().filter(|(name, _, _)| target == "all" || *name == target) {
+        let out = directory.join(name);
+        if name == "x86" {
+            build_self_hosted_seed(Some(&out), None)?;
+        } else {
+            let mut run = Command::new(env::var_os("NODE").unwrap_or_else(|| "node".into()));
+            run.arg(root.join(driver));
+            if name == "wasm" { run.arg("verify"); } else { run.arg("--pinned"); }
+            let status = run.arg(out).status()
+                .map_err(|error| format!("تعذّر تشغيل اختبار {name} عبر Node: {error}"))?;
+            if !status.success() {
+                return Err(format!("فشلت الاستضافة الذاتية لهدف {name}: {status}."));
+            }
+        }
+    }
     Ok(())
 }
 
 // This path only loads the explicitly chosen seed and source. It never
-// consults the embedded seed, checkout source, or the Rust Stage-0 compiler.
+// consults the pinned seed or checkout source.
 fn advance_external_seed(seed_path: &Path, source_path: &Path, output: &Path) -> Result<(), String> {
     let seed = read_bounded(seed_path, MAX_BOOT_PAYLOAD_SIZE)?;
     let source = read_bounded(source_path, STAGE1_MAX_SOURCE_SIZE)?;
@@ -404,22 +433,12 @@ fn run() -> Result<(), String> {
 
     match mode.as_deref() {
         None => compile_seed_image(),
+        // Backward-compatible spelling. This no longer creates Seed-1.
         Some("--rebuild-seed") => {
             if args.next().is_some() {
-                return Err("--rebuild-seed لا يقبل وسائط إضافية.".to_owned());
+                return Err("--rebuild-seed لا يقبل وسائط إضافية؛ استخدم --self-host x86.".to_owned());
             }
-            rebuild_bootstrap_seed()
-        }
-        Some("--rebuild-wasm-seed") => {
-            let options: Vec<String> = args.collect();
-            let [source, output] = options.as_slice() else {
-                return Err("الاستخدام: --rebuild-wasm-seed <linked.burhan> <output.wasm>".into());
-            };
-            let source = fs::read_to_string(source).map_err(|error| error.to_string())?;
-            let wasm = burhan_web::compiler::mujammi::compile_bootstrap_wasm(&source)?;
-            fs::write(output, &wasm).map_err(|error| error.to_string())?;
-            println!("WASM Stage-0: {} bytes", wasm.len());
-            Ok(())
+            self_host("x86", Path::new(SELF_HOST_DEFAULT_DIRECTORY))
         }
         Some("--run-stage1") => {
             let source = args.next().ok_or_else(|| {
@@ -456,14 +475,18 @@ fn run() -> Result<(), String> {
         Some("--self-host") => {
             let options: Vec<String> = args.collect();
             match options.as_slice() {
-                [] => build_self_hosted_seed(Path::new(SELF_HOST_DEFAULT_OUTPUT)),
-                [output] if !output.starts_with('-') => build_self_hosted_seed(Path::new(output)),
+                [] => self_host("all", Path::new(SELF_HOST_DEFAULT_DIRECTORY)),
+                [target] if matches!(target.as_str(), "all" | "x86" | "wasm" | "riscv") =>
+                    self_host(target, Path::new(SELF_HOST_DEFAULT_DIRECTORY)),
+                [target, out] if matches!(target.as_str(), "all" | "x86" | "wasm" | "riscv") =>
+                    self_host(target, Path::new(out)),
+                [output] if output.ends_with(".bin") => build_self_hosted_seed(None, Some(Path::new(output))),
                 [from, seed, source_flag, source, output_flag, output]
                     if from == "--from-seed" && source_flag == "--source" && output_flag == "--output" =>
                 {
                     advance_external_seed(Path::new(seed), Path::new(source), Path::new(output))
                 }
-                _ => Err("الاستخدام: --self-host [output.bin] أو --self-host --from-seed seed.bin --source compiler.burhan --output next.bin".into()),
+                _ => Err("الاستخدام: --self-host [all|x86|wasm|riscv] [output-directory] أو --self-host --from-seed seed.bin --source compiler.burhan --output next.bin".into()),
             }
         }
         Some("--compile") => {
@@ -500,14 +523,13 @@ fn run() -> Result<(), String> {
         Some("--help") | Some("-h") => {
             println!("Burhan Stage-1 guest compiler");
             println!("  cargo run --bin burhan_bootstrap");
-            println!("  cargo run --bin burhan_bootstrap -- --rebuild-seed");
-            println!("      compiler.burhan -> src/bin/bootstrap_compiler.bin");
+
             println!(
                 "  cargo run --bin burhan_bootstrap -- --compile <source.burhan> [output.img]"
             );
             println!("  cargo run --bin burhan_bootstrap -- --run-stage1 <source.burhan>");
             println!("  cargo run --bin burhan_bootstrap -- --emit-stage1 <source.burhan> <output.bin>");
-            println!("  cargo run --bin burhan_bootstrap -- --self-host [output.bin]");
+            println!("  cargo run --bin burhan_bootstrap -- --self-host [all|x86|wasm|riscv] [output-directory]");
             println!("  burhan_bootstrap --self-host --from-seed seed.bin --source compiler.burhan --output next.bin");
             println!("  cargo run --bin burhan_bootstrap -- --hello");
             println!("The precompiled compiler.burhan seed parses source bytes in guest memory and emits x86-32.");
@@ -521,7 +543,8 @@ fn run() -> Result<(), String> {
 
 fn main() {
     if let Err(error) = run() {
-        eprintln!("فشل مترجم التمهيد: {error}");
+        if error == SEED_MISSING { eprintln!("{error}"); }
+        else { eprintln!("فشل مترجم التمهيد: {error}"); }
         process::exit(1);
     }
 }
@@ -554,7 +577,7 @@ mod tests {
     fn compile_with_seed(source: &str) -> Result<Vec<u8>, String> {
         super::compile_guest_source_with_payload(
             source.as_bytes(),
-            include_bytes!("bootstrap_compiler.bin"),
+            &super::load_seed().unwrap(),
             super::DEFAULT_STEP_LIMIT,
         )
     }
@@ -563,16 +586,6 @@ mod tests {
     fn identical_seed_check_rejects_changes_and_truncation() {
         assert!(super::require_identical_seed("a", &[1, 2], "b", &[1, 3]).is_err());
         assert!(super::require_identical_seed("a", &[1, 2], "b", &[1]).is_err());
-    }
-
-    #[test]
-    fn embedded_seed_matches_stage_zero() {
-        let rebuilt = burhan_web::compiler::mujammi::compile_bootstrap_compiler(
-            include_str!("../../compiler.burhan"),
-        ).unwrap();
-        super::require_identical_seed(
-            "Stage-0", &rebuilt, "Seed-1", include_bytes!("bootstrap_compiler.bin"),
-        ).unwrap();
     }
 
     #[test]

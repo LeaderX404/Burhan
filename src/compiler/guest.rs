@@ -4,7 +4,29 @@ use super::emulator::{
     STAGE1_OUTPUT_LIMIT, STAGE1_RESULT_BASE, STAGE1_RESULT_MAGIC, STAGE1_RESULT_STATUS_SUCCESS,
 };
 
-pub const SEED: &[u8] = include_bytes!("../bin/bootstrap_compiler.bin");
+pub const SEED_MISSING: &str = "البذرة الأولى مفقودة. لا يمكن إعادة البناء بدونها.";
+pub const SEED_FILE: &str = "src/bin/bootstrap_compiler.bin";
+
+/// Read the release artifact, never fall back to an embedded or generated seed.
+pub fn load_seed() -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SEED_FILE);
+    let file = std::fs::File::open(&path).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            SEED_MISSING.to_owned()
+        } else {
+            format!("تعذرت قراءة {}: {error}", path.display())
+        }
+    })?;
+    let limit = super::boot_sector::MAX_BOOT_PAYLOAD_SIZE;
+    let mut bytes = Vec::new();
+    file.take(limit as u64 + 1).read_to_end(&mut bytes)
+        .map_err(|error| format!("تعذرت قراءة {}: {error}", path.display()))?;
+    if bytes.is_empty() || bytes.len() > limit {
+        return Err(format!("حجم بذرة x86 غير صالح ({} بايت).", bytes.len()));
+    }
+    Ok(bytes)
+}
 
 /// Interactive Stage-1 entry points accept a final line without Enter.
 /// The compiler's raw byte interface and seed reproduction stay unchanged.

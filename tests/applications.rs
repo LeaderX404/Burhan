@@ -19,7 +19,7 @@ fn run(source: &str, input: &str) -> String {
 
 fn assert_stage1_rejection(source: &str, symbol: &str, expected: &str, example: &str) {
     let input = format!("# السطر الأول\n{source}\n");
-    let error = guest::compile_guest_source_with_payload(input.as_bytes(), guest::SEED, 200_000)
+    let error = guest::compile_guest_source_with_payload(input.as_bytes(), &guest::load_seed().unwrap(), 200_000)
         .unwrap_err();
     for fragment in ["السطر 2", symbol, expected, example] {
         assert!(error.contains(fragment), "{error}");
@@ -69,7 +69,7 @@ fn stage1_explains_out_of_range_integer() {
 #[test]
 fn service_instruction_has_no_implicit_host_access() {
     let assemble =
-        |s: &str| guest::compile_guest_source_with_payload(s.as_bytes(), guest::SEED, 200_000);
+        |s: &str| guest::compile_guest_source_with_payload(s.as_bytes(), &guest::load_seed().unwrap(), 200_000);
     let payload = assemble("خدمة 1234567\n").unwrap();
     assert_eq!(payload, [0xb8, 0x87, 0xd6, 0x12, 0, 0xcd, 0x31, 0xcd, 0x20]);
     assert_eq!(

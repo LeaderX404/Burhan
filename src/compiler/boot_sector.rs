@@ -783,7 +783,7 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
         return Err("مصدر Stage 1 لا يمكن أن يحتوي على محرف NUL.".to_owned());
     }
 
-    let compiler_seed = include_bytes!("../bin/bootstrap_compiler.bin");
+    let compiler_seed = super::guest::load_seed()?;
     // Stage 2's temporary stack at 0x9F000 overlaps the guest output window.
     let mut code = vec![0xFA, 0xBC]; // CLI; MOV ESP, top of guest RAM
     code.extend_from_slice(&((super::emulator::RAM_SIZE - 16) as u32).to_le_bytes());
@@ -918,7 +918,7 @@ fn build_stage1_boot_payload(source: &[u8]) -> Result<Vec<u8>, String> {
     payload.extend_from_slice(&(IDT_LIMIT as u16).to_le_bytes());
     payload.extend_from_slice(&(PAYLOAD_LOAD_ADDRESS + idt_offset as u32).to_le_bytes());
     let compiler_offset = payload.len();
-    payload.extend_from_slice(compiler_seed);
+    payload.extend_from_slice(&compiler_seed);
     let source_offset = payload.len();
     payload.extend_from_slice(source);
 
@@ -1145,7 +1145,7 @@ mod tests {
         let source = format!("اطبع \"{text}\\nسيادة\"");
         let compiled = super::super::guest::compile_guest_source_with_payload(
             source.as_bytes(),
-            super::super::guest::SEED,
+            &super::super::guest::load_seed().unwrap(),
             200_000,
         )
         .unwrap();
@@ -1153,7 +1153,7 @@ mod tests {
 
         let payload = build_stage1_boot_payload(source.as_bytes()).unwrap();
         assert!(payload.ends_with(source.as_bytes()));
-        let compiler = include_bytes!("../bin/bootstrap_compiler.bin");
+        let compiler = super::super::guest::load_seed().unwrap();
         let compiler_offset = payload
             .windows(compiler.len())
             .position(|window| window == compiler)
@@ -1267,7 +1267,7 @@ mod tests {
     #[test]
     fn stage1_image_embeds_compiler_source_and_dispatch_idt() {
         let source = include_bytes!("../../examples/sovereign.burhan");
-        let compiler = include_bytes!("../bin/bootstrap_compiler.bin");
+        let compiler = super::super::guest::load_seed().unwrap();
         let payload = build_stage1_boot_payload(source).unwrap();
         let compiler_offset = payload
             .windows(compiler.len())

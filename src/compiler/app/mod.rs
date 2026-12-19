@@ -52,7 +52,7 @@ fn unescape(raw: &str) -> Result<String, String> {
 
 fn assemble(assembly: &str) -> Result<Program, String> {
     let code =
-        guest::compile_guest_source_with_payload(assembly.as_bytes(), guest::SEED, COMPILE_LIMIT)?;
+        guest::compile_guest_source_with_payload(assembly.as_bytes(), &guest::load_seed()?, COMPILE_LIMIT)?;
     let mut constants = vec![];
     let mut line = 0;
     let mut lines = assembly.split('\n');

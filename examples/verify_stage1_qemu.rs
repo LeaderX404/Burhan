@@ -90,7 +90,7 @@ fn check_success(ram: &[u8]) {
 }
 
 fn main() -> io::Result<()> {
-    let seed = include_bytes!("../src/bin/bootstrap_compiler.bin");
+    let seed = burhan_web::compiler::guest::load_seed().map_err(io::Error::other)?;
     let ram = boot(include_bytes!("../compiler.burhan"))?;
     check_success(&ram);
     let second = STAGE1_EXECUTION_BASE as usize;

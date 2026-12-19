@@ -265,7 +265,7 @@ fn compile_source_file_image(
 
 fn compile_stage1(source: &str) -> Result<Vec<u8>, String> {
     let source = guest::line_terminated_source(source);
-    guest::compile_guest_source_with_payload(source.as_bytes(), guest::SEED, 100_000_000)
+    guest::compile_guest_source_with_payload(source.as_bytes(), &guest::load_seed()?, 100_000_000)
 }
 
 fn run_logic_engine() {
@@ -309,7 +309,8 @@ mod tests {
         assert_eq!(image.len(), DISK_IMAGE_SIZE);
         assert_eq!(&image[SECTOR_SIZE - 2..SECTOR_SIZE], &BOOT_SIGNATURE);
         assert!(payload.windows(source.len()).any(|n| n == source.as_bytes()));
-        assert!(payload.windows(crate::compiler::guest::SEED.len()).any(|n| n == crate::compiler::guest::SEED));
+        let seed = crate::compiler::guest::load_seed().unwrap();
+        assert!(payload.windows(seed.len()).any(|n| n == seed));
         assert_eq!(PAYLOAD_LOAD_ADDRESS, 0x0010_0000);
         assert!(compile_source_file_image("مجهول", Path::new("bad.burhan"))
             .unwrap_err().contains("«مجهول»"));

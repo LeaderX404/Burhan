@@ -1,146 +1,131 @@
 #!/usr/bin/env sh
 #
-# Build, regenerate, and verify the Burhan bootstrap compiler and ATA PIO image.
+# Test Burhan and prove fresh x86, WebAssembly, and RISC-V generations agree.
 # Run with: sh run_tests.sh
 
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-sh scripts/stdlib_release.sh --verify
-
-if command -v node >/dev/null 2>&1; then
-    node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
-else
-    echo "Node unavailable: skipped the separate WASM and RISC-V checks."
-fi
-
-MAX_BOOT_PAYLOAD_SIZE=458752
-
-check_bootstrap_seed_size() {
-    if [ ! -f src/bin/bootstrap_compiler.bin ]; then
-        echo "src/bin/bootstrap_compiler.bin was not generated." >&2
-        return 1
-    fi
-
-    seed_size="$(wc -c < src/bin/bootstrap_compiler.bin | tr -d ' ')"
-    if [ "$seed_size" -gt "$MAX_BOOT_PAYLOAD_SIZE" ]; then
-        over_by=$((seed_size - MAX_BOOT_PAYLOAD_SIZE))
-        echo "Bootstrap seed exceeds MAX_BOOT_PAYLOAD_SIZE: $seed_size > $MAX_BOOT_PAYLOAD_SIZE (over by $over_by bytes)." >&2
-        return 1
-    fi
-
-    echo "Bootstrap seed size: $seed_size / $MAX_BOOT_PAYLOAD_SIZE bytes."
-    if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum compiler.burhan src/bin/bootstrap_compiler.bin
-    elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 compiler.burhan src/bin/bootstrap_compiler.bin
-    fi
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
 }
 
-check_stage1_output() {
+if ! command -v cargo >/dev/null 2>&1; then
+    command -v docker >/dev/null 2>&1 ||
+        fail "Cargo or Docker is required. Install Rust, Node.js, and qemu-riscv32, then run: sh run_tests.sh"
+    echo "Cargo not found. Building the Docker test image with Node and RISC-V QEMU..."
+    docker build -t burhan-rust .
+    docker build -t burhan-test-all - <<'DOCKERFILE'
+FROM burhan-rust
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        nodejs qemu-user python3 gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf \
+    && rm -rf /var/lib/apt/lists/*
+DOCKERFILE
+    # The whole test runs in one container; its temporary seeds stay there.
+    # A host QEMU_RISCV32 path is not assumed to exist in the container.
+    exec docker run --rm --entrypoint sh -v "$SCRIPT_DIR:/workspace" -w /workspace \
+        burhan-test-all ./run_tests.sh
+fi
+
+command -v node >/dev/null 2>&1 ||
+    fail "Node.js is required for the WASM and RISC-V checks."
+QEMU_RISCV32="${QEMU_RISCV32:-qemu-riscv32}"
+command -v "$QEMU_RISCV32" >/dev/null 2>&1 &&
+    "$QEMU_RISCV32" --version >/dev/null 2>&1 ||
+    fail "RISC-V QEMU is required. Install qemu-user or set QEMU_RISCV32 to the qemu-riscv32 executable."
+export QEMU_RISCV32
+command -v cmp >/dev/null 2>&1 || fail "cmp is required to compare the seed generations."
+
+if command -v sha256sum >/dev/null 2>&1; then
+    hash256() { sha256sum "$@"; }
+elif command -v shasum >/dev/null 2>&1; then
+    hash256() { shasum -a 256 "$@"; }
+else
+    fail "sha256sum or shasum is required to verify the seed generations."
+fi
+
+SEED_DIR="$(mktemp -d "${TMPDIR:-/tmp}/burhan-generations.XXXXXX")"
+trap 'rm -rf "$SEED_DIR"' 0
+trap 'exit 129' 1
+trap 'exit 130' 2
+trap 'exit 143' 15
+
+sh scripts/stdlib_release.sh --verify
+node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
+cargo test --all-targets --features unit-tests
+
+run_stage1_check() {
     source_file="$1"
     expected_output="$2"
-    command_output="$3"
-
+    command_output="$(cargo run --quiet --bin burhan_bootstrap -- --run-stage1 "$source_file")"
     actual_output="$(printf '%s\n' "$command_output" |
         sed -n '/^--- خرج البرنامج المنفّذ في محاكي Rust ---$/,$p' |
         sed '1d')"
-
     if [ "$actual_output" != "$expected_output" ]; then
-        echo "Unexpected Stage-1 output for $source_file." >&2
-        echo "Expected: $expected_output" >&2
-        echo "Actual:   $actual_output" >&2
-        return 1
+        printf 'Unexpected Stage-1 output for %s.\nExpected: %s\nActual:   %s\n' \
+            "$source_file" "$expected_output" "$actual_output" >&2
+        exit 1
     fi
-
     echo "Stage-1 output verified: $source_file"
 }
 
-run_native_stage1_check() {
-    source_file="$1"
-    expected_output="$2"
-    output="$(cargo run --quiet --bin burhan_bootstrap -- --run-stage1 "$source_file")"
-    check_stage1_output "$source_file" "$expected_output" "$output"
+check_generations() {
+    target="$1"
+    extension="$2"
+    first="$SEED_DIR/$target/Seed-1.$extension"
+    second="$SEED_DIR/$target/Seed-2.$extension"
+    third="$SEED_DIR/$target/Seed-3.$extension"
+    for seed in "$first" "$second" "$third"; do
+        [ -f "$seed" ] && [ -s "$seed" ] ||
+            fail "Missing or empty self-hosted seed: $seed"
+    done
+
+    hash256 "$first" "$second" "$third"
+    cmp -s "$first" "$second" || fail "$target: Seed-1 and Seed-2 differ."
+    cmp -s "$second" "$third" || fail "$target: Seed-2 and Seed-3 differ."
+    echo "$target: Seed-1, Seed-2, and Seed-3 match byte for byte."
 }
 
-run_docker_stage1_check() {
-    source_file="$1"
-    expected_output="$2"
-    output="$(docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --run-stage1 "$source_file")"
-    check_stage1_output "$source_file" "$expected_output" "$output"
+check_bootstrap_seed_size() {
+    seed_size="$(wc -c < "$SEED_DIR/x86/Seed-1.bin" | tr -d ' ')"
+    max_boot_payload_size=458752
+    [ "$seed_size" -le "$max_boot_payload_size" ] ||
+        fail "Bootstrap seed exceeds MAX_BOOT_PAYLOAD_SIZE: $seed_size > $max_boot_payload_size bytes."
+    echo "Bootstrap seed size: $seed_size / $max_boot_payload_size bytes."
 }
 
 check_disk_image() {
-    if [ ! -f burhan.img ]; then
-        echo "burhan.img was not created." >&2
-        return 1
-    fi
-
+    [ -f burhan.img ] || fail "burhan.img was not created."
     image_size="$(wc -c < burhan.img | tr -d ' ')"
-    if [ "$image_size" != "10485760" ]; then
-        echo "Unexpected ATA disk image size: $image_size" >&2
-        return 1
-    fi
-
+    [ "$image_size" = "10485760" ] || fail "Unexpected ATA disk image size: $image_size"
     signature="$(od -An -tx1 -j510 -N2 burhan.img | tr -d ' \n')"
-    if [ "$signature" != "55aa" ]; then
-        echo "Invalid BIOS boot signature: $signature" >&2
-        return 1
-    fi
-
+    [ "$signature" = "55aa" ] || fail "Invalid BIOS boot signature: $signature"
     echo "ATA disk image checks passed: 10 MiB and boot signature 55 AA."
 }
 
-if command -v cargo >/dev/null 2>&1; then
-    echo "Rust toolchain found. Regenerating the bootstrap seed..."
-    cargo run --quiet --bin burhan_bootstrap -- --rebuild-seed
-    check_bootstrap_seed_size
+run_stage1_check examples/stage1_variable.burhan ""
+run_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
+run_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
+run_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
 
-    # Run tests after regenerating the seed so include_bytes! embeds the current artifact.
-    cargo test --all-targets --features unit-tests
+cargo run --quiet --bin burhan_bootstrap -- --self-host all "$SEED_DIR"
+check_generations x86 bin
+check_generations wasm wasm
+check_generations riscv riscv
+check_bootstrap_seed_size
 
-    run_native_stage1_check examples/stage1_variable.burhan ""
-    run_native_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
-    run_native_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
-    run_native_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
-    # Generate Seed-2 from Seed-1, then Seed-3 from Seed-2, and verify all three generations.
-    cargo run --quiet --bin burhan_bootstrap -- --self-host
-    printf '%s\n' 'احمل 5 في المسجل_الأول' | cargo run --quiet -- run apps/asm.burhan
-    cargo run --quiet -- build
-    check_disk_image
-    # Leave the sovereign Stage-1 image ready to boot.
-    cargo run --quiet
-    check_disk_image
-    if command -v qemu-system-i386 >/dev/null 2>&1; then
-        cargo run --quiet --example verify_stage1_qemu
-    else
-        echo "QEMU unavailable: skipped the independent BIOS checks."
-    fi
-elif command -v docker >/dev/null 2>&1; then
-    echo "Cargo not found. Using the repository Dockerfile..."
-    docker build -t burhan-rust .
-
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --rebuild-seed
-    check_bootstrap_seed_size
-
-    # Run tests after regenerating the seed so include_bytes! embeds the current artifact.
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust test --all-targets --features unit-tests
-
-    run_docker_stage1_check examples/stage1_variable.burhan ""
-    run_docker_stage1_check examples/sovereign.burhan "سيادةسيادةسيادة"
-    run_docker_stage1_check examples/stage1_control_flow.burhan "مسأبنصثطس"
-    run_docker_stage1_check examples/first_release.burhan "دوردوردوردوردوراكتمل"
-    # Generate Seed-2 from Seed-1, then Seed-3 from Seed-2, and verify all three generations.
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --bin burhan_bootstrap -- --self-host
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet -- build
-    check_disk_image
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet
-    check_disk_image
-    docker run --rm --entrypoint cargo -v "$SCRIPT_DIR:/workspace" burhan-rust run --quiet --example verify_stage1_qemu
+printf '%s\n' 'احمل 5 في المسجل_الأول' | cargo run --quiet -- run apps/asm.burhan
+cargo run --quiet -- build
+check_disk_image
+# Leave the sovereign Stage-1 image ready to boot.
+cargo run --quiet
+check_disk_image
+if command -v qemu-system-i386 >/dev/null 2>&1; then
+    cargo run --quiet --example verify_stage1_qemu
 else
-    echo "No Rust/Cargo or Docker installation was found." >&2
-    echo "Install Rust, then run: sh run_tests.sh" >&2
-    exit 127
+    echo "BIOS QEMU unavailable: skipped the independent BIOS checks."
 fi

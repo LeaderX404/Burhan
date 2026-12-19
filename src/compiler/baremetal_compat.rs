@@ -1,14 +1,12 @@
-//! Shared Stage-0 instruction encoding and test-only legacy backends.
+//! Instruction encoding helpers and test-only legacy backends.
 //! Runtime assembly, BIOS source builds and the emulator use the guest seed.
 //! The original Rust VGA/keyboard compiler remains a parity reference only.
 
 use std::collections::HashMap;
 
-use super::encoder::{abjad_letter_value, calculate_abjad};
+use super::encoder::abjad_letter_value;
 #[cfg(all(test, feature = "unit-tests"))]
-use super::encoder::{encode_to_bytes, Resolver};
-#[cfg(all(test, feature = "unit-tests"))]
-use super::mujammi::compile_bootstrap_compiler;
+use super::encoder::{calculate_abjad, encode_to_bytes, Resolver};
 #[cfg(all(test, feature = "unit-tests"))]
 use super::elf_builder::{
     bss_file_offset, data_file_offset, file_offset_to_vaddr, ELF_CODE_FILE_OFFSET,
@@ -20,6 +18,7 @@ pub const VARIABLE_LENGTH_SIZE: usize = 8;
 /// Legacy layout constant retained for callers; new variables use per-value sizing.
 #[cfg(all(test, feature = "unit-tests"))]
 pub const VARIABLE_SLOT_SIZE: usize = VARIABLE_VALUE_CAPACITY + VARIABLE_LENGTH_SIZE;
+#[cfg(all(test, feature = "unit-tests"))]
 const MAX_VARIABLE_NAME_CHARS: usize = 64;
 
 /// حجم صفحة وحدة إدارة الذاكرة الأبجدية.
@@ -577,6 +576,7 @@ impl ArabicAssembler {
         Ok(bytes)
     }
 
+    #[cfg(all(test, feature = "unit-tests"))]
     fn register_name(name: &str) -> Option<&'static str> {
         let registers = HashMap::from([
             ("المسجل_الأول", "RAX"),
@@ -669,6 +669,7 @@ pub fn parse_arabic_number(value: &str) -> Option<i32> {
     normalized.parse::<i32>().ok()
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_quoted_text(source: &str, line_number: usize) -> Result<Vec<u8>, String> {
     let chars: Vec<char> = source.trim().chars().collect();
     if chars.len() < 2 || chars[0] != '"' || chars[chars.len() - 1] != '"' {
@@ -749,6 +750,7 @@ pub fn resolve_abjad_collision(
 }
 
 /// تخصيص هوية المتغير من حساب الجُمّل، لا من ترتيب ظهوره في المصدر.
+#[cfg(all(test, feature = "unit-tests"))]
 fn allocate_variable(
     name: &str,
     capacity: usize,
@@ -821,6 +823,7 @@ fn layout_variables(
     Ok(mmu.bss_size())
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_variable_value(value: &str, line_number: usize) -> Result<Vec<u8>, String> {
     if value.starts_with('"') {
         return parse_quoted_text(value, line_number);
@@ -835,6 +838,7 @@ fn parse_variable_value(value: &str, line_number: usize) -> Result<Vec<u8>, Stri
     ))
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn push_statement(
     main: &mut Vec<Statement>,
     active_function: &mut Option<(String, Vec<Statement>)>,
@@ -847,6 +851,7 @@ fn push_statement(
     }
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_function_declaration(line: &str) -> Option<Result<String, String>> {
     if let Some(rest) = line.strip_prefix("دالة ") {
         let name = rest.strip_suffix(':')?.trim();
@@ -869,6 +874,7 @@ fn parse_function_declaration(line: &str) -> Option<Result<String, String>> {
     None
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_pointer_load(
     line: &str,
     line_number: usize,
@@ -914,6 +920,7 @@ fn parse_pointer_load(
     }))
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 fn parse_graphics_coordinates(source: &str, line_number: usize) -> Result<(u32, u32), String> {
     let coordinates = source.trim().trim_start_matches('[').trim_end_matches(']');
     let pair = coordinates
@@ -939,6 +946,7 @@ pub fn lex_arabic_words(input: &str) -> Vec<String> {
     input.split_whitespace().map(str::to_owned).collect()
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 pub(super) type ParsedProgram = (
     Vec<Statement>,
     Vec<Vec<u8>>,
@@ -952,6 +960,7 @@ fn parse_program(source: &str) -> Result<ParsedProgram, String> {
 
 /// Parse the compiler seed's label-based assembly subroutines without applying
 /// the high-level function-block rewriting used by ordinary Burhan programs.
+#[cfg(all(test, feature = "unit-tests"))]
 pub(super) fn parse_program_with_options(
     source: &str,
     allow_label_subroutines: bool,
@@ -1630,6 +1639,7 @@ fn baremetal_draw_text_size(text: &str) -> Result<usize, String> {
 /// Encode the small integer/control instruction subset used by 32-bit Burhan kernels.
 /// Register names retain their language-facing RAX/RBX spellings but are emitted
 /// as 32-bit EAX/EBX opcodes: no REX prefixes are legal in protected-mode 32-bit code.
+#[cfg(all(test, feature = "unit-tests"))]
 pub(super) fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>, String> {
     let instruction = instruction.trim();
     let (mnemonic, operands) = instruction
@@ -1769,6 +1779,7 @@ pub(super) fn encode_baremetal_instruction(instruction: &str) -> Result<Vec<u8>,
     Ok(bytes)
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 pub(super) fn conditional_jump_opcode(mnemonic: &str) -> Result<[u8; 2], String> {
     match mnemonic {
         "JE" => Ok([0x0F, 0x84]),
@@ -2052,6 +2063,7 @@ fn build_keyboard_isr() -> Vec<u8> {
     code
 }
 
+#[cfg(all(test, feature = "unit-tests"))]
 pub(super) fn patch_rel32(
     code: &mut [u8],
     displacement_index: usize,
@@ -4802,7 +4814,7 @@ mod fission_frontend_tests {
 #[cfg(all(test, feature = "unit-tests"))]
 mod bootstrap_frontend_tests {
     use super::{
-        build_static_print_positions, compile_baremetal_program, compile_bootstrap_compiler,
+        build_static_print_positions, compile_baremetal_program,
         compile_program, encode_baremetal_instruction, lex_arabic_words, parse_program,
         parse_program_with_options, ArabicAssembler,
     };
@@ -4842,21 +4854,8 @@ mod bootstrap_frontend_tests {
     }
 
     #[test]
-    fn stage_zero_compiles_the_stage_one_file_reader_seed() {
-        let source = include_str!("../../compiler.burhan");
-        let code = compile_bootstrap_compiler(source).unwrap();
-        let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
-
-        assert!(!code.is_empty());
-        assert!(contains(&[0xCD, 0x20])); // INT 20h guest exit.
-        assert!(contains(&[0x8B, 0x06])); // Runtime reads [ESI] from guest RAM.
-        assert!(contains(&[0x81, 0xE0, 0xFF, 0x00, 0x00, 0x00])); // Byte extraction.
-    }
-
-    #[test]
     fn stage_one_payload_contains_a_guest_file_lexer_and_terminal_codegen() {
-        let source = include_str!("../../compiler.burhan");
-        let code = compile_bootstrap_compiler(source).unwrap();
+        let code = crate::compiler::guest::load_seed().unwrap();
         let contains = |needle: &[u8]| code.windows(needle.len()).any(|window| window == needle);
 
         // The guest compiler scans externally loaded source and emits

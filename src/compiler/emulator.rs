@@ -1823,7 +1823,7 @@ mod sovereignty_tests {
         use super::{DEFAULT_STEP_LIMIT, STAGE1_OUTPUT_BASE};
 
         let mut compiler_payload = vec![0x90; 4096];
-        compiler_payload.extend_from_slice(include_bytes!("../bin/bootstrap_compiler.bin"));
+        compiler_payload.extend_from_slice(&crate::compiler::guest::load_seed().unwrap());
         let source_file = std::fs::read("examples/hello.burhan").unwrap();
 
         // The host only loads the file bytes into a fixed guest-RAM input buffer.
