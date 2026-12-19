@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { linkProjectFile } from "../tools/source-linker.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -604,7 +605,7 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").hre
   if (command === "verify" && !output) {
     await verify(undefined, input);
   } else if (command === "compile" && input && output) {
-    const binary = await compile(await readFile(seedPath), await readFile(input, "utf8"));
+    const binary = await compile(await readFile(seedPath), await linkProjectFile(input));
     await writeFile(output, binary);
     console.log(`WASM: ${binary.length} bytes`);
   } else {

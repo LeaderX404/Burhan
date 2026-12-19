@@ -228,3 +228,5 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | cargo run --quiet -- r
 الـ IDE في مستودع منفصل: [LeaderX404/Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE).
 
 يبقى مصدر المترجم وأدوات إعادة البناء والتحقق هنا؛ راجع [إثبات سلسلة بذور WASM](docs/WASM.md).
+
+[مرصد البيانات](docs/MARSAD.md) تطبيق ببرهان لتدقيق ملفات CSV العربية وتشغيلها عبر x86 وWASM وRV32I.

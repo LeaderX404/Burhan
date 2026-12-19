@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile, runModule } from "../wasm/build.mjs";
 import { linkProgram, linkedCompiler } from "./link.mjs";
+import { linkProjectFile } from "../tools/source-linker.mjs";
 
 const here = name => new URL(name, import.meta.url);
 const seed = () => readFile(here("../wasm/compiler.wasm"));
@@ -58,7 +59,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [command, ...args] = process.argv.slice(2);
   try {
     if (command === "compile" && args.length === 3) {
-      await compileApplication(await readFile(args[0], "utf8"), args[1], args[2]);
+      await packageTransport(await emit(await linkProjectFile(args[0])), args[1], args[2]);
     } else if (command === "linked" && args.length === 1) {
       await writeFile(args[0], await linkedCompiler());
     } else if (!["compile", "linked"].includes(command) && args.length <= 1) {

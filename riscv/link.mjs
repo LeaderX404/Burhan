@@ -1,13 +1,7 @@
+import { catalog as lib } from "../tools/source-linker.mjs";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const lib = new Map([
-  ["نصوص", ["text.burhan"]],
-  ["جداول", ["csv.burhan"]],
-  ["مال", ["money.burhan", "نصوص"]],
-  ["منطق", ["istidlal.burhan"]],
-]);
-
 // Preserve the frontend, as with the WASM target, replacing only its sink
 // after checking the exact existing contract. No grammar is copied here.
 export async function linkedCompiler() {

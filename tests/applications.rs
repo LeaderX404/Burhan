@@ -765,3 +765,12 @@ fn na7w_repair_terminal_declines_without_writing_or_printing() {
         "{out}"
     );
 }
+
+#[test]
+fn marsad_profiles_a_real_arabic_csv_with_local_modules() {
+    let sample = include_str!("../examples/data/marsad.csv");
+    let expected = include_str!("../examples/data/marsad.expected.txt");
+    let output = cli(&["run", "apps/marsad.burhan"], sample);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(std::str::from_utf8(&output.stdout).unwrap(), expected);
+}
