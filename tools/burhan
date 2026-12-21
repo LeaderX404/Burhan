@@ -1,0 +1,70 @@
+#!/bin/sh
+# Native hosted tool entry point. Shell orchestration only; no Node/Rust parser.
+set -eu
+root=$(CDPATH='' cd -P "$(dirname "$0")/.." && pwd)
+seed="$root/linux/x86_64/seed1"
+usage() {
+    cat <<'HELP'
+burhan check SOURCE | lower SOURCE
+burhan compile SOURCE ELF | compile SOURCE OUTPUT.brh | package SOURCE OUTPUT.brh
+burhan run SOURCE [ARGS...] | run SOURCE --disk IMAGE | run-guest SOURCE [--disk IMAGE]
+burhan exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]
+burhan pkg [قفل|افحص|ثبت] ... | verify-apps | build NEW_DIRECTORY | verify
+HELP
+}
+bad() { usage >&2; exit 2; }
+[ "${1:-}" != "--help" ] && [ "${1:-}" != help ] || { usage; exit 0; }
+[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || {
+    echo 'Native Linux x86-64 required' >&2; exit 1;
+}
+[ "$#" -gt 0 ] || bad
+op=$1; shift
+temp() { d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; trap 'exit 130' INT HUP TERM; }
+guest() {
+    [ "$#" -eq 1 ] || { [ "$#" -eq 3 ] && [ "$2" = --disk ]; } || bad
+    file=$1; shift
+    temp
+    "$seed" --package "$file" "$d/app.brh" >/dev/null
+    "$seed" --run-app "$d/app.brh" "$@"
+}
+case "$op" in
+    check|lower)
+        [ "$#" -eq 1 ] || bad
+        exec "$seed" "--$op" "$1";;
+    package)
+        [ "$#" -eq 2 ] || bad
+        exec "$seed" --package "$@";;
+    compile)
+        [ "$#" -eq 2 ] || bad
+        case "$2" in *.brh) exec "$seed" --package "$@";; *) exec "$seed" "$1" -o "$2";; esac;;
+    exec)
+        [ "$#" -eq 1 ] || { [ "$#" -eq 3 ] && [ "$2" = --disk ]; } || bad
+        exec "$seed" --run-app "$@";;
+    run-package)
+        [ "$#" -eq 1 ] || { [ "$#" -eq 3 ] && [ "$2" = --bfs ]; } || bad
+        exec "$seed" --run-package "$@";;
+    run-guest) guest "$@";;
+    run)
+        [ "$#" -ge 1 ] || bad
+        case "$1" in *.brh) exec "$seed" --run-app "$@";; esac
+        if [ "${2:-}" = --disk ]; then guest "$@"; else
+            file=$1; shift
+            temp
+            "$seed" "$file" -o "$d/program" >/dev/null
+            "$d/program" "$@"
+        fi;;
+    pkg)
+        temp
+        "$seed" "$root/tools/حزم/حزم.burhan" -o "$d/pkg" >/dev/null
+        "$d/pkg" "$@";;
+    verify-apps)
+        [ "$#" -eq 0 ] || bad
+        exec sh "$root/scripts/verify_apps.sh";;
+    build)
+        [ "$#" -eq 1 ] || bad
+        exec sh "$root/linux/x86_64/rebuild.sh" "$seed" "$1";;
+    verify)
+        [ "$#" -eq 0 ] || bad
+        exec bash "$root/scripts/verify.sh";;
+    *) bad;;
+esac
