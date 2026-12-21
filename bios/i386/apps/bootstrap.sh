@@ -17,7 +17,8 @@ src="$root/bios/i386/apps"
 seed="$root/seed1"
 run "$seed" "$src/link.burhan" "$dir/link"
 run "$seed" "$src/build.burhan" "$dir/build"
-for mode in core runtime compiler; do
+run "$seed" "$src/package_file.burhan" "$dir/package_file"
+for mode in core runtime compiler package; do
     run "$dir/link" "$root" "$mode" > "$dir/$mode.burhan"
 done
 run "$seed" "$dir/core.burhan" "$dir/core"
