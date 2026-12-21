@@ -37,6 +37,22 @@
 متقاطع تشغيله على الهدف. راجع [بوابات P10 والحدود المتبقية](docs/P10_NATIVE_TOOLCHAIN.md)
 قبل تقاعد اختبارات Node/Shell التاريخية.
 
+## P11 — تشغيل WebAssembly ببرهان
+
+يمكن تشغيل وحدات `wasm/sovereign` نفسها على Linux/x86-64، دون Node
+أو مفسر Shell في المسار الجديد:
+
+```sh
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.burhan /tmp/hello.wasm
+./tools/burhan run-wasm /tmp/hello.wasm
+./tools/burhan verify-wasm /tmp/burhan-wasm-tests
+./tools/burhan verify-runtime wasm /tmp/burhan-runtime-tests
+```
+
+راجع [تنفيذ P11 والحدود المثبتة](docs/P11_NATIVE_WASM.md). المشغّل مخصص
+لعقد Wasm السيادي وليس مشغّل WASI عامًا، وإعادة بناء أجيال Wasm كاملة
+ما زالت تجريبية. تبقى المراجع القديمة إلى أن يثبت التكافؤ الكامل.
+
 ## أدوات Stage-1 الأصلية — بلا Rust
 
 على Linux/x86-64، يستعمل المسار الجديد محاكي x86-32 مكتوبًا ببرهان ومترجمًا إلى نواة كلمات أصلية. يعيد استخدام البذرة ومولّد BIOS الموجودين، دون إعادة بناء محاكي RV32I.
