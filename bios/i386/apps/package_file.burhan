@@ -1,0 +1,12 @@
+# Convert the BIOS compiler's hex transport into the original binary .brh.
+# The destination is exclusively created, never overwritten.
+اجعل مسار = لينكس_وسيط(1)
+اجعل وجهة = لينكس_وسيط(2)
+إن مسار == لاشيء أو وجهة == لاشيء أو لينكس_وسيط(3) != لاشيء
+    ارفض("package_file INPUT.hex OUTPUT.brh")
+نهاية
+اجعل سد = تنظيف(لينكس_اقرأ_ملف(مسار))
+إن طول(سد) < 28 أو طول(سد)%2 أو طول(سد) > 393216 أو جزء(سد،0،16) != "425248415050310a"
+    ارفض("حزمة تطبيق برهان غير صالحة")
+نهاية
+لينكس_أنشئ_ثنائي(وجهة،سد،384)

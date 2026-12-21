@@ -93,6 +93,17 @@ for (const [name,seed,runner,flags] of [
     }
   });
 }
+test(`Linux/x86-64: ${cases.length} inference and grammar golden traces`, {skip:process.platform !== "linux" || process.arch !== "x64"}, async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"burhan-logic-x64-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const src=join(dir,"logic.burhan"), exe=join(dir,"logic");
+  await writeFile(src,source);
+  for (const [binary,args] of [[join(root,"linux/x86_64/seed1"),[src,exe]],[exe,[]]]) {
+    const run=spawnSync(binary,args,{encoding:"utf8",env:{PATH:"/not-present"},timeout:120000});
+    assert.ifError(run.error); assert.equal(run.status,0,run.stderr);
+    if(binary===exe) verify(run.stdout);
+  }
+});
 test(`Wasm: ${cases.length} inference and grammar golden traces`, async()=>{
   const seed=await readFile(join(root,"wasm/sovereign/seed1.wasm"));
   const compiled=await runBrowser(seed,{args:["logic.burhan"],files:new Map([["logic.burhan",source]])});

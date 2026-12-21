@@ -1,0 +1,6 @@
+import std.io.println;
+
+def main(): int {
+    println("برهان 🌍");
+    return 0;
+}

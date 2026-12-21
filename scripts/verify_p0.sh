@@ -1,0 +1,16 @@
+#!/bin/sh
+# Local P0 gate (no GitHub Actions dependency). Cross-emission is not ARM64 execution.
+set -eu
+cd "$(dirname "$0")/.."
+[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || {
+    echo 'Native Linux x86-64 required for P0 host qualification' >&2; exit 1;
+}
+sh linux/x86_64/verify.sh
+sh wasm/sovereign/verify.sh
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT HUP INT TERM
+sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm "$out/cross"
+cmp linux/x86_64/seed1 "$out/cross/seed"
+BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_x64.test.mjs tests/bios_x64_cross.test.mjs tests/linux_arm64_cross.test.mjs
+node --test tests/wasm_backend.test.mjs tests/wasm_sovereign.test.mjs
+echo 'P0 host gates passed. ARM64 execution and BIOS boot still require dedicated runner gates.'
