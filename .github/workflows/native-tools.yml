@@ -21,14 +21,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
       - run: openssl version
       - name: Native TLS vectors and authenticated loopback (no external tools)
         run: env -i PATH=/not-present ./tools/burhan verify-tls "$RUNNER_TEMP/burhan-tls"
       - name: Independent cryptographic and TLS interoperability checks
-        run: node --test tests/tls_native.test.mjs
+        run: env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl "$RUNNER_TEMP/tls-oracle"
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -69,7 +66,7 @@ jobs:
       - name: Independent P0 and P1 reference tests
         run: |
           node --test tests/x86_guest.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
-          node --test tests/tls_native.test.mjs tests/wasm_backend.test.mjs
+          node --test tests/wasm_backend.test.mjs
       - name: Cross generation from Wasm seed via independent WebAssembly engine
         run: |
           env -i PATH=/not-present ./tools/burhan rebuild-x64-wasm-reference "$(command -v node)" wasm/sovereign/seed1.wasm "$RUNNER_TEMP/wasm-x64"
