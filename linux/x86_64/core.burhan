@@ -8,7 +8,7 @@
     "بت_يمين":[134،2،"5958d3e850"],
     "بت_إشارة":[135،2،"5958d3f850"],
     "أصغر_بلا_إشارة":[136،2،"595839c80f92c00fb6c050"],
-    # Fourth Linux syscall argument in r10, for wait4 only in the nested host.
+    # Fourth Linux syscall argument in r10, for wait4 and bounded BFS image I/O.
     "نداء_أربعة":[137،5،"415a5a5e5f580f0550"],
     "بايت":[100،1،"580fb60050"],
     "كلمة":[101،1،"588b0050"],
