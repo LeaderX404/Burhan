@@ -3,6 +3,15 @@ set -eu
 umask 022
 export LC_ALL=C
 
+# Compatibility: native users can invoke tools/burhan directly.
+if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ]; then
+    root=$(CDPATH='' cd -P "$(dirname "$0")/.." && pwd)
+    case "${1:-}" in
+        --verify) [ "$#" -eq 1 ] || exit 2; exec "$root/tools/burhan" verify-stdlib ;;
+        --package) [ "$#" -eq 2 ] || exit 2; exec "$root/tools/burhan" stdlib-package "$2" ;;
+    esac
+fi
+
 usage() {
     echo "Usage: sh scripts/stdlib_release.sh --verify | --package PATH.tar.gz" >&2
     exit 2

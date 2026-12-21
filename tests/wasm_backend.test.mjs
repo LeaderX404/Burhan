@@ -78,7 +78,17 @@ test("na7w opens deterministic repair; only a confirmed candidate prints", async
   assert.ok(repair.options.some(option => option.id === "3"));
   assert.deepEqual(await dialogue("command", "", "اكتوب مرحبا"), repair);
   assert.notEqual((await dialogue("command", repair.state, "ليكن الاسم مزيف")).kind, "done");
-  const approved = await dialogue("reply", repair.state, "نعم");
+  // Choosing a candidate must not execute or learn it before explicit confirmation.
+  const premature = await dialogue("reply", repair.state, "نعم");
+  assert.equal(premature.kind, "repair");
+  assert.equal(premature.output, "");
+  const selection = await dialogue("reply", premature.state, "1");
+  assert.equal(selection.kind, "confirm");
+  assert.equal(selection.output, "");
+  const cancelled = await dialogue("reply", selection.state, "لا");
+  assert.notEqual(cancelled.kind, "done");
+  assert.equal((await dialogue("command", cancelled.state, "اكتوب جديد")).kind, "repair");
+  const approved = await dialogue("reply", selection.state, "نعم");
   assert.equal(approved.kind, "done");
   assert.equal(approved.output.trimEnd(), "مرحبا");
   assert.equal((await runModule(await compile(seed, approved.explicit))).trimEnd(), "مرحبا");
