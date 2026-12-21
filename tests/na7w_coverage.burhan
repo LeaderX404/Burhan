@@ -31,6 +31,8 @@
 يلزم_حوار(عدد_غير_مطابق[0] == "pronoun"، "singular clitic does not match a plural antecedent")
 اجعل مراجع_جمع = حو_حل_ضمير_ملحق("اقرأهم"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، "المهندسون"])
 يلزم_حوار(مراجع_جمع[0] == "reference"، "multiple plural antecedents require a choice")
+يلزم_حوار(حو_نوع_نفي("ما تعملش") == "prohibition"، "Egyptian negative imperative is a prohibition")
+يلزم_حوار(حو_نوع_نفي("مابتفتحش") == "habitual"، "Egyptian habitual negation is not a prohibition")
 يلزم_حوار(مجموعة["version"] == 1، "corpus version")
 اجعل حالات = مجموعة["cases"]
 يلزم_حوار(طول(حالات)>0، "nonempty corpus")
@@ -62,6 +64,9 @@
         إن يحتوي(مفاتيح(متوقع)، "output")
             يلزم_حوار(جواب[3] == متوقع["output"]، وصف + " output")
         نهاية
+        إن جواب[0] != "done"
+            يلزم_حوار(جواب[3] == ""، وصف + " non-completed turn has no output")
+        نهاية
         إن حالة["status"] == "expected-abstain" و (ليس يحتوي(مفاتيح(خطوة)، "setup") أو خطوة["setup"] != حق)
             يلزم_حوار(جواب[0] != "done" و جواب[3] == ""، وصف + " abstain")
         نهاية
@@ -71,7 +76,7 @@
     نهاية
     اطبع_سطر "PASS "، اسم
 نهاية
-لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"، "plural"]
+لكل ظاهرة في ["question"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
     يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
 نهاية
 لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]

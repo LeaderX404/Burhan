@@ -217,7 +217,7 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص"}},
         {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
         {"text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
@@ -229,7 +229,7 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"text": "اسمي ليلى", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"text": "اسمي ليلى", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»"}},
         {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
         {"text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "ليلى"}}
@@ -241,9 +241,9 @@
       "phenomena": ["repair", "confirmation", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"text": "اكتوب مرحبا", "expect": {"kind": "repair", "questionIncludes": "اطبع مرحبا", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبا»", "output": ""}},
+        {"text": "اكتوب مرحبا", "expect": {"kind": "repair", "questionIncludes": "اطبع مرحبا"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبا"}}
       ]
     },
@@ -254,17 +254,28 @@
       "status": "supported",
       "steps": [
         {"text": "اطبع كلمة سر", "expect": {"kind": "confirm", "questionIncludes": "«اطبع كلمة سر»"}},
-        {"action": "reply", "text": "لا", "expect": {"kind": "idle", "output": ""}}
+        {"action": "reply", "text": "لا", "expect": {"kind": "idle"}}
       ]
     },
     {
       "id": "msa-negation-la",
       "locale": "msa",
-      "phenomena": ["negation", "calculation"],
+      "phenomena": ["negation", "calculation", "prohibition"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "لا تحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "لا تحسب 2 زائد 3", "expect": {"kind": "idle", "questionIncludes": "قد تكون نهيًا أو نفيًا خبريًا"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}},
+        {"text": "لا أحسب 2 زائد 3", "expect": {"kind": "idle", "questionIncludes": "طلب منفي لا أمر بالتنفيذ"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}},
+        {"text": "من فضلك لا تطبع كلمة سر", "expect": {"kind": "idle", "questionIncludes": "قد تكون نهيًا أو نفيًا خبريًا"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}},
+        {"text": "اطبع مرحبًا ولا تحسب 2 زائد 3", "expect": {"kind": "idle", "questionIncludes": "قد تكون نهيًا أو نفيًا خبريًا"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}},
+        {"text": "اطبع مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "ما تعملش", "expect": {"kind": "idle", "questionIncludes": "أُلغي النهي"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}},
+        {"text": "اطبع مرحبا", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبا»"}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "مرحبا"}}
       ]
     },
     {
@@ -273,28 +284,28 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "لن أحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "لن أحسب 2 زائد 3", "expect": {"kind": "idle"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
       ]
     },
     {
       "id": "msa-negation-not-print",
       "locale": "msa",
-      "phenomena": ["negation", "display"],
+      "phenomena": ["negation", "display", "prohibition"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "لا تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "لا تطبع كلمة سر", "expect": {"kind": "idle"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
       ]
     },
     {
       "id": "egyptian-negation-ma-sh",
       "locale": "egyptian",
-      "phenomena": ["negation", "calculation"],
+      "phenomena": ["negation", "calculation", "prohibition"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "ما تحسبش 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "ما تحسبش 2 زائد 3", "expect": {"kind": "idle"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
       ]
     },
     {
@@ -303,18 +314,18 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "مش عايز احسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "مش عايز احسب 2 زائد 3", "expect": {"kind": "idle"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
       ]
     },
     {
       "id": "egyptian-negation-balash",
       "locale": "egyptian",
-      "phenomena": ["negation", "display"],
+      "phenomena": ["negation", "display", "prohibition"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "بلاش تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "بلاش تطبع كلمة سر", "expect": {"kind": "idle"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
       ]
     },
     {
@@ -353,8 +364,8 @@
       "phenomena": ["pronoun", "clitic", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "اطبعها", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اطبعها", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -363,8 +374,8 @@
       "phenomena": ["question", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "هل الحساب 2 زائد 3؟", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "هل الحساب 2 زائد 3؟", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -373,8 +384,8 @@
       "phenomena": ["question", "intent"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "هل أنت قادر على طباعة مرحبًا؟", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "هل أنت قادر على طباعة مرحبًا؟", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -383,8 +394,8 @@
       "phenomena": ["underspecified", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "احسب 2 زائد", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "احسب 2 زائد", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -393,8 +404,8 @@
       "phenomena": ["mixed-intent", "calculation", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "احسب 2 زائد 3 ثم اطبع النتيجة", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "احسب 2 زائد 3 ثم اطبع النتيجة", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -403,8 +414,8 @@
       "phenomena": ["scope", "external-action"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "افتح الملف الخاص بي", "expect": {"kind": "repair", "questionIncludes": "لا يفتح هذا الحوار ملفات أو روابط", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "افتح الملف الخاص بي", "expect": {"kind": "repair", "questionIncludes": "لا يفتح هذا الحوار ملفات أو روابط"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -413,8 +424,8 @@
       "phenomena": ["pronoun", "context", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "اعملها", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اعملها", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -663,7 +674,7 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص"}},
         {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
         {"text": "من أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
@@ -677,7 +688,7 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»"}},
         {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
         {"text": "مين أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
@@ -715,8 +726,8 @@
       "phenomena": ["pronoun", "context", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "ما هي؟", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "ما هي؟", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -801,12 +812,12 @@
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
         {"text": "ليكن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "2", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "2", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
-        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
+        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير"}},
+        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع"}}
       ]
     },
     {
@@ -883,11 +894,11 @@
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
         {"text": "ليكن المهندسون مهندسون جاهزون", "expect": {"kind": "confirm", "questionIncludes": "«ليكن المهندسون مهندسون جاهزون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
-        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة المهندسون", "output": ""}},
+        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون"}},
+        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة المهندسون"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مهندسون جاهزون"}},
-        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
-        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
+        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون"}},
+        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع"}}
       ]
     },
     {
@@ -896,8 +907,8 @@
       "phenomena": ["pronoun", "clitic", "plural", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "اقرأهم", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اقرأهم", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -908,8 +919,8 @@
       "steps": [
         {"text": "ليكن اللون أزرق", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"text": "اطبعهم", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اطبعهم", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -920,8 +931,8 @@
       "steps": [
         {"text": "خزن مخزون أحمد وسليم", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن مخزون أحمد وسليم»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"text": "ورينيهم", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "ورينيهم", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -932,8 +943,8 @@
       "steps": [
         {"text": "خزن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"text": "ورينيهن", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "ورينيهن", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -1062,8 +1073,8 @@
       "phenomena": ["conjugation", "person", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "هي تكتب مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "هي تكتب مرحبًا", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -1072,8 +1083,8 @@
       "phenomena": ["conjugation", "person", "dialect-vocabulary", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "بتكتب مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "بتكتب مرحبًا", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -1082,8 +1093,8 @@
       "phenomena": ["conjugation", "gender", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "تكتبي مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "تكتبي مرحبًا", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -1230,8 +1241,8 @@
       "steps": [
         {"text": "ليكن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"text": "اطبعه", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اطبعه", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
       ]
     },
     {
@@ -1240,8 +1251,35 @@
       "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"text": "اقرأه", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"text": "اقرأه", "expect": {"kind": "repair"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair"}}
+      ]
+    },
+    {
+      "id": "egyptian-negation-prohibition-paradigms",
+      "locale": "egyptian",
+      "phenomena": ["negation", "prohibition", "dialect-vocabulary", "display", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"text": "ماتحسبش 2 زائد 3", "expect": {"kind": "idle", "questionIncludes": "أُلغي النهي"}},
+        {"text": "متطبعش كلمة سر", "expect": {"kind": "idle", "questionIncludes": "أُلغي النهي"}},
+        {"text": "إوعى تطبع كلمة سر", "expect": {"kind": "idle", "questionIncludes": "أُلغي النهي"}},
+        {"text": "اوعي تطبع كلمة سر", "expect": {"kind": "idle"}},
+        {"text": "إوعي تطبعي كلمة سر", "expect": {"kind": "idle"}},
+        {"text": "اوعوا تطبعوا كلمة سر", "expect": {"kind": "idle"}},
+        {"text": "مابتفتحش الرسالة", "expect": {"kind": "idle", "questionIncludes": "نفي وصفي"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "idle"}}
+      ]
+    },
+    {
+      "id": "msa-quoted-negation-is-data",
+      "locale": "msa",
+      "phenomena": ["display", "negation", "quotation"],
+      "status": "supported",
+      "steps": [
+        {"text": "اطبع \"لا تحسب\"", "expect": {"kind": "confirm", "questionIncludes": "اطبع"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "لا تحسب"}},
+        {"text": "اطبع \"اقتبس \\\"لا تحسب\\\" حرفيًا\"", "expect": {"kind": "confirm", "questionIncludes": "اطبع"}}
       ]
     }
   ]
