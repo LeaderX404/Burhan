@@ -810,6 +810,145 @@
       ]
     },
     {
+      "id": "msa-clitic-masculine-plural-forms",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "confirmation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
+        {"action": "command", "text": "اعرضهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
+        {"action": "command", "text": "أظهرهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
+        {"action": "command", "text": "اقرأهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}}
+      ]
+    },
+    {
+      "id": "msa-clitic-feminine-plural-forms",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "confirmation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
+        {"action": "command", "text": "اعرضهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
+        {"action": "command", "text": "أظهرهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
+        {"action": "command", "text": "اقرأهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}}
+      ]
+    },
+    {
+      "id": "egyptian-clitic-masculine-plural-forms",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "خزن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
+        {"action": "command", "text": "ورّينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}}
+      ]
+    },
+    {
+      "id": "egyptian-clitic-feminine-plural-forms",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "خزن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
+        {"action": "command", "text": "ورّينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}}
+      ]
+    },
+    {
+      "id": "msa-clitic-multiple-plural-antecedents-choice-confirm-cancel",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "context", "reference", "ambiguity", "confirmation", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ليكن المهندسون مهندسون جاهزون", "expect": {"kind": "confirm", "questionIncludes": "«ليكن المهندسون مهندسون جاهزون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
+        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة المهندسون", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مهندسون جاهزون"}},
+        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
+        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-plural-clitic-no-reference-abstains",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "context", "reference", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اقرأهم", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-plural-clitic-singular-antecedent-abstains",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-plural-clitic-unknown-number-abstains",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity", "dialect-vocabulary"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "خزن مخزون أحمد وسليم", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن مخزون أحمد وسليم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيهم", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-feminine-plural-clitic-masculine-antecedent-abstains",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "plural", "gender", "context", "reference", "ambiguity", "dialect-vocabulary"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "خزن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيهن", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-singular-clitic-plural-antecedent-abstains",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعه", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
       "id": "msa-clitic-no-reference-abstains",
       "locale": "msa",
       "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity"],
