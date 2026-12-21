@@ -48,6 +48,23 @@ BURHAN_BUILD_ONLY=1 sh build_and_run.sh
 باستخدام المحرك ذاته والبذرة المثبتة دون عملية Rust أو أداة خارجية.
 راجع [تقدم P2 وحدوده](docs/P2_RUST_MIGRATION.md).
 
+## حزم التطبيقات وBFS1 على Linux/x86-64
+
+تنتج البذرة الأصلية حزم BRHAPP1 وتنفذها بلا المصدر ولا Rust أو Node.
+تستخدم مقاطعة INT 31h داخل المحاكي الحالي ومشغّل القيم الموجود، مع
+خدمة التجميع 57. يدعم BFS1 صورة بيانات عادية صريحة بحجم 10 MiB:
+
+```sh
+./linux/x86_64/seed1 --package apps/qiyas.burhan /tmp/qiyas.brh
+printf 'كل إنسان فان\nسقراط إنسان\n' | ./linux/x86_64/seed1 --run-package /tmp/qiyas.brh
+# لصورة بيانات جديدة فقط:
+test ! -e /tmp/burhan-data.img && truncate -s 10485760 /tmp/burhan-data.img
+./linux/x86_64/seed1 --package apps/daftar.burhan /tmp/daftar.brh
+./linux/x86_64/seed1 --run-package /tmp/daftar.brh --bfs /tmp/burhan-data.img
+```
+
+راجع [P3 وحدود توافق الحزم](docs/P3_RUST_MIGRATION.md) و[بوابات الجاهزية للتشغيل](docs/OPERATIONAL_READINESS.md).
+
 يدعم برهان أيضًا [مدير حزم مصدر محليًا](tools/حزم/README.md)، متميزًا عن
 حزم التطبيقات الثنائية BRHAPP1.
 

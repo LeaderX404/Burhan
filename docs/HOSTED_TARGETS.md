@@ -12,9 +12,9 @@
 
 ## Linux/x86-64: البناء والتدقيق
 
-كانت بذرة P0 بحجم 193388 بايت. بذرة P2 الحالية `linux/x86_64/seed1` حجمها 350792 بايت (تضم محرك الضيف وخدمة 57). بصمتها:
+كانت بذرة P0 بحجم 193388 بايت. بذرة P3 الحالية `linux/x86_64/seed1` حجمها 408800 بايت (تضم محرك الضيف وخدمة 57 وقارئ/كاتب BRHAPP1 ونقل BFS1). بصمتها:
 
-`5191d9cd98eb041a873385d44ee180806ea9e1a8f0ef383317d5c6277b140c1d`
+`ee0def33b9e5b6249b3e86d8662406f38d107f6a4b75351faaa30f9313b5e33a`
 
 - المحلل المشترك `apps/compiler.burhan` ومشغّل `linux/x86/runtime.burhan` هما مصدر اللغة.
 - `core.burhan` يصدر تعليمات x86-64 لنواة التشغيل. المؤشرات وقيم النواة كلمات من 32 بت في نطاق منخفض؛ تستخدم سجلات المعالج ومكدسه عناوين 64 بت. الأعداد اللغوية الصحيحة signed-i64 والعشرية binary64 وفق عقد المشغّل الحالي.
@@ -27,7 +27,7 @@
 sh linux/x86_64/verify.sh
 sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm /tmp/burhan-cross
 cmp linux/x86_64/seed1 /tmp/burhan-cross/seed
-BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_x64.test.mjs tests/stage1_service.test.mjs
+BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_x64.test.mjs tests/stage1_service.test.mjs tests/linux_package.test.mjs
 ```
 
 ## Linux/AArch64: بوابة تجريبية لا يجوز تجاوزها

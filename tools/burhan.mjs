@@ -24,12 +24,16 @@ try {
     throw new Error("This native tool entry point currently requires Linux x86-64");
   if (command === "check" && args.length === 1) runProgram(seed, ["--check", resolve(args[0])]);
   else if (command === "compile" && args.length === 2) runProgram(seed, [resolve(args[0]), "-o", resolve(args[1])]);
+  else if (command === "package" && args.length === 2)
+    runProgram(seed, ["--package", resolve(args[0]), resolve(args[1])]);
+  else if (command === "run-package" && (args.length === 1 || (args.length === 3 && args[1] === "--bfs")))
+    runProgram(seed, ["--run-package", resolve(args[0]), ...(args.length === 3 ? ["--bfs", resolve(args[2])] : [])]);
   else if (command === "run" && args.length >= 1) {
     hosted(args[0], args.slice(1));
   } else if (["--run-stage1", "--emit-stage1", "--self-host", "--reproduce-from", "--bios-image"].includes(command)) {
     stage1([command, ...args]);
   } else {
-    throw new Error("Usage: node tools/burhan.mjs check SOURCE | compile SOURCE ELF | run SOURCE [ARGS...] | --emit-stage1 SOURCE OUTPUT | --run-stage1 SOURCE | --self-host [OUTPUT] | --bios-image SOURCE IMAGE [--run]");
+    throw new Error("Usage: node tools/burhan.mjs check SOURCE | compile SOURCE ELF | package SOURCE OUTPUT.brh | run-package PACKAGE [--bfs IMAGE] | run SOURCE [ARGS...] | --emit-stage1 SOURCE OUTPUT | --run-stage1 SOURCE | --self-host [OUTPUT] | --bios-image SOURCE IMAGE [--run]");
   }
 } catch (error) {
   console.error(error.message);
