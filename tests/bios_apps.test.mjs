@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import test, { before, after } from "node:test";
+import { exerciseA20 } from "./bios-a20.mjs";
 import { invokeLinux, unavailable, rv32, wasm, x64, arm64 } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
@@ -79,6 +80,7 @@ test("BIOS application compiler: three identical native generations and regenera
     const disk=path("gen"+n+".img");
     checked(build(previous,compiler,disk));
     const output=checked(boot(disk),33);
+    if(n===1) await exerciseA20(disk,dir,boot,output);
     assert.deepEqual(hex(output),baseline);
     await writeFile(path(next),output);
     previous=path(next);
@@ -381,11 +383,13 @@ test("BFS1: missing file, corrupt metadata and UTF-32 scalar are not silent",asy
   // Foreign data, truncated-length claim, and invalid Unicode scalar.
   sector(initial,3).fill(0xa5);
   const badLength=record("د","نص",4);badLength.writeUInt32LE(0xffffffff,16);badLength.copy(sector(initial,4));
+  const badWrap=record("ح","ن",8);badWrap.writeUInt32LE(2,12);badWrap.writeUInt32LE(0xfffffffe,16);badWrap.copy(sector(initial,8));
+  const badName=record("ط","ن",9);badName.writeUInt32LE(0xffffffff,12);badName.writeUInt32LE(1,16);badName.copy(sector(initial,9));
   const badScalar=record("ه","ن",5);badScalar.writeUInt32LE(0xd800,24);badScalar.copy(sector(initial,5));
   const badSum=record("و","ن",6);badSum.writeUInt32LE(7,8);badSum.copy(sector(initial,6));
   const data=await dataDisk("bfs-corrupt",initial);
   assert.match(await bfsBoot(data,"فتح\nز\n",35),/الملف غير موجود/u);
-  for(const name of ["ج","د","ه","و"]){
+  for(const name of ["ج","د","ه","و","ح","ط"]){
     assert.match(await bfsBoot(data,"موجود\n"+name+"\n",35),/سجل BFS تالف/u);
     assert.match(await bfsBoot(data,"حفظ\n"+name+"\nنص",35),/مشغول بسجل/u);
   }

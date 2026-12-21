@@ -12,9 +12,8 @@ export const catalog = new Map([
 const limit = 196607;
 const libPath = fileURLToPath(new URL("../apps/lib/", import.meta.url));
 
-async function load(path, max) {
-  const file = await open(path, "r");
-  try {
+// Export the descriptor-level read for a deterministic short-read regression.
+export async function readStableSource(file, max) {
     const stat = await file.stat();
     if (!stat.isFile() || stat.size > max) throw new Error("تجاوز حجم المصدر أو أن المسار ليس ملفًا.");
     const bytes = Buffer.alloc(stat.size + 1);
@@ -24,8 +23,14 @@ async function load(path, max) {
       if (!bytesRead) break;
       at += bytesRead;
     }
-    if (at > stat.size) throw new Error("تغيّر المصدر أثناء القراءة.");
+    if (at !== stat.size) throw new Error("تغيّر المصدر أثناء القراءة.");
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes.subarray(0, at));
+}
+
+async function load(path, max) {
+  const file = await open(path, "r");
+  try {
+    return await readStableSource(file, max);
   } finally {
     await file.close();
   }

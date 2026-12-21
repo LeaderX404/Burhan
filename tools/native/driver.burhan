@@ -360,7 +360,7 @@
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
     أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-elf NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -497,6 +497,25 @@
             أد_خطأ_وسائط()
         نهاية
         أد_سطر(1،أد_وصل(أد_وصل(أد_هاش(أ1)،"  ")،أ1))
+    وإلا إن أد_مساوي(أمره،"verify-bios-image")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        # Host-side integrity only: the expected digest must come from
+        # outside the image. This is not a secure boot or a signature gate.
+        أد_يلزم(أد_طول_خام(أ2)==64،"expected 64-digit trusted SHA-256")
+        اجعل ف = نداء(2،أ1،131072+2048،0)
+        إن ف<0
+            أد_فشل("cannot open BIOS image without following symlink")
+        نهاية
+        اجعل حجم = نداء(8،ف،0،2)
+        إن (حجم!=1048576 و حجم!=10485760) أو نداء(8،ف،510،0)!=510
+            أد_فشل("invalid BIOS image geometry")
+        نهاية
+        أد_يلزم(أد_اقرأ(ف،570425344،2)==2 و بايت(570425344)==85 و بايت(570425345)==170،"invalid BIOS signature")
+        أد_يلزم(نداء(8،ف،0،0)==0،"cannot rewind BIOS image")
+        أد_يلزم(أد_مساوي(أد_هاش_واصف(ف)،أ2)،"BIOS image SHA-256 mismatch")
+        أد_سطر(1،"PASS BIOS image SHA-256; host integrity only, not secure boot")
     وإلا إن أد_مساوي(أمره،"stdlib-package")
         إن ن!=1
             أد_خطأ_وسائط()

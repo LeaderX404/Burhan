@@ -129,6 +129,17 @@ test("BFS1 rejects missing opt-in, wrong geometry, symlinks, collisions and corr
   reject(run(writer,"",disk),/تالف/u);assert.deepEqual(readFileSync(disk),image);
 });
 
+test("BFS1 rejects overflowing 32-bit length claims before touching record data",()=>{
+  const name="أ", probe=pack('اطبع_سطر موجود("أ")'), writer=pack('احفظ("أ"،"جديد")');
+  for (const [n,m] of [[1,0xffffffff],[2,0xfffffffe],[0xffffffff,1],[32,0x7fffffff]]) {
+    const image=Buffer.alloc(diskSize), sector=record(name,"نص",1);
+    sector.writeUInt32LE(n,12); sector.writeUInt32LE(m,16); put(image,1,sector);
+    const disk=path("overflow-"+n+"-"+m+".img");writeFileSync(disk,image);
+    reject(run(probe,"",disk),/تالف/u);
+    reject(run(writer,"",disk),/مشغول بسجل/u);
+    assert.deepEqual(readFileSync(disk),image);
+  }
+});
 test("valid-looking package with an unbalanced value stack is rejected",()=>{
   const file=path("unbalanced.brh");writeFileSync(file,fixture(flat(svc(1),stop)));
   const r=run(file);reject(r,/توقف غير سليم/u);assert.equal(r.stdout,"");
