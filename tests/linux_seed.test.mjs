@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
-import { linkedSeed } from "./reference/linux/x86/seed.mjs";
 
 const root = new URL("../", import.meta.url);
 const seed = fileURLToPath(new URL("linux/x86/seed1",root));
@@ -67,8 +66,11 @@ test("seed1 compiles qiyas with embedded imports and self-hosts three identical 
   assert.equal(built.status, 0, built.stderr?.toString());
   const linked = invoke(link, [fileURLToPath(root),(await runtimeFiles()).path], dir);
   assert.equal(linked.status, 0, linked.stderr?.toString());
-  // The independent JS implementation is an oracle only, never a build input.
-  assert.deepEqual(linked.stdout, Buffer.from(await linkedSeed((await runtimeFiles()).hex)));
+  // Independent frozen source-linker vector, qualified against the prior JS
+  // oracle and the native cross linker byte for byte (P26).
+  assert.equal(linked.stdout.length,142368);
+  assert.equal(createHash("sha256").update(linked.stdout).digest("hex"),
+    "fccbff738ba5fdc34c183e23ab6f1d5f20220628b08b4ad3eded9f97f152823e");
   await writeFile(join(dir,"compiler.burhan"),linked.stdout);
   const second=invoke(seed,["compiler.burhan","seed2"],dir);
   assert.equal(second.status,0,second.stderr?.toString());

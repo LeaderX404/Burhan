@@ -153,6 +153,10 @@
     اجعل أصل = أد_من_جذر(أد_اسم_هدف(هدف))
     أد_تحقق_بذرة(أصل،بذ)
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
+    إن أد_مساوي(هدف،"i386")
+        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"compiler.burhan"))==142368 و أد_مساوي(أد_هاش(أد_مسار(مس،"compiler.burhan"))،"fccbff738ba5fdc34c183e23ab6f1d5f20220628b08b4ad3eded9f97f152823e")،"i386 linked source independent reference digest")
+        أد_سطر(1،"PASS i386 independent linked source reference: 142368 bytes")
+    نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
 دالة أد_اختبار_حزم(خ)
@@ -508,4 +512,113 @@
     أد_نفذ(أد_حجج(أداة،"run"،أد_من_جذر("apps/qiyas.burhan")،0،0،0)،أد_من_جذر("tests/native/wasm-qiyas.input.txt")،خرج،0)
     أد_قارن(أد_من_جذر("tests/native/wasm-qiyas.expected.txt")،خرج)
     أد_سطر(1،"PASS independent BXM1 raw request/response, CPU, Stage-1 record, exact counters, deterministic BIOS image")
+نهاية
+
+# A20 qualification: preserve the independent exact byte patterns and patch
+# only test disk copies. A successful build never substitutes for actual boot.
+دالة أد_A20_بحث(ع،ن،سد)
+    اجعل م = أد_طول_خام(سد)//2
+    اجعل ي = 0
+    طالما ي<=ن-م
+        اجعل ج = 0
+        طالما ج<م و بايت(ع+ي+ج)==16*أد_رقم_سد(بايت(سد+2*ج))+أد_رقم_سد(بايت(سد+2*ج+1))
+            اجعل ج = ج+1
+        نهاية
+        إن ج==م
+            أرجع ي
+        نهاية
+        اجعل ي = ي+1
+    نهاية
+    أرجع -1
+نهاية
+دالة أد_A20_صور(قرص،خ)
+    اجعل ن = أد_حجم_ملف(قرص)
+    أد_يلزم(ن>=2560 و ن<=16777216،"A20 image geometry")
+    اجعل ع = أد_حجز(ن)
+    أد_جزء_ملف(قرص،0،ع،ن)
+    اجعل قسم = ع+512
+    أد_يلزم(أد_A20_بحث(قسم،2048،"fae8")>=0،"A20 guard start missing")
+    اجعل سريع = أد_A20_بحث(قسم،2048،"e49224fe0c02e692")
+    اجعل بديل = أد_A20_بحث(قسم،2048،"1e06505351525657fbb80124cd15fa5f5e5a595b58071f")
+    اجعل تحقق = أد_A20_بحث(قسم،2048،"8a1c268a3dc6040026c605ff803cff")
+    أد_يلزم(سريع>2 و بديل>سريع و تحقق>بديل،"A20 exact check sequence missing")
+    أد_يلزم(بايت(قسم+سريع-2)==117 و بايت(قسم+بديل-2)==117،"A20 branch opcodes differ")
+    اجعل أ = بايت(قسم+سريع-1)
+    اجعل ب = بايت(قسم+بديل-1)
+    اجعل خ = أد_مطلق(خ)
+    أد_مجلد_جديد(خ)
+    ضع_بايت(قسم+سريع-2،144)
+    ضع_بايت(قسم+سريع-1،144)
+    ضع_بايت(قسم+بديل-2،144)
+    ضع_بايت(قسم+بديل-1،144)
+    اجعل واصف = أد_إنشاء(أد_مسار(خ،"a20-force-bios.img"))
+    أد_كتابة_تام(واصف،ع،ن)
+    أد_أغلق(واصف)
+    ضع_بايت(قسم+سريع-2،117)
+    ضع_بايت(قسم+سريع-1،أ)
+    ضع_بايت(قسم+بديل-2،117)
+    ضع_بايت(قسم+بديل-1،ب)
+    ضع_بايت(قسم+تحقق+12،49)
+    ضع_بايت(قسم+تحقق+13،192)
+    ضع_بايت(قسم+تحقق+14،144)
+    اجعل واصف = أد_إنشاء(أد_مسار(خ،"a20-force-failure.img"))
+    أد_كتابة_تام(واصف،ع،ن)
+    أد_أغلق(واصف)
+    أد_سطر(1،"PASS A20 exact fallback and forced-failure images")
+نهاية
+دالة أد_A20_إقلاع(مشغل،قرص،ذاكرة،خرج،خطأ،مهلة)
+    اجعل ي = 0
+    طالما بايت(قرص+ي)!=0
+        أد_يلزم(بايت(قرص+ي)!=44،"A20 image path must not contain a comma")
+        اجعل ي = ي+1
+    نهاية
+    اجعل ح = أد_حجز(320)
+    أد_TLS_أضف(ح،أد_مطلق(مشغل))
+    أد_TLS_أضف(ح،"-machine")
+    أد_TLS_أضف(ح،"pc,accel=tcg")
+    أد_TLS_أضف(ح،"-m")
+    أد_TLS_أضف(ح،ذاكرة)
+    أد_TLS_أضف(ح،"-display")
+    أد_TLS_أضف(ح،"none")
+    أد_TLS_أضف(ح،"-monitor")
+    أد_TLS_أضف(ح،"none")
+    أد_TLS_أضف(ح،"-net")
+    أد_TLS_أضف(ح،"none")
+    أد_TLS_أضف(ح،"-no-reboot")
+    أد_TLS_أضف(ح،"-drive")
+    أد_TLS_أضف(ح،أد_وصل("format=raw,file="،قرص))
+    أد_TLS_أضف(ح،"-vga")
+    أد_TLS_أضف(ح،"none")
+    أد_TLS_أضف(ح،"-serial")
+    أد_TLS_أضف(ح،"stdio")
+    أد_TLS_أضف(ح،"-device")
+    أد_TLS_أضف(ح،"isa-debug-exit,iobase=0xf4,iosize=4")
+    أرجع أد_تشغيل_قنوات_حد(ح،0،خرج،خطأ،0،مهلة)
+نهاية
+دالة أد_A20_تحقق(مشغل،قرص،متوقع،ذاكرة،خ)
+    اجعل خ = أد_مطلق(خ)
+    اجعل مهلة = 180
+    إن أد_مساوي(ذاكرة،"16M")
+        اجعل مهلة = 60
+    وإلا
+        أد_يلزم(أد_مساوي(ذاكرة،"128M")،"A20 memory profile must be 16M or 128M")
+    نهاية
+    أد_A20_صور(قرص،خ)
+    اجعل خرج = أد_مسار(خ،"fallback.serial")
+    أد_يلزم(أد_A20_إقلاع(مشغل،أد_مسار(خ،"a20-force-bios.img")،ذاكرة،خرج،أد_مسار(خ،"fallback.err")،مهلة)==33،"A20 forced fallback exit")
+    أد_قارن(خرج،متوقع)
+    اجعل خرج = أد_مسار(خ،"failure.serial")
+    أد_يلزم(أد_A20_إقلاع(مشغل،أد_مسار(خ،"a20-force-failure.img")،ذاكرة،خرج،أد_مسار(خ،"failure.err")،مهلة)==41،"A20 forced failure exit")
+    أد_يلزم(أد_حجم_ملف(خرج)==0،"A20 failure executed payload")
+    أد_سطر(1،"PASS actual BIOS A20 fallback and fail-closed boot")
+نهاية
+
+
+# The exact output of the independent retired fixture generator.
+دالة أد_A20_بصمات(أ،ب)
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"f53312d646c3478d814c4c3e70aa230f1be315da347461b49d2ba7a990624a09")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"d0a55a41e565cae36883f6f3331ad68c85afd26f9ed04050cee4c0a66edea34b")،"application A20 failure vector")
+    أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية

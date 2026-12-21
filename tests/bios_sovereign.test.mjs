@@ -8,11 +8,10 @@ import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { exerciseA20 } from "./bios-a20.mjs";
 import { invokeLinux, unavailable, x64, arm64, rv32, wasm } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
-const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
+const qemu=process.env.QEMU_SYSTEM_I386??"/usr/bin/qemu-system-i386";
 const systemAvailable=spawnSync(qemu,["--version"],{stdio:"ignore"}).status===0;
 const skip=unavailable || (!systemAvailable?"QEMU system i386 unavailable":false);
 if (arm64 || rv32 || wasm) throw new Error("BIOS host requires i386 or x86-64");
@@ -98,7 +97,10 @@ test("BIOS: Burhan-built disk loader, three identical Stage-1 generations and re
   const result=boot(app);
   assert.equal(result.status,33,result.stderr.toString());
   assert.equal(result.stdout.toString(),"سيادةسيادةسيادة");
-  await exerciseA20(app,dir,boot,result.stdout);
+  const a20Expected=join(dir,"a20.expected");
+  await writeFile(a20Expected,result.stdout,{flag:"wx"});
+  okay(spawnSync(join(root,"tools/burhan"),["verify-bios-a20",qemu,app,a20Expected,"16M",join(dir,"a20-proof")],
+    {env:{PATH:"/not-present"},timeout:125000,maxBuffer:8*1024*1024}));
 
   // Generate the VGA renderer from its Burhan source, not a prebuilt blob.
   const linkCore=join(dir,"link-core"),coreSource=join(dir,"core.burhan"),core=join(dir,"core");

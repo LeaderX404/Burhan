@@ -8,11 +8,10 @@ import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import test, { before, after } from "node:test";
-import { exerciseA20 } from "./bios-a20.mjs";
 import { invokeLinux, unavailable, rv32, wasm, x64, arm64, qemu as userQemu } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../", import.meta.url));
-const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
+const qemu=process.env.QEMU_SYSTEM_I386??"/usr/bin/qemu-system-i386";
 const options={timeout:180000,maxBuffer:8*1024*1024};
 let workspace, dir, runtime, seed3, core, empty;
 let counter=0;
@@ -80,7 +79,12 @@ test("BIOS application compiler: three identical native generations and regenera
     const disk=path("gen"+n+".img");
     checked(build(previous,compiler,disk));
     const output=checked(boot(disk),33);
-    if(n===1) await exerciseA20(disk,dir,boot,output);
+    if(n===1) {
+      const a20Expected=path("a20.expected");
+      await writeFile(a20Expected,output,{flag:"wx"});
+      checked(spawnSync(join(root,"tools/burhan"),["verify-bios-a20",qemu,disk,a20Expected,"128M",path("a20-proof")],
+        {...options,env:{PATH:"/not-present"},timeout:365000}));
+    }
     assert.deepEqual(hex(output),baseline);
     await writeFile(path(next),output);
     previous=path(next);
