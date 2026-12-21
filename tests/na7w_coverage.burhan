@@ -1,0 +1,76 @@
+# Native counterpart of na7w_coverage.test.mjs. The same JSON corpus is data,
+# and every turn serializes and reloads the real application's state.
+دالة يلزم_حوار(شرط، بيان)
+    إن ليس شرط
+        ارفض("na7w regression: " + بيان)
+    نهاية
+نهاية
+دالة حالة_حوار(حالة)
+    أرجع حو_حالة(حو_حزم(حالة))
+نهاية
+اجعل وثيقة = اقرأ_JSON(لينكس_اقرأ_ملف(لينكس_وسيط(1)))
+يلزم_حوار(وثيقة["نجاح"]، "valid JSON corpus")
+اجعل مجموعة = وثيقة["قيمة"]
+يلزم_حوار(مجموعة["version"] == 1، "corpus version")
+اجعل حالات = مجموعة["cases"]
+يلزم_حوار(طول(حالات)>0، "nonempty corpus")
+اجعل هويات = []
+اجعل ظواهر = []
+اجعل شرائح = []
+لكل حالة في حالات
+    اجعل اسم = حالة["id"]
+    يلزم_حوار(ليس يحتوي(هويات، اسم)، "unique case ID: " + اسم)
+    أضف(هويات، اسم)
+    لكل ظاهرة في حالة["phenomena"]
+        أضف(ظواهر، ظاهرة)
+    نهاية
+    أضف(شرائح، حالة["locale"] + "/" + حالة["status"])
+    اجعل سجل = حو_حالة("")
+    لكل خطوة في حالة["steps"]
+        اجعل وصف = اسم + ": " + خطوة["text"]
+        اجعل جواب = حو_خفض(حالة_حوار(سجل)، خطوة["action"]، خطوة["text"])
+        اجعل سجل = جواب[1]
+        اجعل متوقع = خطوة["expect"]
+        يلزم_حوار(جواب[0] == متوقع["kind"]، وصف + " kind")
+        إن يحتوي(مفاتيح(متوقع)، "questionIncludes")
+            يلزم_حوار(يحتوي(جواب[2]، متوقع["questionIncludes"])، وصف + " question")
+        نهاية
+        إن يحتوي(مفاتيح(متوقع)، "output")
+            يلزم_حوار(جواب[3] == متوقع["output"]، وصف + " output")
+        نهاية
+        إن حالة["status"] == "expected-abstain"
+            يلزم_حوار(جواب[0] != "done" و جواب[3] == ""، وصف + " abstain")
+        نهاية
+        إن خطوة["action"] == "command" و جواب[0] == "confirm"
+            يلزم_حوار(جواب[3] == "" و جواب[4] == ""، وصف + " no premature execution")
+        نهاية
+    نهاية
+    اطبع_سطر "PASS "، اسم
+نهاية
+لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"]
+    يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
+نهاية
+لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]
+    يلزم_حوار(يحتوي(شرائح، شريحة)، "corpus slice " + شريحة)
+نهاية
+# Regression for PR 59: choice is not confirmation; learn only on commit.
+اجعل جواب = حو_خفض(حو_حالة("")، "command"، "اكتوب مرحبا")
+يلزم_حوار(جواب[0] == "repair"، "unknown typo")
+اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "نعم")
+يلزم_حوار(جواب[0] == "repair"، "premature confirmation")
+اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "1")
+يلزم_حوار(جواب[0] == "confirm" و جواب[3] == ""، "numbered selection")
+اجعل سجل = حو_حزم(جواب[1])
+اجعل ملغى = حو_خفض(حو_حالة(سجل)، "reply"، "لا")
+يلزم_حوار(حو_خفض(حالة_حوار(ملغى[1])، "command"، "اكتوب جديد")[0] == "repair"، "cancel must not learn")
+اجعل جواب = حو_خفض(حو_حالة(سجل)، "reply"، "نعم")
+يلزم_حوار(جواب[0] == "done" و جواب[3] == "مرحبا"، "confirmed execution")
+اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "command"، "اكتوب جديد")
+يلزم_حوار(جواب[0] == "confirm" و جواب[3] == ""، "learn original spelling")
+لكل طلب في ["كل إنسان فان. سقراط إنسان."، "كل إنسان فان. سقراط إنسان"]
+    اجعل جواب = حو_خفض(حو_حالة("")، "command"، طلب)
+    يلزم_حوار(جواب[0] == "confirm"، "syllogism punctuation")
+    اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "نعم")
+    يلزم_حوار(جواب[0] == "done" و جواب[3] == "سقراط فان"، "syllogism result")
+نهاية
+اطبع_سطر "PASS native na7w corpus: "، طول(حالات)، " cases, plus alias and logic regressions"

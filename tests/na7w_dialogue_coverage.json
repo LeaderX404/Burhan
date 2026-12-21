@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "msa-polite-print",
+      "locale": "msa",
+      "phenomena": ["politeness", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "من فضلك اطبع مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-formal-write-request",
+      "locale": "msa",
+      "phenomena": ["politeness", "display", "conjugation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "أرجو أن اكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-present-say",
+      "locale": "msa",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "تقول لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-present-write",
+      "locale": "msa",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "تكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-present-print",
+      "locale": "msa",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "تطبع لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-diacritic-say",
+      "locale": "msa",
+      "phenomena": ["orthography", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "قُل لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-question-request-calculation",
+      "locale": "msa",
+      "phenomena": ["question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "هل يمكنك أن تحسب لي 2 زائد 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 2+3»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "msa-question-arabic-digits",
+      "locale": "msa",
+      "phenomena": ["question", "calculation", "arabic-digits"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "كم حاصل جمع ٢ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٢+٣»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "msa-question-subtraction",
+      "locale": "msa",
+      "phenomena": ["question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "كم يساوي 8 ناقص 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 8-3»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "msa-question-multiplication",
+      "locale": "msa",
+      "phenomena": ["question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ما ناتج 5 ضرب 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 5*2»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "10"}}
+      ]
+    },
+    {
+      "id": "msa-division-command",
+      "locale": "msa",
+      "phenomena": ["calculation", "imperative"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اقسم 6 على 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 6/2»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "3"}}
+      ]
+    },
+    {
+      "id": "msa-repeat-polite",
+      "locale": "msa",
+      "phenomena": ["politeness", "repetition", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "من فضلك كرر لي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-request-calculate-masculine",
+      "locale": "egyptian",
+      "phenomena": ["question", "conjugation", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "عايزك تحسبلي ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
+      ]
+    },
+    {
+      "id": "egyptian-request-calculate-feminine",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "عايزة احسب ٦ زائد ١", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٦+١»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-calculation",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تحسبلي 3 زائد 4؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+4»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
+      ]
+    },
+    {
+      "id": "egyptian-needs-calculation",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "محتاجك تحسبلي ٣ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "egyptian-write-display",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اكتبلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-say-display",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "قللي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-show-display",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "وريني مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-print-display",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اطبعلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-show-me-display",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "أظهرلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "context-personal-pronoun-memory",
+      "locale": "msa",
+      "phenomena": ["pronoun", "context", "memory", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
+      ]
+    },
+    {
+      "id": "context-common-name-memory",
+      "locale": "msa",
+      "phenomena": ["pronoun", "context", "memory", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اسمي ليلى", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "ليلى"}}
+      ]
+    },
+    {
+      "id": "repair-explicit-choice-before-action",
+      "locale": "msa",
+      "phenomena": ["repair", "confirmation", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اكتوب مرحبا", "expect": {"kind": "repair", "questionIncludes": "اطبع مرحبا", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبا"}}
+      ]
+    },
+    {
+      "id": "confirmation-negative-cancels",
+      "locale": "msa",
+      "phenomena": ["negation", "confirmation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اطبع كلمة سر", "expect": {"kind": "confirm", "questionIncludes": "«اطبع كلمة سر»", "output": ""}},
+        {"action": "reply", "text": "لا", "expect": {"kind": "idle", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-negation-la",
+      "locale": "msa",
+      "phenomena": ["negation", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "لا تحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-negation-lan",
+      "locale": "msa",
+      "phenomena": ["negation", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "لن أحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-negation-not-print",
+      "locale": "msa",
+      "phenomena": ["negation", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "لا تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-negation-ma-sh",
+      "locale": "egyptian",
+      "phenomena": ["negation", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ما تحسبش 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-negation-mish",
+      "locale": "egyptian",
+      "phenomena": ["negation", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "مش عايز احسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-negation-balash",
+      "locale": "egyptian",
+      "phenomena": ["negation", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "بلاش تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-feminine-imperative-unsupported",
+      "locale": "msa",
+      "phenomena": ["conjugation", "gender", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اطبعي مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-plural-imperative-unsupported",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اطبعوا مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-feminine-write-unsupported",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "gender", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اكتبي مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-object-pronoun-unsupported",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اطبعها", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-ambiguous-arithmetic-question",
+      "locale": "msa",
+      "phenomena": ["question", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "هل الحساب 2 زائد 3؟", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-capability-question-unsupported",
+      "locale": "msa",
+      "phenomena": ["question", "intent"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "هل أنت قادر على طباعة مرحبًا؟", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-incomplete-calculation",
+      "locale": "msa",
+      "phenomena": ["underspecified", "calculation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "احسب 2 زائد", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-mixed-actions",
+      "locale": "msa",
+      "phenomena": ["mixed-intent", "calculation", "display"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "احسب 2 زائد 3 ثم اطبع النتيجة", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-external-file-request",
+      "locale": "msa",
+      "phenomena": ["scope", "external-action"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "افتح الملف الخاص بي", "expect": {"kind": "repair", "questionIncludes": "لا يفتح هذا الحوار ملفات أو روابط", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-unresolved-pronoun",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "context", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اعملها", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    }
+  ]
+}

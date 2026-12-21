@@ -1,0 +1,7 @@
+# Link only the real dialogue functions with the independent native assertions.
+اجعل مصدر = لينكس_اقرأ_ملف(لينكس_وسيط(1))
+اجعل أجزاء = قسم(مصدر، "\nاجعل مدخل = اقرأ()\n")
+إن طول(أجزاء) != 2
+    ارفض("na7w entry boundary changed")
+نهاية
+اطبع "استورد \"برهان/جيسون\"\n" + أجزاء[0] + "\n" + لينكس_اقرأ_ملف(لينكس_وسيط(2))

@@ -280,3 +280,15 @@
     أد_توقع_رفض(حج)
     أد_سطر(1،"PASS native argv, UTF-8 files, permissions, boundary size, preservation and exit")
 نهاية
+دالة أد_تحقق_نحو(خ)
+    اجعل خ = أد_مطلق(خ)
+    أد_مجلد_جديد(خ)
+    اجعل بذ = أد_بذرة()
+    اجعل رابط = أد_مسار(خ،"link-na7w")
+    اجعل مصدر = أد_مسار(خ،"na7w-tests.burhan")
+    اجعل برنامج = أد_مسار(خ،"na7w-tests")
+    أد_ترجمة(بذ،أد_من_جذر("tests/na7w_test_link.burhan")،رابط)
+    أد_خرج_أمر(رابط،أد_من_جذر("apps/na7w.burhan")،أد_من_جذر("tests/na7w_coverage.burhan")،0،مصدر)
+    أد_ترجمة(بذ،مصدر،برنامج)
+    أد_أمر(برنامج،أد_من_جذر("tests/na7w_dialogue_coverage.json")،0،0)
+نهاية
