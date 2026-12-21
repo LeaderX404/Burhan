@@ -333,6 +333,7 @@
     أد_تحقق_حزم_سلبية(أد_مسار(خ،"invalid-packages"))
     أد_تحقق_نحو(أد_مسار(خ،"na7w"))
     أد_تحقق_شبكة(أد_مسار(خ،"network"))
+    أد_تحقق_DNS(أد_مسار(خ،"dns"))
     أد_تحقق_TLS(أد_مسار(خ،"tls"))
     أد_تحقق_موافقة(أد_مسار(خ،"approvals"))
     أد_تحقق_ELF_مضيف(أد_مسار(خ،"elf"))
@@ -366,7 +367,7 @@
     أد_سطر(1،"verify-wasm-reference NODE NEW_DIR | rebuild-x64-wasm-reference NODE SEED NEW_DIR (independent oracle)")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
-    أد_سطر(1،"verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-bios-integrity NEW_DIR")
+    أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
@@ -463,6 +464,11 @@
             أد_خطأ_وسائط()
         نهاية
         أد_ضيف(أد_من_جذر("apps/logic.burhan")،0،0)
+    وإلا إن أد_مساوي(أمره،"verify-dns")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_DNS(أ1)
     وإلا إن أد_مساوي(أمره،"verify-bios-integrity")
         إن ن!=1
             أد_خطأ_وسائط()
