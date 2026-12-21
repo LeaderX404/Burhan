@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 const [directory, qemu = "qemu-riscv32"] = process.argv.slice(2);
-assert.ok(directory, "Pass the output directory from riscv/rv32i/rebuild.sh");
+assert.ok(directory, "Pass the output directory from tools/burhan verify-target rv32i RUNNER NEW_DIRECTORY (g3)");
 const invoke = (binary, args, input) => {
   const result = spawnSync(qemu, ["-cpu", "rv32i", binary, ...args], {
     input, env: { PATH: "/not-present" }, timeout: 180000, maxBuffer: 16 * 1024 * 1024,

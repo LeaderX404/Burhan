@@ -1,5 +1,7 @@
 # P3 — حزم BRHAPP1 وخدمات INT 31h وBFS1 على Linux/x86-64
 
+> توثيق تاريخي للمرحلة؛ أزيلت أوامر Shell القديمة في P15. [الأوامر الحالية](P15_NATIVE_TOOLCHAIN.md).
+
 ## التنفيذ
 
 - لم نعد كتابة مترجم الحزم ولا قارئها ولا ترميز BFS: يربط `link_seed.burhan` الكاتب الحالي `bios/i386/apps/package_emit.burhan`، ويربط `link_runtime.burhan` قارئ `package_runtime.burhan` وقواعد BFS من `bfs.burhan`. يثبت الرابط مواضع التكييف ويتوقف عند تغير العقد.

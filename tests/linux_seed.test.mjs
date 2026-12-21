@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
-import { linkedSeed } from "../linux/x86/seed.mjs";
+import { linkedSeed } from "./reference/linux/x86/seed.mjs";
 
 const root = new URL("../", import.meta.url);
 const seed = fileURLToPath(new URL("linux/x86/seed1",root));

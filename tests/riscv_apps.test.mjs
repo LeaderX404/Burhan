@@ -4,10 +4,10 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
-import { compileApplication, emit } from "../riscv/build.mjs";
-import { linkedCompiler, linkProgram } from "../riscv/link.mjs";
-import { emulateElf } from "../riscv/run.mjs";
-import { compile, runModule } from "../wasm/build.mjs";
+import { compileApplication, emit } from "./reference/riscv/build.mjs";
+import { linkedCompiler, linkProgram } from "./reference/riscv/link.mjs";
+import { emulateElf } from "./reference/riscv/run.mjs";
+import { compile, runModule } from "./reference/wasm/build.mjs";
 
 const read = name => readFile(new URL("../" + name, import.meta.url), "utf8");
 

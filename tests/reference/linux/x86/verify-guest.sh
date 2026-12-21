@@ -2,11 +2,12 @@
 # Run the CLI through Linux's own ELF loader in a minimal, offline x86 VM.
 set -eu
 if [ "$#" -ne 2 ] || [ ! -r "$1" ] || [ ! -r "$2" ]; then
-    echo 'Usage: sh linux/x86/verify-guest.sh BZIMAGE STATIC_BUSYBOX' >&2
+    echo 'Usage: sh tests/reference/linux/x86/verify-guest.sh BZIMAGE STATIC_BUSYBOX' >&2
     exit 2
 fi
 here=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
-root=$(CDPATH='' cd -P "$here/../.." && pwd)
+root=$(CDPATH='' cd -P "$here/../../../.." && pwd)
+here="$root/linux/x86"
 (cd "$here" && sha256sum -c SHA256SUMS)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

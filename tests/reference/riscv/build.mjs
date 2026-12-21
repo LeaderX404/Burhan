@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile, runModule } from "../wasm/build.mjs";
 import { linkedCompiler } from "./link.mjs";
 
-const here = name => new URL(name, import.meta.url);
+const here = name => new URL(name, new URL("../../../riscv/", import.meta.url));
 const seed = () => readFile(here("../wasm/compiler.wasm"));
 
 export async function runBurhan(source, input = "") {

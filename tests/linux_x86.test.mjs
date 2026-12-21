@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { linuxElf, loadLinuxEmitter } from "../linux/x86/build.mjs";
+import { linuxElf, loadLinuxEmitter } from "./reference/linux/x86/build.mjs";
 import { invokeLinux as run, qemu, unavailable } from "./linux-runner.mjs";
 
 const emitter = await loadLinuxEmitter();
@@ -130,7 +130,7 @@ test("CLI leaves existing outputs intact and creates no file for rejected source
   const dir = await mkdtemp(join(tmpdir(), "burhan-linux-cli-"));
   t.after(() => rm(dir, {recursive:true, force:true}));
   const good = fileURLToPath(new URL("../examples/linux_file.burhan", import.meta.url));
-  const build = fileURLToPath(new URL("../linux/x86/build.mjs", import.meta.url));
+  const build = fileURLToPath(new URL("./reference/linux/x86/build.mjs", import.meta.url));
   const bad = join(dir, "bad.burhan"), output = join(dir, "try");
   await writeFile(bad, "نداء_لينكس غير_معروف\n");
   assert.equal(execute(process.execPath, [build,bad,output]).status, 1);

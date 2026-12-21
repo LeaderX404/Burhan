@@ -4,8 +4,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { build, readBurhan, runBurhan } from "../riscv/build.mjs";
-import { verify } from "../riscv/verify.mjs";
+import { build, readBurhan, runBurhan } from "./reference/riscv/build.mjs";
+import { verify } from "./reference/riscv/verify.mjs";
 
 test("RV32I encoder matches golden words across instruction formats", async () => {
   const vectors = [

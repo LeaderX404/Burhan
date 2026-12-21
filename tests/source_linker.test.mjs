@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readStableSource } from "../tools/source-linker.mjs";
+import { readStableSource } from "./reference/tools/source-linker.mjs";
 
 // A real read() is allowed to return fewer bytes than requested. Model both
 // short chunks and an early EOF after fstat, deterministically (no races).

@@ -15,7 +15,7 @@
 node --test tests/bios_apps.test.mjs
 ```
 
-بديل المضيف على Linux/x86-64: `BURHAN_TEST_X64=1 sh bios/i386/apps/bootstrap.sh /tmp/burhan-bios`.
+بديل المضيف على Linux/x86-64: `./tools/burhan build-bios-apps /tmp/burhan-bios`.
 لا يحتاج هذا المضيف إلى QEMU user/i386؛ ما زال QEMU **system** لازمًا لاختبار الإقلاع.
 `./tools/burhan verify-bios-cross /tmp/burhan-bios-cross` يقارن بذرة BIOS ومشغّلها بالأثر التاريخي ويولّد صورتين متطابقتين، ولا يدّعي إقلاعهما.
 لا تُتخطى اختبارات الإقلاع إذا غاب QEMU. يترجم الاختبار الرابط والباني والمترجم
@@ -41,7 +41,7 @@ Seed-3 مولّد الشيفرة الخام، ويعيد هذا المولّد �
 ## التشغيل اليدوي
 
 ```sh
-sh bios/i386/apps/bootstrap.sh /tmp/burhan-bios
+./tools/burhan build-bios-apps /tmp/burhan-bios
 cd /tmp/burhan-bios
 printf '%s\n' 'اطبع_سطر "سيادة"' > hello.burhan
 # بناء قرص يشغّل المترجم الأصلي؛ مصدر التطبيق هو مدخله.

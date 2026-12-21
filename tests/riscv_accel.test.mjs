@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { emit } from '../riscv/build.mjs';
-import { linkProgram } from '../riscv/link.mjs';
-import { emulateElf } from '../riscv/run.mjs';
+import { emit } from './reference/riscv/build.mjs';
+import { linkProgram } from './reference/riscv/link.mjs';
+import { emulateElf } from './reference/riscv/run.mjs';
 
 // A framing-only fixture. It deliberately supplies no C implementation:
 // the real unaccelerated executable is tested by riscv_emulator.test.mjs / QEMU.

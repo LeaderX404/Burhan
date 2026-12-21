@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { root, seedPath, buildRunner, execute, requireHalt, compileStage1, readSource, reproduce, biosImage } from "../x86/run.mjs";
+import { root, seedPath, buildRunner, execute, requireHalt, compileStage1, readSource, reproduce, biosImage } from "./reference/x86/run.mjs";
 
 const directory = mkdtempSync(join(tmpdir(), "burhan-x86-tests-"));
 let runner, seed;

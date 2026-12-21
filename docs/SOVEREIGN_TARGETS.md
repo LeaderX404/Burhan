@@ -30,12 +30,12 @@ Stage-1 الخام لنمط BIOS في نتائج 19 ديسمبر. **تحديث 2
 ### إعادة التحقق
 
 ```sh
-sh verify_sovereign.sh
+./tools/burhan verify /tmp/burhan-proof
 # أو كل هدف منفردًا:
-sh linux/x86/verify.sh
-sh riscv/rv32/verify.sh
-sh riscv/rv32i/verify.sh
-sh wasm/sovereign/verify.sh
+./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-proof
+./tools/burhan verify-target rv32 /usr/bin/qemu-riscv32 /tmp/rv32-proof
+./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
+./tools/burhan verify-wasm-generations /tmp/wasm-proof
 node --test tests/bios_sovereign.test.mjs
 ```
 
@@ -87,8 +87,8 @@ JavaScript. Node adapter وbrowser adapter يقدمان بايتات وملفا�
 لا يُشغّلان أي مترجم مكتوب بغير برهان.
 
 ```sh
-node wasm/sovereign/run.mjs wasm/sovereign/seed1.wasm apps/qiyas.burhan /tmp/qiyas.wasm
-printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | node wasm/sovereign/run.mjs /tmp/qiyas.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm apps/qiyas.burhan /tmp/qiyas.wasm
+printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | ./tools/burhan run-wasm /tmp/qiyas.wasm
 ```
 
 `browser.mjs` يقدم نظام ملفات افتراضيًا معزولًا وواجهة runBrowser.
@@ -148,20 +148,19 @@ VGA وIRQ1 وATA/PIO في نطاق الاختبارات، ويُبنى الآن 
 
 ## P8 — بوابة تأهيل الأهداف المستهدفة
 
-على Linux/x86-64، بعد دمج P5 (PR #55؛ مصدر ARM64 الأصلي
-`d7fa1d1c41f80ced670752d9b8d41ecd80e0407d`):
+بعد P15 استُبدلت بوابة Shell بأوامر برهان الأصلية. على Linux/x86-64:
 
 ```sh
-sh verify_sovereign.sh --p8
+./tools/burhan verify-target rv32 /usr/bin/qemu-riscv32 /tmp/rv32-proof
+./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
+./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 /tmp/arm64-proof
+./tools/burhan verify-bios-cross /tmp/bios-cross
+BURHAN_TEST_X64=1 node --test tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs
 ```
 
-تحتاج QEMU system i386، وQEMU user لـ RV32 وAArch64، وNode.
-يمكن تحديد `QEMU_SYSTEM_I386` و`QEMU_RISCV32` و`QEMU_AARCH64`
-لتثبيت مسارات الأدوات، و`BIOS_VGA_ROM` لملف ROM عند الحاجة.
-تفشل البوابة إذا غاب محاكي أو تخطّي اختبار، ولا يُقبل توليد ELF
-المتقاطع بدل التنفيذ. يبقى الوضع الافتراضي للسكربت كما كان.
+تطلب الأوامر الأصلية تشغيل المترجمات في معمارية الهدف، وتفشل عند اختلاف البايتات أو غياب المشغّل. يظل مرجع إقلاع BIOS النظامي منفصلًا؛ تشترط بوابة CI أن تنجح كل اختباراته دون تخطٍّ. لا يعد توليد صورة القرص وحده إثباتًا للإقلاع.
 
-يوفر هذا الأمر تأهيلًا على المحاكيات وليس على أجهزة مادية. لا يفترض
+توفر هذه الأوامر تأهيلًا على المحاكيات وليس على أجهزة مادية. لا يفترض
 تكافؤ جميع خدمات التطبيقات أو المكتبات بين الأهداف، ولا يجعل نجاح تطبيقات
 BIOS أو RV32 إثباتًا لخدمات الذاكرة التاريخية أو BRHN؛ انظر
 [جرد P7](LEGACY_RUST_REFERENCE.md).

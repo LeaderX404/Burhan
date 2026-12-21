@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-const here = name => fileURLToPath(new URL(name, import.meta.url));
+const here = name => fileURLToPath(new URL(name, new URL("../../../../linux/x86/", import.meta.url)));
 const frontSink = 'اطبع صل(شيفرة, "\\n") + "\\n"';
 const builtins = '\nاجعل عمليات = {';
 export async function linkedLinuxCompiler() {

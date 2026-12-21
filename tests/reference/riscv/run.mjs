@@ -7,7 +7,7 @@ const modules = new Map();
 async function emulatorModule(source, acceleratedSvc) {
   if (!modules.has(acceleratedSvc)) {
     modules.set(acceleratedSvc, (async () => {
-      const seed = await readFile(new URL('../wasm/compiler.wasm', import.meta.url));
+      const seed = await readFile(new URL('../../../wasm/compiler.wasm', import.meta.url));
       return WebAssembly.compile(await compile(seed, source));
     })());
   }
@@ -21,7 +21,7 @@ export async function emulateElf(image, stdin = new Uint8Array(), { acceleratedS
   if (!(stdin instanceof Uint8Array) || stdin.length > 524288) {
     throw new Error('RV32I: حجم الإدخال خارج الحد.');
   }
-  let source = await readFile(new URL('./emulator.burhan', import.meta.url), 'utf8');
+  let source = await readFile(new URL('../../../riscv/emulator.burhan', import.meta.url), 'utf8');
   const binary = Buffer.from(image);
   let input = binary.toString('hex') + '\n';
   if (acceleratedSvc) {
@@ -49,7 +49,7 @@ export async function emulateElf(image, stdin = new Uint8Array(), { acceleratedS
     const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
     const metadata = decoder.decode(binary.subarray(data));
     input += '\n' + size + '\n' + [...metadata].length + '\n' + metadata + decoder.decode(stdin);
-    const services = await readFile(new URL('./services.burhan', import.meta.url), 'utf8');
+    const services = await readFile(new URL('../../../riscv/services.burhan', import.meta.url), 'utf8');
     const stub = /# @rv32-svc-standalone\n[\s\S]*?# @rv32-svc-end/u;
     if (!stub.test(source)) throw new Error('RV32I: نقطة ربط تسريع svc غير موجودة.');
     source = source.replace(stub, () => services.trimEnd());

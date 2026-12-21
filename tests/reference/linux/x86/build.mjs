@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile, runModule } from "../../wasm/build.mjs";
 
-const pathHere = name => fileURLToPath(new URL(name, import.meta.url));
+const pathHere = name => fileURLToPath(new URL(name, new URL("../../../../linux/x86/", import.meta.url)));
 export async function loadLinuxEmitter() {
   const [seed, source] = await Promise.all([
     readFile(pathHere("../../wasm/compiler.wasm")),
