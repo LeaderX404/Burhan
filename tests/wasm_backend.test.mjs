@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { compile, verify, runModule } from "../wasm/build.mjs";
+import { compile, verify, runModule } from "./reference/wasm/build.mjs";
 
 const seed = await readFile(new URL("../wasm/compiler.wasm", import.meta.url));
 

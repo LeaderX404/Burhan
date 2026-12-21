@@ -566,11 +566,11 @@ const packTransport = (() => {
   return packTransport;
 })();
 
-const root = new URL("../", import.meta.url);
-const seedPath = new URL("./compiler.wasm", import.meta.url);
+const root = new URL("../../../", import.meta.url);
+const seedPath = new URL("../../../wasm/compiler.wasm", import.meta.url);
 const linked = async () => {
   const front = await readFile(new URL("apps/compiler.burhan", root), "utf8");
-  const back = await readFile(new URL("./compiler_wasm.burhan", import.meta.url), "utf8");
+  const back = await readFile(new URL("../../../wasm/compiler_wasm.burhan", import.meta.url), "utf8");
   const sink = 'اطبع صل(شيفرة, "\\n") + "\\n"';
   assert(front.trimEnd().endsWith(sink), "The shared frontend's output hook changed");
   return back.trimEnd() + "\n\n" + front.trimEnd().slice(0, -sink.length) + "اطبع أصدر_واسم(شيفرة)\n";

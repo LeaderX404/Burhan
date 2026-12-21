@@ -25,13 +25,14 @@
 
 ```sh
 env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check
-sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm /tmp/burhan-cross
+./tools/burhan rebuild-x64-wasm-reference /usr/bin/node wasm/sovereign/seed1.wasm /tmp/burhan-cross
 cmp linux/x86_64/seed1 /tmp/burhan-cross/seed
 ./tools/burhan verify-elf /tmp/burhan-elf
 ./tools/burhan verify-files /tmp/burhan-files
 ./tools/burhan verify-stage1-service /tmp/burhan-service57
 ./tools/burhan verify-arm64-cross /tmp/burhan-arm64-cross
-BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_package.test.mjs
+./tools/burhan verify-runtime x64 /tmp/x64-runtime
+BURHAN_TEST_X64=1 node --test tests/linux_package.test.mjs
 ```
 
 ## Linux/AArch64: الاستضافة الذاتية تحت QEMU
@@ -39,12 +40,10 @@ BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_package.t
 المحلل والمشغّل مشتركان؛ خفض الكلمات يستخدم عمليات ARM64 الأصلية، الحساب العشري FP، وحساب الأعداد الصحيحة المركب من `riscv/rv32/numbers.burhan`؛ إخراج ELF64 EM_AARCH64 وصفحات 4 KiB. لا LLVM في مولّد الهدف. جسر الاستدعاء يحتفظ بمحاذاة SP إلى 16 بايت.
 
 ```sh
-sh linux/arm64/rebuild.sh linux/x86_64/seed1 /tmp/burhan-arm64
+./tools/burhan cross arm64 /tmp/burhan-arm64
 ./tools/burhan verify-arm64-cross /tmp/burhan-arm64-cross
-# يحتاج ARM64 Linux أو qemu-aarch64، ويفشل عند غيابهما.
-sh linux/arm64/verify.sh /tmp/burhan-arm64/seed
-# أو بناء الجيل الأول واختبار الأجيال الثلاثة على x86-64 مباشرة:
-sh linux/arm64/verify.sh
+# يبني الجيل الأول ثم يشغّل الأجيال الثلاثة عبر QEMU user:
+./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 /tmp/arm64-proof
 ```
 
 الجيل الأول هنا يولّد من المصدر بواسطة بذرة x86-64 الرسمية، وليس ملفًا
@@ -73,7 +72,7 @@ HTTP وBRHAPP1 وBFS وخدمة Stage-1 57 لم تُنقل إليه. QEMU user
 ## التشغيل من BIOS
 
 ```sh
-BURHAN_TEST_X64=1 sh bios/i386/apps/bootstrap.sh /tmp/burhan-bios
+./tools/burhan build-bios-apps /tmp/burhan-bios
 ./tools/burhan verify-bios-cross /tmp/burhan-bios-cross
 # يحتاج QEMU النظامي؛ لا يعتمد على محاكي user/i386 في هذا المسار.
 BURHAN_TEST_X64=1 node --test tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs

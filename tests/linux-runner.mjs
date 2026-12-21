@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { resolve, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 export const wasm = process.env.BURHAN_TEST_WASM === "1";
-const adapter = fileURLToPath(new URL("../wasm/sovereign/run.mjs",import.meta.url));
+const adapter = fileURLToPath(new URL("./reference/wasm/sovereign/run.mjs", import.meta.url));
 
 export const arm64 = process.env.BURHAN_TEST_ARM64 === "1";
 export const x64 = process.env.BURHAN_TEST_X64 === "1";

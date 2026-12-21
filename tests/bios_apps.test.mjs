@@ -9,9 +9,9 @@ import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import test, { before, after } from "node:test";
 import { exerciseA20 } from "./bios-a20.mjs";
-import { invokeLinux, unavailable, rv32, wasm, x64, arm64 } from "./linux-runner.mjs";
+import { invokeLinux, unavailable, rv32, wasm, x64, arm64, qemu as userQemu } from "./linux-runner.mjs";
 
-const root=fileURLToPath(new URL("../",import.meta.url));
+const root=fileURLToPath(new URL("../", import.meta.url));
 const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
 const options={timeout:180000,maxBuffer:8*1024*1024};
 let workspace, dir, runtime, seed3, core, empty;
@@ -65,7 +65,7 @@ before(async()=>{
   assert.equal(spawnSync(qemu,["--version"],{stdio:"ignore"}).status,0,"QEMU system i386 required");
   workspace=await mkdtemp(join(tmpdir(),"burhan-bios-app-"));
   dir=join(workspace,"build");
-  checked(spawnSync("sh",[join(root,"bios/i386/apps/bootstrap.sh"),dir],options));
+  checked(spawnSync(join(root,"tools/burhan"),x64?["build-bios-apps",dir]:["build-bios-apps-i386",userQemu??"native",dir],options));
   runtime=path("runtime.hex");
   empty=path("empty"); await writeFile(empty,"");
 });

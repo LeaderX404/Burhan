@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
 
 if (platform() !== "linux" || arch() !== "x64") throw new Error("Run on native Linux x86-64");
-const root=fileURLToPath(new URL("../../",import.meta.url));
-const here=fileURLToPath(new URL("./",import.meta.url));
+const root=fileURLToPath(new URL("../../../../", import.meta.url));
+const here=fileURLToPath(new URL("../../../../benchmarks/p0/", import.meta.url));
 const repeats=Number(process.env.BURHAN_BENCH_REPEATS??7);
 if (!Number.isInteger(repeats) || repeats<3 || repeats>100) throw new Error("Repeat count must be 3–100");
 const seeds=[{name:"burhan-x64",compiler:resolve(process.env.BURHAN_BENCH_SEED??join(root,"linux/x86_64/seed1")),ext:"burhan",flags:[]}];

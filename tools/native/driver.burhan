@@ -359,6 +359,10 @@
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
     أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
+    أد_سطر(1،"verify-wasm-reference NODE NEW_DIR | rebuild-x64-wasm-reference NODE SEED NEW_DIR (independent oracle)")
+    أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
+    أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
@@ -536,6 +540,67 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء("x64"،أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-target-runtime")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل مج = أد_مطلق(أد_وس(من+4))
+        أد_مجلد_جديد(مج)
+        أد_تشغيل_مجموعة_هدف(أ1،أ2،أد_مطلق(أ3)،أد_مسار(مج،"runtime-tests"))
+        إن أد_مساوي(أ1،"arm64")
+            أد_تطبيقات_ARM(أ1،أ2،أد_مطلق(أ3)،أد_مسار(مج،"arm64-apps"))
+        نهاية
+    وإلا إن أد_مساوي(أمره،"build-emulator-i386") أو أد_مساوي(أمره،"build-bios-apps-i386")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        إن أد_مساوي(أمره،"build-emulator-i386")
+            أد_بناء_محاكي_i386(أ1،أ2)
+        وإلا
+            أد_بناء_بيوس_i386(أ1،أ2)
+        نهاية
+    وإلا إن أد_مساوي(أمره،"compile-target")
+        إن ن!=5
+            أد_خطأ_وسائط()
+        نهاية
+        أد_ترجمة_هدف(أ1،أ2،أ3،أد_وس(من+4)،أد_وس(من+5))
+    وإلا إن أد_مساوي(أمره،"boot-demo")
+        إن ن<3 أو ن>4
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل رأس = 0
+        إن ن==4
+            إن ليس أد_مساوي(أد_وس(من+4)،"--headless")
+                أد_خطأ_وسائط()
+            نهاية
+            اجعل رأس = 1
+        نهاية
+        أد_إقلاع_تجربة(أ1،أ2،أ3،رأس)
+    وإلا إن أد_مساوي(أمره،"rebuild-target")
+        إن ن!=4 أو أد_مساوي(أ1،"wasm")
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_هدف(أ1،أ1،أ3،أ2،أد_وس(من+4))
+    وإلا إن أد_مساوي(أمره،"verify-target")
+        إن ن!=3 أو أد_مساوي(أ1،"wasm")
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_هدف(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-wasm-reference")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_واسم_مسار("wasm-reference"،أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"rebuild-x64-wasm-reference")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_هدف("x64"،"wasm-reference"،أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"rebuild-x64-wasm")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_هدف("x64"،"wasm"،أد_مشغل_واسم()،أ1،أ2)
     وإلا إن أد_مساوي(أمره،"cross")
         إن ن!=2
             أد_خطأ_وسائط()
@@ -620,12 +685,12 @@
         إن ن!=2
             أد_خطأ_وسائط()
         نهاية
-        أد_إعادة_واسم(أد_مشغل_واسم()،أ1،أ2)
+        أد_إعادة_هدف("wasm"،"wasm"،أد_مشغل_واسم()،أ1،أ2)
     وإلا إن أد_مساوي(أمره،"verify-wasm-generations")
         إن ن!=1
             أد_خطأ_وسائط()
         نهاية
-        أد_تحقق_أجيال_واسم(أ1)
+        أد_تحقق_واسم_مسار("wasm"،أد_مشغل_واسم()،أ1)
     وإلا إن أد_مساوي(أمره،"build-driver")
         إن ن!=1
             أد_خطأ_وسائط()

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLinux, unavailable } from "./linux-runner.mjs";
 import test from "node:test";
-import { compileLinux } from "../linux/x86/compile.mjs";
+import { compileLinux } from "./reference/linux/x86/compile.mjs";
 
 const source = name => new URL("../"+name,import.meta.url);
 

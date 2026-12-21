@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import test,{before,after} from "node:test";
-import {invokeLinux,unavailable,wasm,rv32,x64} from "./linux-runner.mjs";
-import {bootstrapWasm} from "../wasm/build.mjs";
+import {invokeLinux,unavailable,wasm,rv32,x64,qemu as userQemu} from "./linux-runner.mjs";
+import {bootstrapWasm} from "./reference/wasm/build.mjs";
 
-const root=fileURLToPath(new URL("../",import.meta.url));
+const root=fileURLToPath(new URL("../", import.meta.url));
 const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
 const hasBiosRunner=spawnSync(qemu,["--version"],{stdio:"ignore"}).status===0;
 const seed=join(root,"src/bin/bootstrap_compiler.bin");
@@ -47,7 +47,7 @@ before(async()=>{
   assert.equal(unavailable,false);assert.equal(wasm||rv32,false);
   dir=await mkdtemp(join(tmpdir(),"burhan-x86emu-"));
   const build=path("built");
-  checked(spawnSync("sh",[join(root,"x86/emulator/build.sh"),build],opts));
+  checked(spawnSync(join(root,"tools/burhan"),x64?["build-emulator",build]:["build-emulator-i386",userQemu??"native",build],opts));
   emu=join(build,"x86emu");
 });
 after(async()=>{if(dir)await rm(dir,{recursive:true,force:true});});
@@ -222,11 +222,11 @@ test("Cargo-free cross-bootstrap reproduces the pinned legacy WASM compiler",asy
 });
 test("Cargo-free BIOS image command preserves geometry and exclusive output",async()=>{
   const disk=path("native.img");
-  const args=[join(root,"scripts/stage1_image.sh"),join(root,"examples/sovereign.burhan"),disk,"--vga"];
-  checked(spawnSync("sh",args,opts));
+  const args=["bios-image",join(root,"examples/sovereign.burhan"),disk,"--vga"];
+  checked(spawnSync(join(root,"tools/burhan"),args,opts));
   const image=await readFile(disk);
   assert.equal(image.length,10485760);
   assert.equal(image.readUInt16LE(510),0xaa55);
-  checked(spawnSync("sh",args,opts),1);
+  checked(spawnSync(join(root,"tools/burhan"),args,opts),1);
   assert.deepEqual(await readFile(disk),image);
 });

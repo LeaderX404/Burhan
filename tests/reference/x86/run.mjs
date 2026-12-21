@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const root = fileURLToPath(new URL("../", import.meta.url));
+export const root = fileURLToPath(new URL("../../../", import.meta.url));
 export const seedPath = join(root, "src/bin/bootstrap_compiler.bin");
 const RAM = 0x200000, HEADER = 72, OUTPUT = 0x70000, RESULT = 0x1af000;
 export const DEFAULT_FUEL = 2_000_000, SELF_HOST_FUEL = 100_000_000;
@@ -18,8 +18,8 @@ const checked = (r, label) => {
 
 export function buildRunner(dir) {
   const out = join(dir, "x86");
-  checked(spawnSync("sh", [join(root, "x86/build.sh"), out], { timeout: 180_000 }), "build x86 runner");
-  return join(out, "emulator");
+  checked(spawnSync(join(root,"tools/burhan"), ["build-emulator", out], { timeout: 180_000 }), "build x86 runner");
+  return join(out, "x86emu");
 }
 export function withRunner(fn) {
   const temp = mkdtempSync(join(tmpdir(), "burhan-guest-"));

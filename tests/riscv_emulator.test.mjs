@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emulateElf } from '../riscv/run.mjs';
-import { build, readBurhan } from '../riscv/build.mjs';
+import { emulateElf } from './reference/riscv/run.mjs';
+import { build, readBurhan } from './reference/riscv/build.mjs';
 
 test('native ELF produced from Burhan runs in the Burhan emulator without QEMU', async () => {
   const image = await build(Buffer.from(await readBurhan('hello.burhan')));

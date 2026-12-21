@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const root = new URL("../", import.meta.url);
+const root = new URL("../../../", import.meta.url);
 const lib = new Map([
   ["نصوص", ["text.burhan"]],
   ["جداول", ["csv.burhan"]],

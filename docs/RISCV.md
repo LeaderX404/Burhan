@@ -26,10 +26,10 @@ qemu-riscv32 -cpu rv32i /tmp/hello.riscv
 
 ```sh
 # إعادة إنتاج Seed-1 من بذرة i386 المكتوبة ببرهان (اختياري، مرة واحدة)
-sh riscv/rv32i/bootstrap.sh /tmp/rv32i-stage1
+./tools/burhan cross rv32i /tmp/rv32i-stage1
 cmp riscv/rv32i/seed1 /tmp/rv32i-stage1/seed
 # إعادة توليد كل نواة تشغيل ومترجم بالجيل السابق من RV32I نفسه
-sh riscv/rv32i/verify.sh
+./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
 ```
 
 - `link_core.burhan` يربط المحلل المشترك ومرمّز RV32 مع مولّد

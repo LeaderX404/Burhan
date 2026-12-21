@@ -10,7 +10,7 @@ export const catalog = new Map([
   ["منطق", ["istidlal.burhan"]],
 ]);
 const limit = 196607;
-const libPath = fileURLToPath(new URL("../apps/lib/", import.meta.url));
+const libPath = fileURLToPath(new URL("../../../apps/lib/", import.meta.url));
 
 // Export the descriptor-level read for a deterministic short-read regression.
 export async function readStableSource(file, max) {

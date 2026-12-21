@@ -13,7 +13,7 @@
 ```
 
 [التدقيق والمقارنة التقنية مع SultanC](docs/P0_TECHNICAL_AUDIT.md) |
-[عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 مستضاف ذاتيًا تحت QEMU user: توليد أول بذرة من x86-64 ثم إعادة بناء جيلين متطابقين على ARM64؛ يعاد التحقق بـ `sh linux/arm64/verify.sh`. لم يُختبر عتاد ARM64 فعلي. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
+[عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 مستضاف ذاتيًا تحت QEMU user: توليد أول بذرة من x86-64 ثم إعادة بناء جيلين متطابقين على ARM64؛ يعاد التحقق بـ `./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 /tmp/arm64-proof`. لم يُختبر عتاد ARM64 فعلي. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
 
 
 ## P10 — مدير بناء واختبار أصلي
@@ -78,7 +78,7 @@ node --test tests/tls_native.test.mjs
 ./tools/burhan verify-stage1 /tmp/burhan-stage1
 ```
 
-راجع [حالة النقل وحدود التكافؤ التاريخية](docs/P1_RUST_MIGRATION.md). يشغّل `./tools/burhan verify` بوابة P10 دون مفسر؛ تبقى `sh run_tests.sh` مرجع التغطية السابقة، ولا يوجد مسار Rust بديل.
+راجع [حالة النقل وحدود التكافؤ التاريخية](docs/P1_RUST_MIGRATION.md). يشغّل `./tools/burhan verify` بوابة P10 دون مفسر؛ وتبقى اختبارات المراجع المستقلة في `tests/` خارج سلسلة البناء؛ لا يوجد مسار Rust بديل.
 
 ## محاكي الأجهزة ومضيف Stage-1 الموسّع
 
@@ -162,10 +162,10 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
 
 يشير `./seed1` مباشرة إلى [بذرة Linux](linux/x86/seed1). يستطيع الملف التنفيذي وحده ترجمة برنامجك. استخدم `./seed1 --check foo.burhan` للفحص أو `./seed1 foo.burhan -o my-app` لاختيار الناتج. على نواة لا تشغّل i386 ضع `qemu-i386` قبل كل ملف تنفيذي.
 
-كُتب [مشغّل القيم ونداءات النظام](linux/x86/runtime.burhan) ببرهان. يعيد الأمر التالي بناء المشغّل والمترجم لكلا الجيلين التاليين بدءًا من البذرة المثبّتة، ويقارن الملفات بايتًا ببايت. يحتاج إلى QEMU user أو نواة تدعم i386 مع ضبط `BURHAN_NATIVE_I386=1`.
+كُتب [مشغّل القيم ونداءات النظام](linux/x86/runtime.burhan) ببرهان. يعيد الأمر التالي بناء المشغّل والمترجم لكلا الجيلين التاليين بدءًا من البذرة المثبّتة، ويقارن الملفات بايتًا ببايت. يحتاج إلى QEMU user أو نواة تدعم i386 مع اختيار `native` بدل مسار المحاكي.
 
 ```sh
-sh linux/x86/verify.sh
+./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-proof
 ```
 
 يشرح [دليل Linux/i386](docs/LINUX-X86.md) حدود الاستقلال وإعادة إنتاج الأجيال الثلاثة، ويتضمن مسارًا منفصلًا لأمثلة نداءات النظام الخام `open` و`read` و`write` و`exit`. تعمل البرامج بصلاحيات المستخدم.
@@ -198,9 +198,9 @@ sh linux/x86/verify.sh
 ## التمهيد والترجمة
 
 ```sh
-sh bootstrap.sh /tmp/compiler.img
+./tools/burhan bios-image compiler.burhan /tmp/compiler.img --compile
 ./tools/burhan --self-host
-sh scripts/stage1_image.sh examples/sovereign.burhan /tmp/sovereign.img --vga
+./tools/burhan bios-image examples/sovereign.burhan /tmp/sovereign.img --vga
 ```
 
 تُترجم البذور مصادر برهان نفسها. لا تُنشأ البذرة الأولى الخام من العدم؛
@@ -218,16 +218,16 @@ sh scripts/stage1_image.sh examples/sovereign.burhan /tmp/sovereign.img --vga
 
 ## التشغيل المحلي
 
-يبني السكربت صورة Stage-1 ذاتياً عبر بذرة برهان دون Rust، ويتحقق من حجمها وتوقيعها. يلزم QEMU لتشغيل BIOS، ولا يثبت السكربت المتطلبات آليًا. شغّل بوابة الاختبارات منفصلة عبر `sh run_tests.sh`:
+يبني مدير برهان الأصلي صورة Stage-1 ويتحقق من حجمها وتوقيعها، ثم يمررها إلى QEMU عبر معاملات صريحة دون Shell. يلزم توفير مسار QEMU محليًا.
 
 ```sh
-sh build_and_run.sh
+./tools/burhan boot-demo examples/sovereign.burhan /tmp/burhan.img /usr/bin/qemu-system-i386
 ```
 
-لبناء الصورة وتشغيل الاختبارات دون فتح QEMU:
+لبناء الصورة فقط:
 
 ```sh
-BURHAN_BUILD_ONLY=1 sh build_and_run.sh
+./tools/burhan bios-image examples/sovereign.burhan /tmp/burhan.img --vga
 ```
 
 ## التشغيل عبر Docker
@@ -248,17 +248,26 @@ docker run --rm -it -p 127.0.0.1:5901:5901 burhan-os
 
 ## التحقق اليدوي
 
-على Linux/x86-64 مع Node وQEMU:
+على Linux/x86-64، بوابة المضيف لا تحتاج Node أو Shell أو Rust أو C:
 
 ```sh
-sh run_tests.sh
-sh verify_sovereign.sh
-sh verify_sovereign.sh --p8
+env -i PATH=/not-present ./tools/burhan verify /tmp/burhan-proof
+env -i PATH=/not-present ./tools/burhan verify-runtime wasm /tmp/wasm-runtime
 ```
 
-تتحقق الاختبارات من أجيال البذور وتطبيقات اللغة وحدود الذاكرة والحزم
-والعرض العربي. P8 يشترط محاكيات ARM64 وRV32 وBIOS ويمنع التخطّي.
-[نتائج التأهيل والبصمات](docs/SOVEREIGN_TARGETS.md).
+ولإثبات الاستضافة الذاتية عبر تشغيل المترجمات على معمارياتها، لا مجرد التوليد العابر:
+
+```sh
+./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-proof
+./tools/burhan verify-target rv32 /usr/bin/qemu-riscv32 /tmp/rv32-proof
+./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
+./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 /tmp/arm64-proof
+```
+
+كل مجلد مخرجات يجب أن يكون جديدًا. يبقى QEMU برنامجًا خارجيًا للاختبار، وتبقى
+اختبارات التوافق المستقلة في `tests/` (Node وOpenSSL وQEMU) منفصلة عن
+أدوات الإصدار. لا يعني نقل المرجع حذف الاختبار أو استبدال oracle بمخرجات نفسه.
+لإثبات أجيال Wasm باستخدام محرك مستقل، أو تجربة المفسر الأصلي الأبطأ، راجع [دليل الإغلاق](docs/P15_NATIVE_TOOLCHAIN.md) و[نتائج التأهيل](docs/SOVEREIGN_TARGETS.md).
 
 ## التجميع العربي إلى بايتات
 
