@@ -359,7 +359,12 @@
     أد_تحقق_بيوس_عابر(أد_مسار(خ،"bios-cross"))
     أد_تحقق_روابط_بيوس(أد_مسار(خ،"bios-output-links"))
     أد_تحقق_سلامة_بيوس(أد_مسار(خ،"bios-integrity"))
-    أد_بناء_بيوس(أد_من_جذر("examples/sovereign.burhan")،أد_مسار(خ،"bios.img")،أد_مسار(خ،"bios-build")،"--vga"،10485760)
+    اجعل صورة = أد_مسار(خ،"bios.img")
+    اجعل مثال = أد_من_جذر("examples/sovereign.burhan")
+    أد_بناء_بيوس(مثال،صورة،أد_مسار(خ،"bios-build")،"--vga"،10485760)
+    اجعل بصمة = أد_هاش(صورة)
+    أد_يلزم(أد_تشغيل(أد_حجج(أد_من_جذر("tools/burhan")،"bios-image"،مثال،صورة،"--vga"،0)،0،-1،0)==1 و أد_مساوي(أد_هاش(صورة)،بصمة)،"BIOS exclusive output failed")
+    أد_سطر(1،"PASS BIOS image exclusive output")
     أد_سطر(1،"PASS native-host qualification; cross-target execution and historical JS test coverage are separate")
 نهاية
 دالة أد_استعمال()
@@ -376,7 +381,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -548,6 +553,11 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_روابط_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-stage1")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_x86_بيوس_تحقق(أ1،أ2)
     وإلا إن أد_مساوي(أمره،"verify-stage1")
         إن ن!=1
             أد_خطأ_وسائط()
