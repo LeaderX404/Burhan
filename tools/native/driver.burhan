@@ -252,6 +252,28 @@
         أد_فشل("negative test did not return expected exit status 1")
     نهاية
 نهاية
+دالة أد_تحقق_أجيال_x64(خ،بذ)
+    أد_تحقق_بذرة(أد_من_جذر("linux/x86_64")،"seed1")
+    اجعل ج2 = أد_مسار(خ،"native-g2")
+    اجعل ج3 = أد_مسار(خ،"native-g3")
+    أد_بناء("x64"،بذ،ج2)
+    أد_قارن(بذ،أد_مسار(ج2،"seed"))
+    أد_بناء("x64"،أد_مسار(ج2،"seed")،ج3)
+    أد_قارن(أد_مسار(ج2،"seed")،أد_مسار(ج3،"seed"))
+    أد_قارن(أد_مسار(ج2،"link-core")،أد_مسار(ج3،"link-core"))
+    أد_قارن(أد_مسار(ج2،"core.burhan")،أد_مسار(ج3،"core.burhan"))
+    أد_قارن(أد_مسار(ج2،"core")،أد_مسار(ج3،"core"))
+    أد_قارن(أد_مسار(ج2،"link-runtime")،أد_مسار(ج3،"link-runtime"))
+    أد_قارن(أد_مسار(ج2،"runtime.burhan")،أد_مسار(ج3،"runtime.burhan"))
+    أد_قارن(أد_مسار(ج2،"runtime.hex")،أد_مسار(ج3،"runtime.hex"))
+    أد_قارن(أد_مسار(ج2،"link-seed")،أد_مسار(ج3،"link-seed"))
+    أد_قارن(أد_مسار(ج2،"bootstrap.burhan")،أد_مسار(ج3،"bootstrap.burhan"))
+    أد_قارن(أد_مسار(ج2،"compiler.burhan")،أد_مسار(ج3،"compiler.burhan"))
+    أد_قارن(أد_مسار(ج2،"bootstrap")،أد_مسار(ج3،"bootstrap"))
+    أد_قارن(أد_مسار(ج2،"stage1.hex")،أد_مسار(ج3،"stage1.hex"))
+    أد_سطر(1،أد_وصل("SHA256 seed: "،أد_هاش(بذ)))
+    أد_سطر(1،"PASS complete native compiler and runtime: three byte-identical generations")
+نهاية
 دالة أد_تحقق(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -268,15 +290,9 @@
     أد_حزم_مكتبة(أد_جذر()،أد_مسار(خ،"stdlib-b.tar.gz"))
     أد_قارن(أد_مسار(خ،"stdlib-a.tar.gz")،أد_مسار(خ،"stdlib-b.tar.gz"))
     أد_سطر(1،"PASS deterministic native stdlib archives")
+    أد_تحقق_أجيال_x64(خ،بذ)
     اجعل ج2 = أد_مسار(خ،"native-g2")
     اجعل ج3 = أد_مسار(خ،"native-g3")
-    أد_بناء("x64"،بذ،ج2)
-    أد_قارن(بذ،أد_مسار(ج2،"seed"))
-    أد_بناء("x64"،أد_مسار(ج2،"seed")،ج3)
-    أد_قارن(أد_مسار(ج2،"seed")،أد_مسار(ج3،"seed"))
-    أد_قارن(أد_مسار(ج2،"runtime.hex")،أد_مسار(ج3،"runtime.hex"))
-    أد_قارن(أد_مسار(ج2،"compiler.burhan")،أد_مسار(ج3،"compiler.burhan"))
-    أد_سطر(1،"PASS native compiler: three byte-identical generations")
     اجعل أ2 = أد_مسار(خ،"driver-g2")
     اجعل أ3 = أد_مسار(خ،"driver-g3")
     أد_بناء_أداة(أ2،أد_مسار(ج2،"seed"))
@@ -342,9 +358,9 @@
     أد_سطر(1،"run SOURCE [ARGS...] | run-guest SOURCE [--disk IMAGE] | exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]")
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
-    أد_سطر(1،"run-wasm MODULE [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-elf NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -511,6 +527,11 @@
             أد_خطأ_وسائط()
         نهاية
         أد_خروج_حالة(أد_تشغيل(أد_مرر(أد_مشغل_واسم()،0،0،من+1)،0،0،0))
+    وإلا إن أد_مساوي(أمره،"run-wasm-isolated")
+        إن ن<5
+            أد_خطأ_وسائط()
+        نهاية
+        أد_عزل_تشغيل(أ1،أ2،أد_وس(من+3)،أد_وس(من+4)،أد_وس(من+5)،من+6)
     وإلا إن أد_مساوي(أمره،"build-wasm-runner")
         إن ن!=1
             أد_خطأ_وسائط()
@@ -601,6 +622,13 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء_محاكي(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-x64")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل خ = أد_مطلق(أ1)
+        أد_مجلد_جديد(خ)
+        أد_تحقق_أجيال_x64(خ،أد_بذرة())
     وإلا إن أد_مساوي(أمره،"verify") أو أد_مساوي(أمره،"verify-apps")
         إن ن>1
             أد_خطأ_وسائط()

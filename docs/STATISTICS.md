@@ -36,4 +36,4 @@ PATH=/not-present "$out/مثال"
 ```
 
 أعد بناء البذرة والتحقق من تطابقها بايتًا ببايت عبر
-`sh linux/x86_64/verify.sh`.
+`env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check`.

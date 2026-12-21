@@ -28,7 +28,7 @@ jobs:
       - name: Native TLS vectors and authenticated loopback (no external tools)
         run: env -i PATH=/not-present ./tools/burhan verify-tls "$RUNNER_TEMP/burhan-tls"
       - name: Independent cryptographic and TLS interoperability checks
-        run: node --test tests/tls_native.test.mjs
+        run: node --test tests/tls_native.test.mjs tests/dns_native.test.mjs
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
