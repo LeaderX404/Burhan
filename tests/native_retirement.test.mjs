@@ -120,3 +120,45 @@ test("ported na7w: confirmation and session choices, no action on refusal",()=>{
     assert.ok(!refused.split("\n").some(x=>x.trim()==="مرحبا"),refused);
     assert.equal(refused.split("\n").filter(x=>x.trim()==="اعتذر لم أفهم طلبك. يمكنك التواصل مع الدعم").length,1,refused);
 });
+
+
+test("na7w 0.3: natural Arabic forms lower deterministically and execute", async t => {
+    const d = await mkdtemp(join(tmpdir(), "burhan-na7w-grammar-"));
+    t.after(() => rm(d, {recursive:true, force:true}));
+    const app = join(root, "apps/na7w.burhan");
+    const generated = join(d, "generated.burhan");
+    const cases = [
+        ["زد العدد بمقدار 2", "اجعل العدد = العدد + 2\n", "اجعل العدد = 5\n", "اطبع العدد\n", "", "7"],
+        ["أنقص العدد بمقدار ٣", "اجعل العدد = العدد - 3\n", "اجعل العدد = 5\n", "اطبع العدد\n", "", "2"],
+        ["أدخل الاسم", "اقرأ الاسم\n", "", "اطبع الاسم\n", "ليلى\n", "ليلى"],
+        ["قل \"مرحبًا\"", "اطبع_سطر \"مرحبًا\"\n", "", "", "", "مرحبًا\n"],
+        ["إذا كان العدد أكبر من أو يساوي 3 فاطبع \"كبير\" وإلا فقل \"صغير\"", "إن العدد >= 3\n    اطبع \"كبير\"\nوإلا\n    اطبع_سطر \"صغير\"\nنهاية\n", "اجعل العدد = 3\n", "", "", "كبير"],
+        ["ما دام العدد أصغر من 3: زد العدد بمقدار 1 نهاية", "طالما العدد < 3\n    اجعل العدد = العدد + 1\nنهاية\n", "اجعل العدد = 0\n", "اطبع العدد\n", "", "3"],
+        ["كرر 2 مرات: قل \"دور\"؛ زد العدد بمقدار 1", "اجعل عداد = 0\nطالما عداد != 2\n    اطبع_سطر \"دور\"\n    اجعل العدد = العدد + 1\n    اجعل عداد = عداد + 1\nنهاية\n", "اجعل العدد = 0\n", "اطبع العدد\n", "", "دور\nدور\n2"]
+    ];
+    for (const [sentence, expectedCode, before, after, input, expectedOutput] of cases) {
+        const code = tool(["run", app], sentence + "\n");
+        assert.equal(code, expectedCode, sentence);
+        await writeFile(generated, before + code + after);
+        assert.equal(tool(["run", generated], input), expectedOutput, sentence);
+    }
+    const conditional = tool(["run", app], "إذا كان العدد أكبر من أو يساوي 3 فاطبع \"كبير\" وإلا فقل \"صغير\"\n");
+    await writeFile(generated, "اجعل العدد = 2\n" + conditional);
+    assert.equal(tool(["run", generated]), "صغير\n");
+});
+
+test("na7w 0.3 rejects incomplete and ambiguous natural clauses", () => {
+    const app = join(root, "apps/na7w.burhan");
+    for (const sentence of [
+        "إذا كان العدد أكبر من 3 فاطبع \"كبير\" وإلا",
+        "زد العدد بمقدار \"اثنين\"",
+        "كرر 2 مرات: قل \"أ\"؛؛ قل \"ب\"",
+        "ما دام العدد أصغر من 3 زد العدد بمقدار 1 نهاية"
+    ]) {
+        const result = spawnSync(join(root, "tools/burhan"), ["run", app], {
+            input: sentence + "\n", encoding: "utf8", timeout: 30000
+        });
+        assert.ifError(result.error);
+        assert.notEqual(result.status, 0, sentence + "\n" + result.stderr);
+    }
+});
