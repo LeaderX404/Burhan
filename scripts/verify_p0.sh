@@ -11,6 +11,6 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT HUP INT TERM
 sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm "$out/cross"
 cmp linux/x86_64/seed1 "$out/cross/seed"
-BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_x64.test.mjs tests/bios_x64_cross.test.mjs tests/linux_arm64_cross.test.mjs
+BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_x64.test.mjs tests/stage1_service.test.mjs tests/bios_x64_cross.test.mjs tests/linux_arm64_cross.test.mjs
 node --test tests/wasm_backend.test.mjs tests/wasm_sovereign.test.mjs
 echo 'P0 host gates passed. ARM64 execution and BIOS boot still require dedicated runner gates.'

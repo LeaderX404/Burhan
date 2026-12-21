@@ -1,4 +1,4 @@
-// Byte transport and BRH1 validation only. CPU semantics live in emulator.burhan.
+// Byte transport and BRH1 validation only. CPU semantics live in emulator/machine.burhan.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -21,7 +21,7 @@ src="$root/x86/emulator"
 run "$seed" "$src/link.burhan" "$out/link"
 run "$out/link" "$root" "$target" > "$out/core.burhan"
 run "$seed" "$out/core.burhan" "$out/core"
-cat "$src/machine.burhan" "$src/devices.burhan" > "$out/emulator.burhan"
+cat "$src/machine.burhan" "$src/devices.burhan" "$src/brh1.burhan" > "$out/emulator.burhan"
 if [ "$target" = x64 ]; then
     cat "$src/system_x64.burhan" >> "$out/emulator.burhan"
 fi
