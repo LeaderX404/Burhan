@@ -4,3 +4,7 @@
 
 # Keep the mixed-line-ending test fixture byte exact.
 tests/native/runtime-06.input.txt -text -diff
+
+# Byte-exact emulator transport, including empty final output stream lines.
+tests/native/rv32-emulator/*.in -text -diff
+tests/native/rv32-emulator/*.out -text -diff

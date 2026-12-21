@@ -62,11 +62,13 @@ jobs:
         run: env -i PATH=/not-present ./tools/burhan verify-isolation "$RUNNER_TEMP/isolation"
       - name: Independent emulator and virtual-device test
         run: BURHAN_TEST_X64=1 BURHAN_REQUIRE_BIOS=1 node --test tests/x86_emulator.test.mjs
+      - name: Native benchmark regression
+        run: env -i PATH=/not-present ./tools/burhan benchmark-p0 "$RUNNER_TEMP/benchmark" 3
       - name: Independent P0 and P1 reference tests
         run: |
-          node --test tests/x86_guest.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/logic_sovereign.test.mjs
+          node --test tests/x86_guest.test.mjs tests/riscv_backend.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
           BURHAN_TEST_X64=1 node --test tests/linux_package.test.mjs
-          node --test tests/tls_native.test.mjs tests/snapshot_native.test.mjs tests/wasm_backend.test.mjs tests/wasm_sovereign.test.mjs
+          node --test tests/tls_native.test.mjs tests/wasm_backend.test.mjs
       - name: Cross generation from Wasm seed via independent WebAssembly engine
         run: |
           env -i PATH=/not-present ./tools/burhan rebuild-x64-wasm-reference "$(command -v node)" wasm/sovereign/seed1.wasm "$RUNNER_TEMP/wasm-x64"

@@ -61,10 +61,16 @@ jobs:
           grep -Fx '# skipped 0' "$RUNNER_TEMP/rv32i.tap"
           grep -Fx '# todo 0' "$RUNNER_TEMP/rv32i.tap"
           grep -Fx '# cancelled 0' "$RUNNER_TEMP/rv32i.tap"
-      - name: Independent Wasm and language logic
+      - name: Native Wasm and language logic (no skipped targets)
         run: |
           env -i PATH=/not-present ./tools/burhan verify-runtime wasm "$RUNNER_TEMP/wasm-runtime"
-          node --test tests/wasm_sovereign.test.mjs tests/logic_sovereign.test.mjs tests/riscv_apps.test.mjs
+          env -i PATH=/not-present ./tools/burhan verify-wasm "$RUNNER_TEMP/wasm-execution"
+          env -i PATH=/not-present ./tools/burhan verify-logic-target x64 native "$RUNNER_TEMP/logic-x64"
+          env -i PATH=/not-present ./tools/burhan verify-logic-target wasm native "$RUNNER_TEMP/logic-wasm"
+          env -i PATH=/not-present ./tools/burhan verify-logic-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/logic-i386"
+          env -i PATH=/not-present ./tools/burhan verify-logic-target rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32"
+          env -i PATH=/not-present ./tools/burhan verify-logic-target rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32i"
+          node --test tests/riscv_apps.test.mjs
   native-wasm-experimental:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
