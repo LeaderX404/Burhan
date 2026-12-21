@@ -30,7 +30,7 @@ jobs:
       - name: Wasm generation proof using independent WebAssembly engine
         run: env -i PATH=/not-present ./tools/burhan verify-wasm-reference "$(command -v node)" "$RUNNER_TEMP/wasm"
       - name: Independent numerical oracle, no skipped target cases
-        run: node tests/rv32i_float.mjs "$RUNNER_TEMP/rv32i/g3" /usr/bin/qemu-riscv32
+        run: env -i PATH=/not-present ./tools/burhan verify-rv32-float "$RUNNER_TEMP/rv32i/g3" /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32-float"
       - name: Actual BIOS boot and VGA/A20/BFS reference
         env:
           BURHAN_TEST_X64: "1"
