@@ -288,3 +288,178 @@ test("BIOS application: generate renderer inside BIOS and compare actual Arabic 
   assert.ok((await readFile(path("screen.ppm"))).length>64000);
   t.diagnostic("64000 framebuffer bytes matched; "+pixels.filter(b=>b!==0).length+" lit pixels");
 });
+
+// BFS1 disk fixtures deliberately use an independent encoder, not the Burhan
+// implementation under test. All application writes happen through ATA PIO.
+const bfsSize=20480*512;
+const record=(name,text,sum)=>{
+  const fields=[...Array.from(name),...Array.from(text)];
+  const b=Buffer.alloc(512);
+  b.write("BFS1");
+  b.writeUInt32LE(1,4); b.writeUInt32LE(sum,8);
+  b.writeUInt32LE(Array.from(name).length,12);b.writeUInt32LE(Array.from(text).length,16);
+  fields.forEach((c,i)=>b.writeUInt32LE(c.codePointAt(0),20+4*i));
+  return b;
+};
+function sector(image,abjad){return image.subarray((4096+abjad)*512,(4097+abjad)*512);}
+async function dataDisk(name,image=Buffer.alloc(bfsSize)) {
+  const p=path(name+".data.img"); await writeFile(p,image);return p;
+}
+let bfsProgram;
+async function bfsBoot(data,input,status=33,flags="--bfs-file",payload=bfsProgram) {
+  const id=counter++, infile=path("bfs-in-"+id), disk=path("bfs-boot-"+id+".img");
+  await writeFile(infile,input);checked(build(payload,infile,disk,flags));
+  const before=await readFile(disk);
+  const b=spawnSync(qemu,[...args(disk),...(data?["-drive","if=ide,index=1,format=raw,file="+data]:[]),...debug],options);
+  const output=checked(b,status).toString();
+  assert.deepEqual(await readFile(disk),before,"BFS must not modify the boot disk");
+  return output;
+}
+test("BFS1: native save, exists, full UTF-32LE record and reopen across cold boots",{timeout:120000},async()=>{
+  bfsProgram=await compile(`اجعل أمر = اقرأ()
+اجعل اسم = اقرأ()
+إن أمر == "حفظ"
+    اطبع_سطر احفظ(اسم،اقرأ_الكل())
+وإلا إن أمر == "فتح"
+    اطبع_سطر افتح(اسم)
+وإلا إن أمر == "موجود"
+    اطبع_سطر موجود(اسم)
+وإلا
+    ارفض("أمر غير معروف")
+نهاية
+`);
+  const data=await dataDisk("bfs-persistence");
+  const text="مرحباً 🌍\nنص عربي\r\n";
+  // Separate QEMU processes: no guest RAM survives between these boots.
+  assert.equal(await bfsBoot(data,"موجود\nأحمد\n"),"باطل\n");
+  assert.equal(await bfsBoot(data,"حفظ\nأحمد\n"+text),"لاشيء\n");
+  const expected=Buffer.alloc(bfsSize);
+  record("أحمد",text,53).copy(expected,(4096+53)*512);
+  assert.deepEqual(await readFile(data),expected);
+  assert.equal(await bfsBoot(data,"موجود\nأحمد\n"),"حق\n");
+  assert.equal(await bfsBoot(data,"فتح\nأحمد\n"),text+"\n");
+  assert.equal(await bfsBoot(data,"حفظ\nأحمد\n"),"لاشيء\n");
+  record("أحمد","",53).copy(expected,(4096+53)*512);
+  assert.deepEqual(await readFile(data),expected);
+  assert.equal(await bfsBoot(data,"فتح\nأحمد\n"),"\n");
+});
+test("BFS1: cross-read independently encoded legacy sector, then overwrite only that sector",async()=>{
+  const original=Buffer.alloc(bfsSize);
+  record("كتاب","نص سابق 🌟",423).copy(original,(4096+423)*512);
+  original.fill(0xa5,512,1024); // reserved region must remain untouched.
+  const data=await dataDisk("bfs-legacy",original);
+  assert.equal(await bfsBoot(data,"فتح\nكتاب\n"),"نص سابق 🌟\n");
+  assert.equal(await bfsBoot(data,"حفظ\nكتاب\nجديد"),"لاشيء\n");
+  record("كتاب","جديد",423).copy(original,(4096+423)*512);
+  assert.deepEqual(await readFile(data),original);
+});
+test("BFS1: Abjad collisions reject save/open/exists without data loss",async()=>{
+  const initial=Buffer.alloc(bfsSize);
+  record("أب","الأول",3).copy(initial,(4096+3)*512);
+  const data=await dataDisk("bfs-collision",initial);
+  for(const command of ["حفظ","فتح","موجود"]){
+    assert.match(await bfsBoot(data,command+"\nج\nالثاني",35),/تصادم جُمّل/u);
+    assert.deepEqual(await readFile(data),initial);
+  }
+  assert.equal(await bfsBoot(data,"فتح\nأب\n"),"الأول\n");
+});
+test("BFS1: exact sector capacity, invalid names and out-of-range Abjad",async()=>{
+  const initial=Buffer.alloc(bfsSize),data=await dataDisk("bfs-limits",initial);
+  const text="🌍".repeat(122);
+  assert.equal(await bfsBoot(data,"حفظ\nأ\n"+text),"لاشيء\n");
+  record("أ",text,1).copy(initial,(4096+1)*512);
+  assert.deepEqual(await readFile(data),initial);
+  assert.match(await bfsBoot(data,"حفظ\nأ\n"+text+"س",35),/أكبر من سعة القطاع/u);
+  for(const name of ["", "ملف ١", "ا".repeat(33), "أَ"]){
+    assert.match(await bfsBoot(data,"حفظ\n"+name+"\nنص",35),/اسم الملف/u);
+  }
+  assert.match(await bfsBoot(data,"حفظ\n"+"غ".repeat(17)+"\nنص",35),/خارج مساحة قطاعات BFS/u);
+  assert.deepEqual(await readFile(data),initial);
+});
+test("BFS1: missing file, corrupt metadata and UTF-32 scalar are not silent",async()=>{
+  const initial=Buffer.alloc(bfsSize);
+  // Foreign data, truncated-length claim, and invalid Unicode scalar.
+  sector(initial,3).fill(0xa5);
+  const badLength=record("د","نص",4);badLength.writeUInt32LE(0xffffffff,16);badLength.copy(sector(initial,4));
+  const badScalar=record("ه","ن",5);badScalar.writeUInt32LE(0xd800,24);badScalar.copy(sector(initial,5));
+  const badSum=record("و","ن",6);badSum.writeUInt32LE(7,8);badSum.copy(sector(initial,6));
+  const data=await dataDisk("bfs-corrupt",initial);
+  assert.match(await bfsBoot(data,"فتح\nز\n",35),/الملف غير موجود/u);
+  for(const name of ["ج","د","ه","و"]){
+    assert.match(await bfsBoot(data,"موجود\n"+name+"\n",35),/سجل BFS تالف/u);
+    assert.match(await bfsBoot(data,"حفظ\n"+name+"\nنص",35),/مشغول بسجل/u);
+  }
+  assert.deepEqual(await readFile(data),initial);
+});
+test("BFS1: no access without opt-in, missing slave or wrong geometry",async()=>{
+  const initial=Buffer.alloc(bfsSize),data=await dataDisk("bfs-disabled",initial);
+  assert.match(await bfsBoot(data,"حفظ\nأ\nنص",35,"--file"),/BFS غير مفعّل/u);
+  assert.deepEqual(await readFile(data),initial);
+  assert.match(await bfsBoot(null,"حفظ\nأ\nنص",35),/ATA/u);
+  const small=Buffer.alloc(512*8192),wrong=await dataDisk("bfs-wrong-geometry",small);
+  assert.match(await bfsBoot(wrong,"حفظ\nأ\nنص",35),/20480 قطاعا/u);
+  assert.deepEqual(await readFile(wrong),small);
+});
+test("BFS1: complete daftar application persists Arabic notes across reboot",async()=>{
+  const payload=await compile(await readFile(join(root,"apps/daftar.burhan"),"utf8"));
+  const data=await dataDisk("bfs-daftar");
+  const first=await bfsBoot(data,'أضف "سيادة برهان"\nأضف "🌍 اختبار"\nاحفظ\nخروج\n',33,"--bfs-file",payload);
+  assert.match(first,/حُفظ الدفتر/u);
+  const second=await bfsBoot(data,"افتح\nاعرض\nخروج\n",33,"--bfs-file",payload);
+  assert.match(second,/فُتح الدفتر/u);
+  assert.match(second,/سيادة برهان/u);
+  assert.match(second,/🌍 اختبار/u);
+  const image=await readFile(data);
+  // دفتر = 4 + 80 + 400 + 200 = 684; دفتر + ا = 685.
+  assert.deepEqual(sector(image,684),record("دفتر","2",684));
+  assert.deepEqual(sector(image,685),record("دفترا","سيادة برهان",685));
+  assert.deepEqual(sector(image,686),record("دفترب","🌍 اختبار",686));
+});
+test("BFS1: all 28 Abjad letters map to distinct exact sectors",async()=>{
+  const letters="ابجدهوزحطيكلمنسعفصقرشتثخذضظغ";
+  const payload=await compile(`لكل اسم في حروف("${letters}")
+    احفظ(اسم،اسم)
+    إن افتح(اسم) != اسم
+        ارفض("عدم تطابق النص")
+    نهاية
+نهاية
+اطبع_سطر "تم"
+`);
+  const expected=Buffer.alloc(bfsSize),data=await dataDisk("bfs-alphabet");
+  assert.equal(await bfsBoot(data,"",33,"--bfs-file",payload),"تم\n");
+  Array.from(letters).forEach((c,i)=>{
+    const sum=i<9?i+1:i<18?(i-8)*10:(i-17)*100;
+    record(c,c,sum).copy(sector(expected,sum));
+  });
+  assert.deepEqual(await readFile(data),expected);
+});
+test("BFS1: live COM1 serial input persists on the ATA data disk",{timeout:90000},async()=>{
+  const payload=await compile(`اطبع_سطر "جاهز"
+اجعل اسم = اقرأ()
+اجعل متن = اقرأ_الكل()
+احفظ(اسم،متن)
+اطبع_سطر افتح(اسم)
+`);
+  const data=await dataDisk("bfs-live"),disk=path("bfs-live.img");
+  checked(build(payload,empty,disk,"--bfs-serial"));
+  const expectedBoot=await readFile(disk);
+  const p=spawn(qemu,[...args(disk),"-drive","if=ide,index=1,format=raw,file="+data,...debug]);
+  let sent=false; const chunks=[],errs=[];
+  p.stdout.on("data",b=>{
+    chunks.push(b);
+    if(!sent&&Buffer.concat(chunks).toString().includes("جاهز\n")){
+      sent=true;p.stdin.write("أحمد\r\nسيادة🌍\x04");
+    }
+  });
+  p.stderr.on("data",b=>errs.push(b));
+  const timeout=setTimeout(()=>p.kill("SIGKILL"),45000);
+  try {
+    const status=await new Promise((resolve,reject)=>{p.on("error",reject);p.on("close",resolve);});
+    assert.equal(status,33,Buffer.concat(errs).toString());
+    assert.equal(Buffer.concat(chunks).toString(),"جاهز\nسيادة🌍\n");
+    const expected=Buffer.alloc(bfsSize);
+    record("أحمد","سيادة🌍",53).copy(sector(expected,53));
+    assert.deepEqual(await readFile(data),expected);
+    assert.deepEqual(await readFile(disk),expectedBoot);
+  }finally{clearTimeout(timeout);p.kill();p.stdin.destroy();}
+});

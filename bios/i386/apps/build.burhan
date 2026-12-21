@@ -108,7 +108,7 @@
     أصدر("0800008e0000")
 نهاية
 # Separate executable disk ABI: boot sectors 0..4, then aligned runtime, font,
-# application and input. No guest filesystems or package services in this phase.
+# application and input. BFS uses a separate explicitly enabled ATA slave.
 دالة نقل(مقطع،قطاعات)
     أصدر("c706")
     مرجع("segment"،2،باطل)
@@ -262,8 +262,16 @@
 اجعل مخرج = لينكس_وسيط(4)
 اجعل نوع_مدخل = لينكس_وسيط(5)
 اجعل مسار_خط = لينكس_وسيط(6)
+اجعل بفس = 0
+إن نوع_مدخل == "--bfs-file"
+    اجعل نوع_مدخل = "--file"
+    اجعل بفس = 4
+وإلا إن نوع_مدخل == "--bfs-serial"
+    اجعل نوع_مدخل = "--serial"
+    اجعل بفس = 4
+نهاية
 إن مخرج == لاشيء أو (نوع_مدخل != "--file" و نوع_مدخل != "--serial") أو لينكس_وسيط(7)!=لاشيء
-    ارفض("build runtime.hex app.hex input.txt disk.img --file|--serial [font.hex]")
+    ارفض("build runtime.hex app.hex input.txt disk.img --file|--serial|--bfs-file|--bfs-serial [font.hex]")
 نهاية
 اجعل خط = ""
 إن مسار_خط != لاشيء
@@ -273,9 +281,9 @@
 إن طول(خام)>196584 أو (نوع_مدخل=="--serial" و طول(خام)!=0)
     ارفض("مدخل BIOS يتجاوز 96KiB أو ليس فارغاً في وضع الطرفية")
 نهاية
-اجعل رايات = 0
+اجعل رايات = بفس
 إن نوع_مدخل=="--serial"
-    اجعل رايات = 1
+    اجعل رايات = رايات+1
 نهاية
 إن خط!=""
     اجعل رايات = رايات+2
