@@ -2,32 +2,53 @@
 
 لغة برمجة عربية ذاتية الاستضافة، مع مترجمات أصلية لـLinux وWebAssembly ومسار BIOS مستقل ورسوم VGA.
 
-**شجرة الإصدار هذه لا تحتوي على ملفات Rust أو Cargo.** المترجمات والمشغّلات الفعالة ببرهان، أما Shell وNode وQEMU فأدوات تنسيق واختبار. المسارات التجريبية التاريخية غير المكافئة متقاعدة وليست وظائف مدعومة؛ راجع [حدود التقاعد والمرجع المثبّت](docs/LEGACY_RUST_REFERENCE.md).
+**شجرة الإصدار هذه لا تحتوي على ملفات Rust أو Cargo.** مسار البناء والتحقق الأصلي P10 على Linux/x86-64 مكتوب ببرهان ويعمل دون Shell أو Node، باستخدام نداءات Linux المباشرة. تبقى أدوات التنسيق والاختبارات السابقة مرجعًا للتغطية التي لم تُنقل بعد، ويتطلب تأهيل بعض الأهداف مشغّلًا مستقلًا. المسارات التجريبية التاريخية غير المكافئة متقاعدة وليست وظائف مدعومة؛ راجع [حدود التقاعد والمرجع المثبّت](docs/LEGACY_RUST_REFERENCE.md).
 
 **مسار Linux x86-64 الأصلي:** المترجم والمشغّل مكتوبان ببرهان ويصدران ELF64 بلا libc أو LLVM. تولّد بذرة Wasm المترجم، ثم يعيد المترجم الأصلي توليد نفسه ومشغّله بايتًا لبايت. على Linux/x86-64:
 
 ```sh
 ./linux/x86_64/seed1 apps/qiyas.burhan -o /tmp/qiyas
-sh linux/x86_64/verify.sh
-sh scripts/verify_p0.sh
+./tools/burhan build /tmp/burhan-build
+./tools/burhan verify /tmp/burhan-verify
 ```
 
 [التدقيق والمقارنة التقنية مع SultanC](docs/P0_TECHNICAL_AUDIT.md) |
 [عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 مستضاف ذاتيًا تحت QEMU user: توليد أول بذرة من x86-64 ثم إعادة بناء جيلين متطابقين على ARM64؛ يعاد التحقق بـ `sh linux/arm64/verify.sh`. لم يُختبر عتاد ARM64 فعلي. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
 
 
+## P10 — مدير بناء واختبار أصلي
+
+`tools/burhan` ملف ELF64 ثابت يولده برهان من `tools/native/*.burhan`؛
+ليس سكربتًا ولا غلافًا لمفسر. يمكن توليده مجددًا من البذرة الأصلية والتحقق من
+مطابقته. يولّد برنامج البناء أهداف i386 وAArch64 وRV32IMFD وRV32I وWasm
+من مضيف x86-64 دون مشغّل JavaScript، ويتحقق من SHA-256 ببرهان.
+
+```sh
+./tools/burhan build-driver /tmp/burhan-driver
+./tools/burhan cross wasm /tmp/burhan-wasm
+./tools/burhan cross rv32i /tmp/burhan-rv32i
+./tools/burhan build-bios-apps /tmp/burhan-bios-apps
+./tools/burhan verify-stdlib
+./tools/burhan stdlib-package /tmp/burhan-stdlib.tar.gz
+./tools/burhan verify /tmp/burhan-qualification
+```
+
+يتطلب كل بناء مجلدًا جديدًا، ويفشل عند اختلاف أي مقارنة. لا يعادل إصدار ملف
+متقاطع تشغيله على الهدف. راجع [بوابات P10 والحدود المتبقية](docs/P10_NATIVE_TOOLCHAIN.md)
+قبل تقاعد اختبارات Node/Shell التاريخية.
+
 ## أدوات Stage-1 الأصلية — بلا Rust
 
 على Linux/x86-64، يستعمل المسار الجديد محاكي x86-32 مكتوبًا ببرهان ومترجمًا إلى نواة كلمات أصلية. يعيد استخدام البذرة ومولّد BIOS الموجودين، دون إعادة بناء محاكي RV32I.
 
 ```sh
-node tools/burhan.mjs --run-stage1 examples/sovereign.burhan
-node tools/burhan.mjs --self-host
-node tools/burhan.mjs --emit-stage1 examples/sovereign.burhan /tmp/program.bin
-sh scripts/verify_p1.sh
+./tools/burhan --run-stage1 examples/sovereign.burhan
+./tools/burhan --self-host
+./tools/burhan --emit-stage1 examples/sovereign.burhan /tmp/program.bin
+./tools/burhan verify-stage1 /tmp/burhan-stage1
 ```
 
-راجع [حالة النقل وحدود التكافؤ التاريخية](docs/P1_RUST_MIGRATION.md). يشغّل `sh run_tests.sh` بوابات التحقق الأصلية؛ ولا يوجد مسار Rust بديل.
+راجع [حالة النقل وحدود التكافؤ التاريخية](docs/P1_RUST_MIGRATION.md). يشغّل `./tools/burhan verify` بوابة P10 دون مفسر؛ تبقى `sh run_tests.sh` مرجع التغطية السابقة، ولا يوجد مسار Rust بديل.
 
 ## محاكي الأجهزة ومضيف Stage-1 الموسّع
 
@@ -36,9 +57,9 @@ sh scripts/verify_p1.sh
 أو ELF32/i386 باستخدام البذرة السابقة. لا يُنفّذ تعليمات الضيف على المضيف.
 
 ```sh
-BURHAN_TEST_X64=1 sh x86/emulator/build.sh /tmp/burhan-x86
-BURHAN_TEST_X64=1 node --test tests/x86_emulator.test.mjs
-BURHAN_BUILD_ONLY=1 sh build_and_run.sh
+./tools/burhan build-emulator /tmp/burhan-x86
+./tools/burhan verify-stage1 /tmp/burhan-x86-tests
+./tools/burhan bios-image examples/sovereign.burhan /tmp/burhan.img
 ```
 
 يبني الأمر الأخير صورة Stage-1 أصلية بحجم 10 MiB مع VGA، وليس نظام
