@@ -34,9 +34,13 @@ function elf(bytes) {
 test("experimental ARM64 cross backend emits deterministic ELF64 compiler and application binaries; does not claim execution",{skip:!native},async t=>{
     const dir=await mkdtemp(join(tmpdir(),"burhan-arm64-cross-"));
     t.after(()=>rm(dir,{recursive:true,force:true}));
+    // This is the cross-host build even if the caller also set the
+    // target runner for the separate ARM64 execution gate.
+    const crossEnv={...process.env};
+    delete crossEnv.QEMU_AARCH64;
     for(const gen of ["g1","g2"]) {
         const out=join(dir,gen);
-        okay(spawnSync("sh",[join(root,"linux/arm64/rebuild.sh"),x64,out],opts));
+        okay(spawnSync("sh",[join(root,"linux/arm64/rebuild.sh"),x64,out],{...opts,env:crossEnv}));
         elf(await readFile(join(out,"seed")));
         for(const name of ["qiyas","muadalat"]) {
             const exe=join(out,name);

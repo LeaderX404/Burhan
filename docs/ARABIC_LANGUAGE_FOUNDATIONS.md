@@ -1,6 +1,6 @@
 # أسس برهان: من المقصد العربي إلى برنامج قابل للتحقق
 
-> **مرجع تاريخي:** أوامر Cargo والملفات التنفيذية للمضيف القديم أدناه تخص [شجرة Rust المرجعية](LEGACY_RUST_REFERENCE.md)، وهي متاحة للتحقق الصريح، وليست المسار الافتراضي. راجع [المسارات النشطة](SOVEREIGN_TARGETS.md) ودليل [Linux/i386](LINUX-X86.md) و[مضيف Stage-1](../x86/emulator/README.md) للبدائل.
+> المسار النشط على Linux/x86-64 هو `tools/burhan`. [المرجع التاريخي المتقاعد](LEGACY_RUST_REFERENCE.md) محفوظ في Git فقط.
 
 **الحالة:** مسودة تأسيسية لتطبيقات برهان المستضافة. يصف قسم النحو نواة تعمل اليوم، وتصف أقسام التواصل والسّلامة العقد المقترح لتطويرها. هذا ليس إعلانًا عن إصدار مستقر أو فهم مفتوح للعربية.
 
@@ -72,7 +72,7 @@
 ```sh
 tmp=$(mktemp -d)
 sed 's/تقرير_شهري("اسأل")/تقرير_شهري("اخصم")/' apps/monthly_sales.burhan > "$tmp/sales.burhan"
-cargo run --bin burhan_logic_engine -- run "$tmp/sales.burhan" < examples/data/monthly_sales.csv
+tools/burhan run "$tmp/sales.burhan" < examples/data/monthly_sales.csv
 ```
 
 ## عقد التواصل بين الإنسان والآلة

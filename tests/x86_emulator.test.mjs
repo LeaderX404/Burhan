@@ -61,6 +61,16 @@ test("Stage-1 host: Seed-1/2/3 exact inside the Burhan x86 emulator",async t=>{
   t.diagnostic("Seed-1 = Seed-2 = Seed-3: "+b.length+" bytes; SHA-256 "+createHash("sha256").update(b).digest("hex")+"; cmp = 0");
 });
 
+test("Stage-1: explicitly supplied Seed-3 and relocated source reproduce Seed-4 without fallback",async t=>{
+  const relocated=await file(await readFile(join(root,"compiler.burhan")),"burhan");
+  const dest=path("seed4.bin");
+  checked(run("compile",seed3,path("missing-source.burhan"),dest),1);
+  await assert.rejects(access(dest));
+  checked(run("compile",await file(stop),relocated,dest),1);
+  await assert.rejects(access(dest));
+  checked(run("compile",seed3,relocated,dest));
+  assert.deepEqual(await readFile(dest),await readFile(seed3));
+});
 test("Stage-1 host: original four programs compile, execute, output exactly",async()=>{
   for(const [name,expected] of [["stage1_variable",""],["sovereign","سيادةسيادةسيادة"],["stage1_control_flow","مسأبنصثطس"],["first_release","دوردوردوردوردوراكتمل"]]){
     const bin=path(name+".bin");
@@ -88,6 +98,22 @@ test("Stage-1 host: Arabic syntax location, source bounds, no NUL and exclusive 
   const valid=await file("اطبع \"تم\"\n","burhan");
   r=run("compile",seed3,valid,dest);checked(r,1);
   assert.equal((await readFile(dest)).toString(),"preserve");
+});
+test("Stage-1 diagnostics preserve line, offending token, alternatives and example",async()=>{
+  for(const [source,token,expected,example] of [
+    ["مجهول","مجهول","اجعل","مثال: اطبع"],
+    ['اطبع "نص',"نص","اقتباس","مثال: اطبع"],
+    ["احمل قرد في المسجل_الأول","قرد","عددا","مثال: احمل"],
+    ["اقفز إلى غائب","غائب","علامة","مثال: بداية"],
+    ["اجعل عدد = 2147483648","2147483648","32","مثال: اجعل"],
+  ]){
+    const input=await file("# السطر الأول\n"+source+"\n","burhan");
+    const out=path("diagnostic-"+count+".bin");
+    const r=run("compile",seed3,input,out); checked(r,1);
+    const message=r.stderr.toString().normalize("NFD").replace(/\p{M}/gu,"");
+    for(const f of ["السطر 2",token,expected,example]) assert.ok(message.includes(f.normalize("NFD").replace(/\p{M}/gu,"")),message);
+    await assert.rejects(access(out));
+  }
 });
 test("Stage-1 host rejects forged BRH1 headers, EDI, end marker and error fields",async()=>{
   const source=await file("اطبع \"تم\"\n","burhan"),out=path("forged.bin");

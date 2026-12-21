@@ -523,7 +523,11 @@ test("BRHAPP1: exact legacy instruction stream, UTF-8, i64 and binary64 bytes",a
   await writeFile(oldSeed,(await readFile(join(root,"src/bin/bootstrap_compiler.bin"))).toString("hex"));
   await writeFile(oldInput,ir);
   checked(invokeLinux(oldBuilder,[oldSeed,oldInput,oldDisk],options));
-  const oldCode=hex(checked(boot(oldDisk,"16M"),33));
+  const rawCode=checked(boot(oldDisk,"16M"),33);
+  // The final nibble and newline must reach COM1 before debug-exit.
+  assert.match(rawCode.toString(),/^(?:[0-9a-f]{2})+\n$/u);
+  for(let repeat=0;repeat<3;repeat++) assert.deepEqual(checked(boot(oldDisk,"16M"),33),rawCode);
+  const oldCode=hex(rawCode);
   const expected=legacyPackage(oldCode,[textConstant('سيادة🌍\n\t"'),intConstant(9223372036854775807n),realConstant(1.25)]);
   assert.deepEqual(await readFile(file),expected);
   assert.deepEqual(await readFile(await pack(src)),expected,"package serialization must be deterministic");

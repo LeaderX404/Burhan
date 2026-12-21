@@ -1,3 +1,4 @@
+# مثال تاريخي غير مدعوم في إصدار اللغة النشط؛ لا يُشغّل هذا الملف.
 # Burhan Software Fission demonstration
 # A bounded scheduler chain: split one workload into three logical fragments,
 # then fire a catalyst when the second fragment is reached.

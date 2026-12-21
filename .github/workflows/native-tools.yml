@@ -17,10 +17,13 @@ jobs:
         with:
           node-version: "22"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - run: node --test tests/native_retirement.test.mjs
       - run: sh scripts/stdlib_release.sh --verify
       - run: BURHAN_TEST_X64=1 BURHAN_REQUIRE_BIOS=1 node --test tests/x86_emulator.test.mjs
       - run: sh scripts/verify_p0.sh
       - run: sh scripts/verify_p1.sh
+      - name: Execute ARM64 and reproduce three compiler generations
+        run: sh linux/arm64/verify.sh
       - run: node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs
       - run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
       - run: node wasm/build.mjs verify

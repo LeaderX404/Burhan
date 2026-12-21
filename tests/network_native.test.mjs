@@ -43,10 +43,14 @@ async function processRun(t,exe,args) {
   assert.equal(code,0,stderr||signal); return stdout;
 }
 async function demo(t,name,count,pattern) {
+  // Compile both programs before starting the server's bounded accept/read
+  // deadlines; compiler load must not consume the networking test budget.
+  const serverExe=build("packages/http/"+name+"-server.burhan");
+  const clientExe=build("packages/http/"+name+"-client.burhan");
   const reserve=createServer();
   reserve.listen(0,"127.0.0.1"); await once(reserve,"listening");
   const port=String(reserve.address().port); await new Promise(resolve=>reserve.close(resolve));
-  const server=spawn(build("packages/http/"+name+"-server.burhan"),[port,...count],{env});
+  const server=spawn(serverExe,[port,...count],{env});
   t.after(()=>server.kill());
   let stdout="",stderr="";
   server.stderr.setEncoding("utf8").on("data",v=>stderr+=v);
@@ -57,7 +61,7 @@ async function demo(t,name,count,pattern) {
     server.once("error",e=>{clearTimeout(timer);reject(e);});
     server.once("exit",code=>{clearTimeout(timer);reject(Error("server exited "+code+" "+stderr));});
   });
-  assert.match(await processRun(t,build("packages/http/"+name+"-client.burhan"),[port]),pattern);
+  assert.match(await processRun(t,clientExe,[port]),pattern);
   assert.equal((await finished)[0],0,stderr);
 }
 test("existing JSON/statistics/logging/matrix/HTTP checks use the official native seed",()=>{
