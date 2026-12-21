@@ -112,13 +112,63 @@ test("ported logic command: native proof trace",()=>{
 });
 test("ported na7w: confirmation and session choices, no action on refusal",()=>{
     const app=join(root,"apps/na7w.burhan");
-    const out=tool(["run-guest",app],"حوار\nاكتوب مرحبا\nنعم\nاسمي أحمد\n1\nما هو الاسم؟\nنعم\n");
+    const out=tool(["run-guest",app],"حوار\nاكتوب مرحبا\n1\nنعم\nاسمي أحمد\n1\nما هو الاسم؟\nنعم\n");
     const lines=out.split("\n").map(x=>x.trim());
     const order=[lines.findIndex(x=>x.includes("لم أفهم «اكتوب»")),lines.indexOf("مرحبا"),lines.findIndex(x=>x.includes("المتغير «اسم»")),lines.indexOf("تم."),lines.indexOf("أحمد")];
     assert.ok(order.every((v,i)=>v>=0 && (!i||v>order[i-1])),out);
     const refused=tool(["run-guest",app],"حوار\nاكتوب مرحبا\nلا\nلا\nلا\n");
     assert.ok(!refused.split("\n").some(x=>x.trim()==="مرحبا"),refused);
     assert.equal(refused.split("\n").filter(x=>x.trim()==="اعتذر لم أفهم طلبك. يمكنك التواصل مع الدعم").length,1,refused);
+});
+
+test("na7w dialogue: natural polite, math, memory, and repetition forms",()=>{
+    const app=join(root,"apps/na7w.burhan");
+    const polite=tool(["run-guest",app],"حوار\nمن فضلك اطبع مرحبًا\nنعم\n");
+    assert.ok(polite.includes("هل تريد تنفيذ «اطبع مرحبًا»؟"),polite);
+    assert.equal(polite.split("\n").map(x=>x.trim()).filter(Boolean).at(-1),"مرحبًا");
+
+    const arithmetic=tool(["run-guest",app],"حوار\nهل يمكنك أن تحسب لي 2 زائد 3؟\nنعم\n");
+    assert.ok(arithmetic.includes("هل تريد تنفيذ «احسب 2+3»؟"),arithmetic);
+    assert.equal(arithmetic.split("\n").map(x=>x.trim()).filter(Boolean).at(-1),"5");
+
+    const arabicDigits=tool(["run-guest",app],"حوار\nكم حاصل جمع ٢ و ٣؟\nنعم\n");
+    assert.ok(arabicDigits.includes("هل تريد تنفيذ «احسب ٢+٣»؟"),arabicDigits);
+    assert.equal(arabicDigits.split("\n").map(x=>x.trim()).filter(Boolean).at(-1),"5");
+
+    const egyptian=tool(["run-guest",app],"حوار\nعايزك تحسبلي ٧ زائد ٢؟\nنعم\n");
+    assert.ok(egyptian.includes("هل تريد تنفيذ «احسب ٧+٢»؟"),egyptian);
+    assert.equal(egyptian.split("\n").map(x=>x.trim()).filter(Boolean).at(-1),"9");
+
+    const memory=tool(["run-guest",app],"حوار\nخزن الاسم أحمد\nنعم\nما اسمي؟\nنعم\n");
+    assert.ok(memory.includes("تم."),memory);
+    assert.equal(memory.split("\n").map(x=>x.trim()).filter(Boolean).at(-1),"أحمد");
+
+    const repeat=tool(["run-guest",app],"حوار\nمن فضلك كرر لي 2 مرات: قل \"مرحبًا\"\nنعم\n");
+    assert.ok(repeat.includes("هل تريد تنفيذ «كرر 2 مرات: قل \"مرحبًا\"»؟"),repeat);
+    assert.equal(repeat.split("\n").filter(x=>x.trim()==="مرحبًا").length,2,repeat);
+
+    const singular=tool(["run-guest",app],"حوار\nكرر 1 مرة: اكتب \"مرة\"\nنعم\n");
+    assert.equal(singular.split("\n").filter(x=>x.trim()==="مرة").length,1,singular);
+});
+
+test("na7w dialogue: repair needs a numbered choice, exact confirmation, and rejects incomplete or mixed math",()=>{
+    const app=join(root,"apps/na7w.burhan");
+    const vague=tool(["run-guest",app],"حوار\nاكتوب مرحبا\nنعم\n");
+    assert.ok(!vague.split("\n").some(x=>x.trim()==="مرحبا"),vague);
+    assert.ok(!vague.includes("هل تريد تنفيذ"),vague);
+
+    const chosen=tool(["run-guest",app],"حوار\nاكتوب مرحبا\n1\nنعم\n");
+    const chosenLines=chosen.split("\n").map(x=>x.trim());
+    assert.ok(chosenLines.findIndex(x=>x.includes("هل تريد تنفيذ «اطبع مرحبا»؟")) < chosenLines.indexOf("مرحبا"),chosen);
+
+    const imprecise=tool(["run-guest",app],"حوار\nاطبع سر\nنعم بالتأكيد\n");
+    assert.ok(!imprecise.split("\n").some(x=>x.trim()==="سر"),imprecise);
+
+    const incomplete=tool(["run-guest",app],"حوار\nاحسب 2 زائد\nنعم\n");
+    assert.ok(!incomplete.split("\n").some(x=>x.trim()==="2 زائد" || x.trim()==="2"),incomplete);
+
+    const mixed=tool(["run-guest",app],"حوار\nاحسب 2 + 3 ثم اطبع النتيجة\nنعم\n");
+    assert.ok(!mixed.split("\n").some(x=>x.trim()==="5"),mixed);
 });
 
 
