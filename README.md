@@ -2,7 +2,7 @@
 
 لغة برمجة عربية ذاتية الاستضافة، مع مترجمات أصلية لـLinux وWebAssembly ومسار BIOS مستقل ورسوم VGA.
 
-**P24:** [اختبارات توافق TLS المستقلة بلا JavaScript](docs/P24_NATIVE_TLS_ORACLE.md)، بعد [P23](docs/P23_NATIVE_FLOAT_ORACLE.md)، [P22](docs/P22_NATIVE_PACKAGE_RV.md) و[P21](docs/P21_NATIVE_JS_RETIREMENT.md).
+**P25:** [التأهيل الأصلي لـ x86/Stage-1 وبروتوكول BXM1](docs/P25_NATIVE_X86_ORACLE.md)، بعد [P24](docs/P24_NATIVE_TLS_ORACLE.md)، [P23](docs/P23_NATIVE_FLOAT_ORACLE.md)، [P22](docs/P22_NATIVE_PACKAGE_RV.md) و[P21](docs/P21_NATIVE_JS_RETIREMENT.md).
 
 **شجرة الإصدار هذه لا تحتوي على ملفات Rust أو Cargo.** مسار البناء والتحقق الأصلي P10 على Linux/x86-64 مكتوب ببرهان ويعمل دون Shell أو Node، باستخدام نداءات Linux المباشرة. تبقى أدوات التنسيق والاختبارات السابقة مرجعًا للتغطية التي لم تُنقل بعد، ويتطلب تأهيل بعض الأهداف مشغّلًا مستقلًا. المسارات التجريبية التاريخية غير المكافئة متقاعدة وليست وظائف مدعومة؛ راجع [حدود التقاعد والمرجع المثبّت](docs/LEGACY_RUST_REFERENCE.md).
 

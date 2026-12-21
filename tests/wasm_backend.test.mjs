@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { compile, verify, runModule } from "./reference/wasm/build.mjs";
+import { compile, verify, runModule, bootstrapWasm } from "./reference/wasm/build.mjs";
 
 const seed = await readFile(new URL("../wasm/compiler.wasm", import.meta.url));
 
@@ -146,4 +146,9 @@ test("the natural notebook examples agree with their compiled explicit forms", a
     assert.equal(result.output.trimEnd(), output, input);
     assert.equal((await runModule(await compile(seed, result.explicit))).trimEnd(), output, input);
   }
+});
+
+// Preserve the independent legacy cross-bootstrap check while its ABI remains.
+test("native cross-bootstrap reproduces the pinned legacy WASM compiler", async () => {
+  assert.deepEqual(Buffer.from(await bootstrapWasm()), seed);
 });

@@ -57,15 +57,15 @@ jobs:
         run: env -i PATH=/not-present ./tools/burhan verify "$RUNNER_TEMP/native"
       - name: Native Wasm isolated execution and external controller
         run: env -i PATH=/not-present ./tools/burhan verify-isolation "$RUNNER_TEMP/isolation"
-      - name: Independent emulator and virtual-device test
-        run: BURHAN_TEST_X64=1 BURHAN_REQUIRE_BIOS=1 node --test tests/x86_emulator.test.mjs
+      - name: Independent BIOS Stage-1 comparison against native x86 emulator
+        run: env -i PATH=/not-present ./tools/burhan verify-bios-stage1 /usr/bin/qemu-system-i386 "$RUNNER_TEMP/bios-stage1"
       - name: Strict independent QEMU RV32I PoC regression
         run: env -i PATH=/not-present ./tools/burhan verify-rv32-poc /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32-poc"
       - name: Native benchmark regression
         run: env -i PATH=/not-present ./tools/burhan benchmark-p0 "$RUNNER_TEMP/benchmark" 3
       - name: Independent P0 and P1 reference tests
         run: |
-          node --test tests/x86_guest.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
+          node --test tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
           node --test tests/wasm_backend.test.mjs
       - name: Cross generation from Wasm seed via independent WebAssembly engine
         run: |
