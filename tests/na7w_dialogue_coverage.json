@@ -656,6 +656,68 @@
         {"action": "command", "text": "ممكن تحسبولي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
+    },
+    {
+      "id": "msa-context-first-person-reference",
+      "locale": "msa",
+      "phenomena": ["pronoun", "context", "memory", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "من أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "من انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
+      ]
+    },
+    {
+      "id": "egyptian-context-name-pronouns",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "context", "memory", "multi-turn", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "مين أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "مين انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "أنا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "انا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "اسمي إيه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "اسمي ايه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "إيه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
+        {"action": "command", "text": "ايه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
+      ]
+    },
+    {
+      "id": "msa-context-explicit-variable-retrieval",
+      "locale": "msa",
+      "phenomena": ["context", "memory", "multi-turn", "reference"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ما هو اللون؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}}
+      ]
+    },
+    {
+      "id": "msa-unresolved-feminine-pronoun",
+      "locale": "msa",
+      "phenomena": ["pronoun", "context", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ما هي؟", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
     }
   ]
 }
