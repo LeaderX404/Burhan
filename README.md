@@ -14,6 +14,19 @@ sh scripts/verify_p0.sh
 [عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 تجريبي: ثبت إخراج ELF64 متطابق من مضيف x86-64، وليس تشغيله بعد. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
 
 
+## أدوات Stage-1 الأصلية — بلا Rust
+
+على Linux/x86-64، يستعمل المسار الجديد محاكي x86-32 مكتوبًا ببرهان ومترجمًا إلى نواة كلمات أصلية. يعيد استخدام البذرة ومولّد BIOS الموجودين، دون إعادة بناء محاكي RV32I.
+
+```sh
+node tools/burhan.mjs --run-stage1 examples/sovereign.burhan
+node tools/burhan.mjs --self-host
+node tools/burhan.mjs --emit-stage1 examples/sovereign.burhan /tmp/program.bin
+sh scripts/verify_p1.sh
+```
+
+راجع [حالة النقل وحدود التكافؤ](docs/P1_RUST_MIGRATION.md). `run_tests.sh` يشغّل بوابتي P0/P1 افتراضيًا؛ استخدم `sh run_tests.sh --legacy-rust` لاختبارات الأجهزة والواجهات التاريخية. الأوامر التالية التي تبدأ بـCargo تخص المرجع القديم ما لم يُذكر خلاف ذلك.
+
 ## اكتب برنامجًا ببرهان
 
 يشغّل أمر `run` تطبيقات طرفية يدعم مترجمها المكتوب ببرهان الدوال العودية والقوائم والقواميس والنصوص والحساب والوحدات. يقرأ المثال التالي أسماء الطلاب ودرجاتهم، ثم يستورد وحدة لحساب المتوسط والوسيط.

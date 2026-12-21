@@ -10,6 +10,16 @@ cd "$SCRIPT_DIR"
 
 sh scripts/stdlib_release.sh --verify
 
+# Prefer the sovereign guest and hosted targets. The old Rust/device suite
+# remains available explicitly; we do not claim equivalent device coverage.
+if [ "${1:-}" != "--legacy-rust" ]; then
+    [ "$#" = 0 ] || { echo 'Usage: sh run_tests.sh [--legacy-rust]' >&2; exit 2; }
+    sh scripts/verify_p1.sh
+    sh scripts/verify_p0.sh
+    exit 0
+fi
+[ "$#" = 1 ] || { echo 'Usage: sh run_tests.sh [--legacy-rust]' >&2; exit 2; }
+
 if command -v node >/dev/null 2>&1; then
     node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
 else
