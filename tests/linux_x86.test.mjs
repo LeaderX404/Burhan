@@ -156,6 +156,25 @@ test("the raw syscall assembler and ELF writer run entirely under the Linux seed
   const write = run("./write-elf",["cat.i386"],{...opts,input:hex.stdout});
   assert.equal(write.status,0,write.stderr?.toString());
   assert.deepEqual(await readFile(join(dir,"cat.i386")),raw);
+  // #42: exact ELF32 header/table contract, including truncated body and
+  // arithmetic-overflow claims. Refusal must precede output creation.
+  const corrupt = (offset, value) => {
+    const b = Buffer.from(raw); b.writeUInt32LE(value,offset); return b;
+  };
+  for (const [index, malformed] of [
+    raw.subarray(0,147), raw.subarray(0,149), raw.subarray(0,raw.length-1),
+    corrupt(28,0xffffffff), corrupt(24,0x09000000),
+    corrupt(68,0xffffffff), corrupt(72,raw.length-1),
+    corrupt(104,0xffffffff), corrupt(108,7),
+    corrupt(140,7)
+  ].entries()) {
+    const output = "bad-"+index;
+    const rejected = run("./write-elf",[output],{...opts,input:malformed.toString("hex")+"\n"});
+    assert.notEqual(rejected.status,0,output);
+    assert.match(rejected.stderr.toString(),/ELF32/u);
+    await assert.rejects(readFile(join(dir,output)),{code:"ENOENT"});
+  }
+
   const copy = run("./cat.i386",["cat.i386"],opts);
   assert.equal(copy.status,0,copy.stderr?.toString());
   assert.deepEqual(copy.stdout,raw);

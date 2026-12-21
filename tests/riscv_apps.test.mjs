@@ -36,6 +36,7 @@ test("RV32I compiler links stock applications without changes to their sources",
 const qemu = process.env.QEMU_RISCV32 || "qemu-riscv32";
 const exists = command => spawnSync(command, ["--version"], { timeout: 5000, stdio: "ignore" }).status === 0;
 const skipMessage = exists(qemu) ? false : "qemu-riscv32 unavailable";
+if (process.env.BURHAN_REQUIRE_RV32I === "1" && skipMessage) throw new Error(skipMessage);
 const dir = await mkdtemp(join(tmpdir(), "burhan-rv-apps-"));
 after(async () => { await rm(dir, { recursive: true, force: true }); });
 

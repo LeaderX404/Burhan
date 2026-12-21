@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { exerciseA20 } from "./bios-a20.mjs";
 import { invokeLinux, unavailable, x64, arm64, rv32, wasm } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
@@ -97,6 +98,7 @@ test("BIOS: Burhan-built disk loader, three identical Stage-1 generations and re
   const result=boot(app);
   assert.equal(result.status,33,result.stderr.toString());
   assert.equal(result.stdout.toString(),"سيادةسيادةسيادة");
+  await exerciseA20(app,dir,boot,result.stdout);
 
   // Generate the VGA renderer from its Burhan source, not a prebuilt blob.
   const linkCore=join(dir,"link-core"),coreSource=join(dir,"core.burhan"),core=join(dir,"core");

@@ -127,11 +127,35 @@
         أصدر("b81300cd10")
     نهاية
     # Enable A20 and enter flat protected mode.
-    أصدر("fae4920c02e6920f0116")
+    # Test actual address aliasing before PE. Try fast gate, then BIOS INT 15h.
+    # No reset bit on port 0x92. Proceed only when the real test reports A20.
+    أصدر("fa")
+    نداء16("a20-check")
+    قفزة_قصيرة("75"،"a20-ready")
+    أصدر("e49224fe0c02e692")
+    نداء16("a20-check")
+    قفزة_قصيرة("75"،"a20-ready")
+    # Preserve registers/segments across BIOS fallback; interrupts enabled only there.
+    أصدر("1e06505351525657fbb80124cd15fa5f5e5a595b58071f")
+    نداء16("a20-check")
+    قفزة_قصيرة("75"،"a20-ready")
+    # Fail closed; distinct QEMU debug-exit 0x14 (status 41), no PE or payload.
+    أصدر("baf400b014eefaf4ebfd")
+    علامة("a20-ready")
+    أصدر("0f0116")
     مرجع("gdtr"،2،باطل)
     أصدر("0f20c06683c8010f22c066ea")
     مرجع("protected"،4،باطل)
     أصدر("0800")
+    علامة("a20-check")
+    # DS:0500 and FFFF:0510 differ by 1 MiB. Save both bytes, restore in
+    # reverse order even when aliased. ZF=1 iff the two addresses alias.
+    # push ax,bx,ds,es,si,di; ds=0; es=ffff; si=500; di=510
+    أصدر("50531e06565731c08ed8f7d08ec0be0005bf1005")
+    # mov bl,[si]; mov bh,es:[di]; low=0; high=ff; cmp low,ff
+    أصدر("8a1c268a3dc6040026c605ff803cff")
+    # restore both bytes; pop registers (MOV/POP preserve ZF); ret
+    أصدر("26883d881c5f5e071f5b58c3")
     علامة("read")
     أصدر("51be")
     مرجع("dap"،2،باطل)
