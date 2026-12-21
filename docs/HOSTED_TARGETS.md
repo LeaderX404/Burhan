@@ -32,7 +32,7 @@ cmp linux/x86_64/seed1 /tmp/burhan-cross/seed
 ./tools/burhan verify-stage1-service /tmp/burhan-service57
 ./tools/burhan verify-arm64-cross /tmp/burhan-arm64-cross
 ./tools/burhan verify-runtime x64 /tmp/x64-runtime
-BURHAN_TEST_X64=1 node --test tests/linux_package.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-packages ./proof-packages
 ```
 
 ## Linux/AArch64: الاستضافة الذاتية تحت QEMU

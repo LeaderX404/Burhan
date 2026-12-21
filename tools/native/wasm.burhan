@@ -76,17 +76,21 @@
     أد_يلزم(أد_مساوي(هاش،أد_هاش(تطبيق))،"existing Wasm module overwritten")
     أد_سطر(1،"PASS real Wasm emission, run, import, exclusive output and malformed module rejection")
     اجعل تطبيق = أد_مسار(خ،"qiyas.wasm")
-    # Use the native cross emitter for the larger application; this tests
-    # runtime execution, not the much slower Wasm self-hosting chain.
+    # Independent native cross output is compared with actual Wasm seed output.
+    # The larger app needs the bounded build-fuel allowance.
     اجعل عابر = أد_مسار(خ،"cross")
     أد_بناء("wasm"،أد_بذرة()،عابر)
     أد_قارن(بذ،أد_مسار(عابر،"seed.wasm"))
     أد_ترجمة(أد_مسار(عابر،"cross")،أد_من_جذر("apps/qiyas.burhan")،تطبيق)
+    اجعل مباشرة = أد_مسار(خ،"qiyas-from-seed.wasm")
+    أد_ترجمة_هدف("wasm"،مشغل،بذ،أد_من_جذر("apps/qiyas.burhan")،مباشرة)
+    أد_قارن(تطبيق،مباشرة)
+    اجعل تطبيق = مباشرة
     اجعل دخل = أد_من_جذر("tests/native/wasm-qiyas.input.txt")
     اجعل خرج = أد_مسار(خ،"qiyas.out")
     أد_نفذ(أد_حجج(مشغل،تطبيق،0،0،0،0)،دخل،خرج،0)
     أد_قارن(أد_من_جذر("tests/native/wasm-qiyas.expected.txt")،خرج)
-    أد_سطر(1،"PASS qiyas with embedded standard library on native Wasm")
+    أد_سطر(1،"PASS qiyas compiled by Wasm seed, byte-identical cross output and native Wasm execution")
 نهاية
 
 # Supervisor-owned proof and journal. This is deliberately not an autonomous
