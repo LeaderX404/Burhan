@@ -133,3 +133,28 @@ test("valid-looking package with an unbalanced value stack is rejected",()=>{
   const file=path("unbalanced.brh");writeFileSync(file,fixture(flat(svc(1),stop)));
   const r=run(file);reject(r,/توقف غير سليم/u);assert.equal(r.stdout,"");
 });
+
+test("legacy application disk: ephemeral, initialized on success, rollback on error",()=>{
+  const writer=pack('احفظ("كتاب"،"جديد 🌍")\nاطبع_سطر افتح("كتاب")');
+  const accessor=pack('اطبع_سطر موجود("كتاب")\nاطبع_سطر افتح("كتاب")');
+  const failure=pack('احفظ("كتاب"،"لا تحفظ")\nارفض("فشل مقصود")');
+  const disk=path("transaction.bfs"), absent=path("absent.bfs");
+  const app=(file,image)=>call(["--run-app",file,...(image?["--disk",image]:[])]);
+  assert.equal(okay(app(writer)),"جديد 🌍\n");
+  reject(app(failure,absent),/فشل مقصود/u);assert(!existsSync(absent));
+  assert.equal(okay(app(writer,disk)),"جديد 🌍\n");
+  const bytes=readFileSync(disk);assert.equal(bytes.length,diskSize);assert.equal(bytes.subarray(0,15).toString(),"BurhanAppDisk1\n");
+  assert.equal(okay(app(accessor,disk)),"حق\nجديد 🌍\n");
+  reject(app(failure,disk),/فشل مقصود/u);assert.deepEqual(readFileSync(disk),bytes);
+  const alien=path("alien.bfs");writeFileSync(alien,Buffer.alloc(diskSize));reject(app(writer,alien),/ليس قرص تطبيقات/u);
+  assert.deepEqual(readFileSync(alien),Buffer.alloc(diskSize));
+  const sym=path("transaction-link.bfs");symlinkSync(disk,sym);reject(app(writer,sym),/تعذر فتح/u);
+  assert.deepEqual(readFileSync(disk),bytes);
+});
+test("native CLI lower and independent IR package reproduction",()=>{
+  const file=path("lower.burhan"), ir=path("lower.ir"), a=path("lower.brh"), b=path("repacked.brh");
+  writeFileSync(file,'اطبع 42\n');
+  writeFileSync(ir,okay(call(["--lower",file])));
+  okay(call(["--package",file,a]));okay(call(["--pack-ir",ir,b]));
+  assert.deepEqual(readFileSync(a),readFileSync(b));assert.equal(okay(call(["--run-app",b])),"42");
+});

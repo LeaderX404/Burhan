@@ -68,17 +68,35 @@ test ! -e /tmp/burhan-data.img && truncate -s 10485760 /tmp/burhan-data.img
 يدعم برهان أيضًا [مدير حزم مصدر محليًا](tools/حزم/README.md)، متميزًا عن
 حزم التطبيقات الثنائية BRHAPP1.
 
+## P4 — شبكة أصلية وواجهة أدوات موحّدة
+
+```sh
+tools/burhan --help
+tools/burhan lower apps/qiyas.burhan
+tools/burhan compile apps/qiyas.burhan /tmp/qiyas.brh
+tools/burhan exec /tmp/qiyas.brh
+tools/burhan verify-apps
+tools/burhan pkg
+```
+
+يدعم `exec` و`run-guest` قرصًا مؤقتًا، أو `--disk IMAGE` بحفظ مشروط
+بنجاح التطبيق. يبقى `run-package --bfs IMAGE` للصور الصريحة المباشرة.
+الأمر `run` يشغّل ELF أصليًا، و`run SOURCE --disk IMAGE` يشغّل الحزمة
+المقيدة. لا يحتاج المسار الأصلي إلى Node أو Rust. تتضمن البذرة أيضًا
+[واجهات TCP وHTTP](packages/http/README.md) ووحدات JSON والإحصاء
+والسجل والأخطاء. [تقرير P4 وحدود السيادة والشبكة](docs/P4_NATIVE_NETWORK_CLI.md).
+
 ## اكتب برنامجًا ببرهان
 
 يشغّل أمر `run` تطبيقات طرفية يدعم مترجمها المكتوب ببرهان الدوال العودية والقوائم والقواميس والنصوص والحساب والوحدات. يقرأ المثال التالي أسماء الطلاب ودرجاتهم، ثم يستورد وحدة لحساب المتوسط والوسيط.
 
 ```sh
-printf 'عمر،٨٥\nمها,40\n' | cargo run --release -- run examples/programs/grades.burhan
-cargo run --release -- run examples/programs/ledger.burhan --disk store.bfs
-cargo run --release -- verify-apps
+printf 'عمر،٨٥\nمها,40\n' | tools/burhan run examples/programs/grades.burhan
+tools/burhan run examples/programs/ledger.burhan --disk store.bfs
+tools/burhan verify-apps
 ```
 
-راجع [دليل التطبيقات والأمثلة](docs/APPLICATIONS.md) لتشغيل ملفك وحفظ برنامج مترجم بامتداد `.brh` واستيراد الوحدات. يمكنك أيضًا تشغيل مصدر واحد في IDE بمتصفحك دون محاكي x86. يعمل المسار الطرفي القديم داخل المحاكي. ويمكن الآن [إنتاج حزمة BRHAPP1 وتشغيلها داخل BIOS بلغة برهان نفسها](bios/i386/apps/README.md#حزم-التطبيقات-الثنائية-brh-brhapp1)، دون المصدر عند التنفيذ. يظل أمر `cargo run` بلا وسائط مخصصًا لصورة الإقلاع.
+راجع [دليل التطبيقات والأمثلة](docs/APPLICATIONS.md) لتشغيل ملفك وحفظ برنامج مترجم بامتداد `.brh` واستيراد الوحدات. يمكنك أيضًا تشغيل مصدر واحد في IDE بمتصفحك دون محاكي x86. يبقى المسار الطرفي Rust القديم مرجعًا للمقارنة، لا المسار الافتراضي الموصى به. ويمكن الآن [إنتاج حزمة BRHAPP1 وتشغيلها داخل BIOS بلغة برهان نفسها](bios/i386/apps/README.md#حزم-التطبيقات-الثنائية-brh-brhapp1)، دون المصدر عند التنفيذ. يظل أمر `cargo run` بلا وسائط مخصصًا لصورة الإقلاع.
 
 ## برامج Linux على x86-32
 
