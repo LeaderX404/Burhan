@@ -269,6 +269,8 @@ env -i PATH=/not-present ./tools/burhan verify-runtime wasm /tmp/wasm-runtime
 أدوات الإصدار. لا يعني نقل المرجع حذف الاختبار أو استبدال oracle بمخرجات نفسه.
 لإثبات أجيال Wasm باستخدام محرك مستقل، أو تجربة المفسر الأصلي الأبطأ، راجع [دليل الإغلاق](docs/P15_NATIVE_TOOLCHAIN.md) و[نتائج التأهيل](docs/SOVEREIGN_TARGETS.md).
 
+راجع [P16 — بوابات الأمن الأصلية](docs/P16_NATIVE_SECURITY_GATES.md) لفحوص العزل وسلامة BIOS والتوقيعات وجرد المراجع المتبقية.
+
 ## التجميع العربي إلى بايتات
 
 ```sh

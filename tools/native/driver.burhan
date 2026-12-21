@@ -334,6 +334,7 @@
     أد_تحقق_نحو(أد_مسار(خ،"na7w"))
     أد_تحقق_شبكة(أد_مسار(خ،"network"))
     أد_تحقق_TLS(أد_مسار(خ،"tls"))
+    أد_تحقق_موافقة(أد_مسار(خ،"approvals"))
     أد_تحقق_ELF_مضيف(أد_مسار(خ،"elf"))
     أد_تحقق_خدمة(أد_مسار(خ،"service57"))
     أد_اختبار_مرحلة1(أد_مسار(خ،"stage1"))
@@ -350,6 +351,8 @@
     أد_بناء_تطبيقات_بيوس(أد_مسار(خ،"bios-apps"))
     أد_تحقق_ARM(أد_مسار(خ،"arm64-cross"))
     أد_تحقق_بيوس_عابر(أد_مسار(خ،"bios-cross"))
+    أد_تحقق_روابط_بيوس(أد_مسار(خ،"bios-output-links"))
+    أد_تحقق_سلامة_بيوس(أد_مسار(خ،"bios-integrity"))
     أد_بناء_بيوس(أد_من_جذر("examples/sovereign.burhan")،أد_مسار(خ،"bios.img")،أد_مسار(خ،"bios-build")،"--vga"،10485760)
     أد_سطر(1،"PASS native-host qualification; cross-target execution and historical JS test coverage are separate")
 نهاية
@@ -363,6 +366,7 @@
     أد_سطر(1،"verify-wasm-reference NODE NEW_DIR | rebuild-x64-wasm-reference NODE SEED NEW_DIR (independent oracle)")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
+    أد_سطر(1،"verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
@@ -459,6 +463,26 @@
             أد_خطأ_وسائط()
         نهاية
         أد_ضيف(أد_من_جذر("apps/logic.burhan")،0،0)
+    وإلا إن أد_مساوي(أمره،"verify-bios-integrity")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_سلامة_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-approvals")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_موافقة(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-isolation")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_عزل_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-output-links")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_روابط_بيوس(أ1)
     وإلا إن أد_مساوي(أمره،"verify-stage1")
         إن ن!=1
             أد_خطأ_وسائط()
