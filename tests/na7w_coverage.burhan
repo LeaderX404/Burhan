@@ -15,10 +15,22 @@
 يلزم_حوار(طول(حالة_قديمة_6) == 9 و حالة_قديمة_6[1] == "اطبع مرحبا" و حالة_قديمة_6[6] == ""، "legacy six-field state remains readable")
 اجعل حالة_قديمة_7 = حو_حالة(حو_حزم(["confirm"، "اطبع مرحبا"، "0"، ""، ""، ""، "اطبع"]))
 يلزم_حوار(طول(حالة_قديمة_7) == 9 و حالة_قديمة_7[6] == "اطبع" و حالة_قديمة_7[7] == "" و حالة_قديمة_7[8] == ""، "legacy seven-field state remains readable")
+اجعل حالة_قديمة_8 = حو_حالة(حو_حزم(["confirm"، "اطبع مرحبا"، "0"، ""، ""، ""، "اطبع"، "اللون"]))
+يلزم_حوار(طول(حالة_قديمة_8) == 9 و حالة_قديمة_8[6] == "اطبع" و حالة_قديمة_8[7] == "اللون" و حالة_قديمة_8[8] == ""، "legacy eight-field state remains readable")
 اجعل جنس_غامض = حو_حل_ضمير_ملحق("اطبعه"، [""، ""، "0"، ""، ""، ""، ""، "متغير_غامض"، ""])
 يلزم_حوار(جنس_غامض[0] == "pronoun"، "unresolved antecedent gender abstains")
 اجعل مرجعان = حو_حل_ضمير_ملحق("اطبعه"، [""، ""، "0"، ""، ""، ""، ""، "اللون"، "التقرير"])
 يلزم_حوار(مرجعان[0] == "reference"، "multiple matching antecedents require a choice")
+اجعل مذكر_جمع = حو_حل_ضمير_ملحق("اطبعهم"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، ""])
+يلزم_حوار(مذكر_جمع[0] == "confirm" و مذكر_جمع[1] == "ما قيمة الطلاب"، "masculine plural clitic matches a known plural antecedent")
+اجعل مؤنث_جمع = حو_حل_ضمير_ملحق("اعرضهن"، [""، ""، "0"، ""، ""، ""، ""، "الطالبات"، ""])
+يلزم_حوار(مؤنث_جمع[0] == "confirm" و مؤنث_جمع[1] == "ما قيمة الطالبات"، "feminine plural clitic matches a known plural antecedent")
+اجعل جنس_غير_مطابق = حو_حل_ضمير_ملحق("اطبعهن"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، ""])
+يلزم_حوار(جنس_غير_مطابق[0] == "pronoun"، "plural gender mismatch abstains")
+اجعل عدد_غير_مطابق = حو_حل_ضمير_ملحق("اطبعه"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، ""])
+يلزم_حوار(عدد_غير_مطابق[0] == "pronoun"، "singular clitic does not match a plural antecedent")
+اجعل مراجع_جمع = حو_حل_ضمير_ملحق("اقرأهم"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، "المهندسون"])
+يلزم_حوار(مراجع_جمع[0] == "reference"، "multiple plural antecedents require a choice")
 يلزم_حوار(مجموعة["version"] == 1، "corpus version")
 اجعل حالات = مجموعة["cases"]
 يلزم_حوار(طول(حالات)>0، "nonempty corpus")
@@ -46,7 +58,7 @@
         إن يحتوي(مفاتيح(متوقع)، "output")
             يلزم_حوار(جواب[3] == متوقع["output"]، وصف + " output")
         نهاية
-        إن حالة["status"] == "expected-abstain"
+        إن حالة["status"] == "expected-abstain" و (ليس يحتوي(مفاتيح(خطوة)، "setup") أو خطوة["setup"] != حق)
             يلزم_حوار(جواب[0] != "done" و جواب[3] == ""، وصف + " abstain")
         نهاية
         إن خطوة["action"] == "command" و جواب[0] == "confirm"
@@ -55,7 +67,7 @@
     نهاية
     اطبع_سطر "PASS "، اسم
 نهاية
-لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"]
+لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"، "plural"]
     يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
 نهاية
 لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]

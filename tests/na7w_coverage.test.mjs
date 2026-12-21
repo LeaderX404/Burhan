@@ -38,7 +38,7 @@ test("na7w coverage corpus has a balanced, explicit contract", () => {
     const ids = corpus.cases.map(item => item.id);
     assert.equal(new Set(ids).size, ids.length, "case IDs must be unique");
 
-    const requiredPhenomena = ["question", "negation", "conjugation", "pronoun", "context"];
+    const requiredPhenomena = ["question", "negation", "conjugation", "pronoun", "context", "plural"];
     const presentPhenomena = new Set(corpus.cases.flatMap(item => item.phenomena));
     for (const phenomenon of requiredPhenomena) {
         assert.ok(presentPhenomena.has(phenomenon), `missing benchmark slice: ${phenomenon}`);
@@ -68,7 +68,7 @@ for (const item of corpus.cases) {
             if (step.expect.output !== undefined) {
                 assert.equal(response.output, step.expect.output, label);
             }
-            if (item.status === "expected-abstain") {
+            if (item.status === "expected-abstain" && step.setup !== true) {
                 assert.notEqual(response.kind, "done", `${label}; unsupported input must never execute`);
                 assert.equal(response.output, "", `${label}; abstention must have no output`);
             }
