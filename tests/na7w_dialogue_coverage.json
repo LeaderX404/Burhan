@@ -718,6 +718,106 @@
         {"action": "command", "text": "ما هي؟", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
+    },
+    {
+      "id": "msa-clitic-pronoun-forms-by-gender",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "gender", "context", "reference", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ليكن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
+        {"action": "command", "text": "اعرضه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
+        {"action": "command", "text": "أظهره", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
+        {"action": "command", "text": "اقرأه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
+        {"action": "command", "text": "اطبعها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
+        {"action": "command", "text": "اعرضها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
+        {"action": "command", "text": "أظهرها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
+        {"action": "command", "text": "اقرأها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
+      ]
+    },
+    {
+      "id": "egyptian-clitic-pronoun-forms-by-gender",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "gender", "context", "reference", "multi-turn", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "خزن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهز"}},
+        {"action": "command", "text": "ورّينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهز"}},
+        {"action": "command", "text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
+        {"action": "command", "text": "ورّينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
+      ]
+    },
+    {
+      "id": "msa-clitic-single-reference-confirmed",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "context", "reference", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}}
+      ]
+    },
+    {
+      "id": "egyptian-clitic-single-reference-confirmed",
+      "locale": "egyptian",
+      "phenomena": ["pronoun", "clitic", "context", "reference", "multi-turn", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
+      ]
+    },
+    {
+      "id": "msa-clitic-multiple-antecedents-choose-then-confirm",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity", "confirmation", "multi-turn"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ليكن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "2", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
+        {"action": "command", "text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
+        {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-clitic-no-reference-abstains",
+      "locale": "msa",
+      "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "اقرأه", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
     }
   ]
 }
