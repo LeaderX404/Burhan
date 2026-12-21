@@ -1,0 +1,14 @@
+// Same integer loop and exact answer as accumulate.burhan.
+import std.io.println;
+import std.text.number;
+
+def main(): int {
+    let n: mutable int = 1;
+    let total: mutable int = 0;
+    while (n <= 50000) {
+        total := total + n;
+        n := n + 1;
+    }
+    println(int_to_text(total));
+    return 0;
+}

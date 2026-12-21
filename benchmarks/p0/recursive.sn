@@ -1,0 +1,13 @@
+import std.io.println;
+import std.text.number;
+
+def fib(n: int): int {
+    if (n <= 1) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+def main(): int {
+    println(int_to_text(fib(20)));
+    return 0;
+}

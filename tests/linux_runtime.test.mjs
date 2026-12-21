@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { invokeLinux, unavailable, rv32, wasm } from "./linux-runner.mjs";
+import { invokeLinux, unavailable, rv32, wasm, x64, arm64 } from "./linux-runner.mjs";
 
-const seed = process.env.BURHAN_TEST_SEED ?? fileURLToPath(new URL(wasm ? "../wasm/sovereign/seed1.wasm" : rv32 ? "../riscv/rv32/seed1" : "../seed1",import.meta.url));
+if (arm64 && !process.env.BURHAN_TEST_SEED) throw new Error("Provide a cross-emitted ARM64 compiler via BURHAN_TEST_SEED");
+const seed = process.env.BURHAN_TEST_SEED ?? fileURLToPath(new URL(x64 ? "../linux/x86_64/seed1" : wasm ? "../wasm/sovereign/seed1.wasm" : rv32 ? "../riscv/rv32/seed1" : "../seed1",import.meta.url));
 async function program(t, source, input) {
   const cwd = await mkdtemp(join(tmpdir(), "burhan-rt-"));
   t.after(() => rm(cwd,{recursive:true,force:true}));
@@ -14,7 +15,7 @@ async function program(t, source, input) {
   const opts = {cwd,env:{PATH:"/not-present"}};
   const built = invokeLinux(seed,["test.burhan"],opts);
   assert.equal(built.status,0,built.stderr?.toString());
-  return invokeLinux(wasm ? "./test.wasm" : rv32 ? "./test.riscv" : "./test.i386",[],{...opts,input});
+  return invokeLinux(arm64 ? "./test.arm64" : x64 ? "./test.x64" : wasm ? "./test.wasm" : rv32 ? "./test.riscv" : "./test.i386",[],{...opts,input});
 }
 
 for (const [feature,source,expected,input] of [
