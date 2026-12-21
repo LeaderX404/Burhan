@@ -463,3 +463,150 @@ test("BFS1: live COM1 serial input persists on the ATA data disk",{timeout:90000
     assert.deepEqual(await readFile(disk),expectedBoot);
   }finally{clearTimeout(timeout);p.kill();p.stdin.destroy();}
 });
+
+// BRHAPP1 tests: Node only compares bytes, constructs negative fixtures and
+// transports the binary between the Linux-side disk builder and BIOS.
+let packageCompiler;
+function le32(n){const b=Buffer.alloc(4);b.writeUInt32LE(n>>>0);return b;}
+function svc(n){return Buffer.concat([Buffer.from([0xb8]),le32(n),Buffer.from([0xcd,0x31])]);}
+const stop=Buffer.from([0xcd,0x20]);
+function legacyPackage(code,constants=[]){return Buffer.concat([Buffer.from("BRHAPP1\n"),le32(code.length),code,...constants]);}
+function textConstant(s){const b=Buffer.from(s);return Buffer.concat([Buffer.from([1]),le32(b.length),b]);}
+function intConstant(n){const b=Buffer.alloc(9);b[0]=2;b.writeBigInt64LE(n,1);return b;}
+function realConstant(n){const b=Buffer.alloc(9);b[0]=3;b.writeDoubleLE(n,1);return b;}
+async function pack(source,expected=33){
+  const id=counter++,src=path("pack-"+id+".burhan"),disk=path("pack-"+id+".img");
+  await writeFile(src,source+"\n");
+  checked(build(packageCompiler,src,disk));
+  const result=checked(boot(disk),expected);
+  if(expected!==33)return result.toString();
+  const transport=path("pack-"+id+".hex"),file=path("pack-"+id+".brh");
+  await writeFile(transport,result);
+  checked(invokeLinux(path("package_file"),[transport,file],options));
+  assert.deepEqual(await readFile(file),hex(result));
+  // No source, build image, or hex output survives to execution of the .brh.
+  await Promise.all([src,disk,transport].map(p=>rm(p)));
+  return file;
+}
+async function packageHex(file){
+  const p=path("package-transport-"+counter++ +".hex");
+  await writeFile(p,(await readFile(file)).toString("hex"));
+  return p;
+}
+async function runPackage(file,input="",status=33){
+  const id=counter++,infile=path("package-in-"+id),disk=path("package-run-"+id+".img");
+  const p=await packageHex(file);
+  await writeFile(infile,input);checked(build(p,infile,disk));
+  // Assert the binary package, not a precompiled BRL1, is present on disk.
+  const image=await readFile(disk),r=hex(await readFile(runtime));
+  const offset=(5+Math.ceil(r.length/512))*512;
+  const bytes=await readFile(file);
+  assert.deepEqual(image.subarray(offset,offset+bytes.length),bytes);
+  return checked(boot(disk),status).toString();
+}
+test("BRHAPP1: package compiler built by BIOS Seed-2 and Seed-3 is byte-identical",async t=>{
+  const src=path("package.burhan"),first=await compile(await readFile(src,"utf8"));
+  const disk=path("package-compiler-gen2.img");
+  checked(build(path("seed2.hex"),src,disk));
+  const second=checked(boot(disk),33);
+  assert.deepEqual(hex(second),hex(await readFile(first)));
+  packageCompiler=first;
+  t.diagnostic("Package compiler BRL1: "+hex(second).length+" bytes, SHA-256 "+hash(hex(second))+"; byte comparison = 0");
+});
+test("BRHAPP1: exact legacy instruction stream, UTF-8, i64 and binary64 bytes",async t=>{
+  const src='اطبع_سطر "سيادة🌍\\n\\t\\""\nاطبع_سطر 9223372036854775807\nاطبع_سطر 1.25';
+  const file=await pack(src);
+  const ir="خدمة 9000001\nخدمة 1000000\nخدمة 25\nخدمة 26\nخدمة 9000002\nخدمة 2000001\nخدمة 25\nخدمة 26\nخدمة 9000003\nخدمة 2000002\nخدمة 25\nخدمة 26\n";
+  // Compare against the actual old Stage-1 assembler in an independent QEMU boot.
+  const oldBuilder=path("legacy-build"),oldSeed=path("legacy-seed.hex"),oldInput=path("legacy-ir"),oldDisk=path("legacy-ir.img");
+  checked(invokeLinux(join(root,"seed1"),[join(root,"bios/i386/build.burhan"),oldBuilder],options));
+  await writeFile(oldSeed,(await readFile(join(root,"src/bin/bootstrap_compiler.bin"))).toString("hex"));
+  await writeFile(oldInput,ir);
+  checked(invokeLinux(oldBuilder,[oldSeed,oldInput,oldDisk],options));
+  const oldCode=hex(checked(boot(oldDisk,"16M"),33));
+  const expected=legacyPackage(oldCode,[textConstant('سيادة🌍\n\t"'),intConstant(9223372036854775807n),realConstant(1.25)]);
+  assert.deepEqual(await readFile(file),expected);
+  assert.deepEqual(await readFile(await pack(src)),expected,"package serialization must be deterministic");
+  assert.equal(await runPackage(file),'سيادة🌍\n\t"\n9223372036854775807\n1.25\n');
+  t.diagnostic("Legacy code + independent typed pool matches all "+expected.length+" package bytes, SHA-256 "+hash(expected));
+});
+test("BRHAPP1: recursion, dynamic collections, loops, branches and UTF-8 input without source",async()=>{
+  const file=await pack(`دالة مضروب(ن)
+    إن ن <= 1
+        أرجع 1
+    نهاية
+    أرجع ن * مضروب(ن-1)
+نهاية
+اجعل س = []
+لكل ن في مدى(1،5)
+    أضف(س،مضروب(ن))
+نهاية
+اجعل ق = {"قائمة":س}
+اجعل عداد = 0
+طالما عداد < 2
+    اجعل عداد = عداد+1
+نهاية
+إن عداد == 2
+    اطبع_سطر ق["قائمة"]
+وإلا
+    ارفض("فرع خاطئ")
+نهاية
+اطبع_سطر اقرأ()
+اطبع_سطر ١٢٫٥
+`);
+  assert.equal(await runPackage(file,"برهان🌍\n"),"[1، 2، 6، 24]\nبرهان🌍\n12.5\n");
+});
+test("BRHAPP1: bundled qiyas imports execute from binary package",async()=>{
+  const file=await pack(await readFile(join(root,"apps/qiyas.burhan"),"utf8"));
+  assert.equal(await runPackage(file,"كل إنسان فان\nسقراط إنسان\n"),
+    "النتيجة: سقراط فان\nالبرهان: 1) كل إنسان فان 2) سقراط إنسان 3) إذن سقراط فان\n");
+});
+test("BRHAPP1: BFS persists across cold boots from two source-free packages",async()=>{
+  const writer=await packageHex(await pack('احفظ("أحمد"،"سيادة🌍")'));
+  const reader=await packageHex(await pack('اطبع_سطر موجود("أحمد")\nاطبع_سطر افتح("أحمد")'));
+  const data=await dataDisk("brh-bfs");
+  assert.equal(await bfsBoot(data,"",33,"--bfs-file",writer),"");
+  assert.equal(await bfsBoot(data,"",33,"--bfs-file",reader),"حق\nسيادة🌍\n");
+  const expected=Buffer.alloc(bfsSize);
+  record("أحمد","سيادة🌍",53).copy(sector(expected,53));
+  assert.deepEqual(await readFile(data),expected);
+});
+test("BRHAPP1: invalid source and unsupported legacy assembler service fail explicitly",async()=>{
+  assert.match(await pack("اطبع_سطر (",35),/توقعت تعبيرا/u);
+  assert.match(await pack('اطبع_سطر بايتات_التجميع("ارجع")',35),/بايتات_التجميع/u);
+});
+// Each fixture has the original magic; checks execute inside BIOS, after the
+// actual byte size is provided by the boot loader (not zero padding).
+const codeText=Buffer.concat([svc(1000000),svc(25),stop]);
+const branch=(op,delta)=>Buffer.concat([Buffer.from([op]),le32(delta)]);
+for(const [name,bytes] of [
+  ["truncated header",Buffer.from("BRHAPP1\n")],
+  ["truncated code",Buffer.concat([Buffer.from("BRHAPP1\n"),le32(100),stop])],
+  ["unknown opcode",legacyPackage(Buffer.from([0x90,0xcd,0x20]))],
+  ["unknown service",legacyPackage(Buffer.concat([svc(63),stop]))],
+  ["invalid service int",legacyPackage(Buffer.from([0xb8,0,0,0,0,0xcd,0x30,0xcd,0x20]))],
+  ["missing terminator",legacyPackage(svc(1))],
+  ["early terminator",legacyPackage(Buffer.concat([stop,stop]))],
+  ["constant missing",legacyPackage(codeText)],
+  ["constant type mismatch",legacyPackage(codeText,[intConstant(1n)])],
+  ["constant index out of order",legacyPackage(Buffer.concat([svc(1000001),stop]),[textConstant("س")])],
+  ["invalid UTF-8",legacyPackage(codeText,[Buffer.from([1,1,0,0,0,0xff])])],
+  ["truncated UTF-8",legacyPackage(codeText,[Buffer.from([1,1,0,0,0,0xe2])])],
+  ["truncated text record",legacyPackage(codeText,[Buffer.from([1,2,0,0,0,0x41])])],
+  ["negative length",legacyPackage(codeText,[Buffer.from([1,255,255,255,255])])],
+  ["nonfinite real",legacyPackage(Buffer.concat([svc(2000000),stop]),[realConstant(Infinity)])],
+  ["extra constant",legacyPackage(Buffer.concat([svc(1),stop]),[intConstant(1n)])],
+  ["branch into instruction",legacyPackage(Buffer.concat([branch(0xe9,1),svc(1),stop]))],
+  ["out-of-range branch",legacyPackage(Buffer.concat([branch(0xe9,100),stop]))],
+  ["call to non-entry",legacyPackage(Buffer.concat([branch(0xe8,0),stop]))],
+  ["entry without jump",legacyPackage(Buffer.concat([svc(7000000),stop]))],
+  ["branch to function entry",legacyPackage(Buffer.concat([branch(0xe9,0),svc(7000000),stop]))],
+  ["return without ret",legacyPackage(Buffer.concat([svc(8000000),stop]))],
+  ["standalone ret",legacyPackage(Buffer.concat([Buffer.from([0xc3]),stop]))],
+]){
+  test("BRHAPP1 rejects "+name,async()=>{
+    const file=path("invalid-"+counter++ +".brh");
+    await writeFile(file,bytes);
+    assert.match(await runPackage(file,"",35),/حزمة تطبيق برهان غير صالحة|UTF-8 غير صالح/u);
+  });
+}
