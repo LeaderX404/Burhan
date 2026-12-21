@@ -592,8 +592,9 @@ export async function bootstrapWasm() {
     const input = join(tmp, "compiler.burhan"), binary = join(tmp, "emitter");
     const source = await linked();
     await writeFile(input, source);
-    const seed = fileURLToPath(new URL("seed1", root));
-    const native = process.env.BURHAN_NATIVE_I386 === "1";
+    const x64 = process.platform === "linux" && process.arch === "x64" && process.env.BURHAN_NATIVE_I386 !== "1";
+    const seed = fileURLToPath(new URL(x64 ? "linux/x86_64/seed1" : "seed1", root));
+    const native = x64 || process.env.BURHAN_NATIVE_I386 === "1";
     const runner = process.env.QEMU_I386 || "qemu-i386";
     function nativeRun(exe, args, input) {
       const result = spawnSync(native ? exe : runner, native ? args : [exe, ...args],

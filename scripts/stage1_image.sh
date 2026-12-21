@@ -8,7 +8,12 @@ out=$2
 mode=${3:---vga}
 case "$mode" in --compile|--run|--vga) ;; *) exit 2;; esac
 [ ! -e "$out" ] || { echo "Refusing to overwrite $out" >&2; exit 1; }
-if [ "${BURHAN_NATIVE_I386:-0}" = 1 ]; then
+seed_host="$root/seed1"
+if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] && [ "${BURHAN_NATIVE_I386:-0}" != 1 ]; then
+    export BURHAN_TEST_X64=1
+    seed_host="$root/linux/x86_64/seed1"
+    run() { PATH=/not-present "$@"; }
+elif [ "${BURHAN_NATIVE_I386:-0}" = 1 ]; then
     run() { "$@"; }
 else
     runner=$(command -v "${QEMU_I386:-qemu-i386}") || { echo "QEMU i386 required" >&2; exit 1; }
@@ -20,7 +25,7 @@ sh "$root/x86/emulator/build.sh" "$dir/emulator"
 seed="$root/src/bin/bootstrap_compiler.bin"
 # Validate BRH1 and the emitted stream, not merely the existence of the file.
 run "$dir/emulator/x86emu" check "$seed" "$src"
-run "$root/seed1" "$root/bios/i386/build.burhan" "$dir/build"
+run "$seed_host" "$root/bios/i386/build.burhan" "$dir/build"
 od -An -v -tx1 "$seed" | tr -d ' \n' > "$dir/seed.hex"
 case "$mode" in
     --vga)

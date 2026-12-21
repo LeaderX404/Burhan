@@ -10,13 +10,14 @@
 sh x86/emulator/build.sh /tmp/burhan-x86
 ```
 
-يتطلب بذرة Linux الموجودة في المستودع وQEMU user (أو ضبط
+على Linux/x86-64 يمكن استخدام `BURHAN_TEST_X64=1 sh x86/emulator/build.sh /tmp/burhan-x64` وتشغيل `x86emu` مباشرة بلا QEMU user.
+أما مسار ELF32 فيتطلب بذرة Linux الموجودة في المستودع وQEMU user (أو ضبط
 `BURHAN_NATIVE_I386=1` على Linux الذي يدعم i386). ينشئ المجلد الجديد
 ولا يستعمل مترجمًا أو مجمّعًا أو رابطًا خارجيًا. Shell يمرر المصادر والبايتات.
 `link.burhan` يربط نواة الكلمات الخام الموجودة، ويضيف عمليات بتية عامة؛
 `machine.burhan` يفك ترميز تعليمات الضيف؛ `devices.burhan` ينفّذ الأجهزة
 الافتراضية؛ `host.burhan` يقرأ الملف وينقل البيانات إلى الضيف ويتحقق من
-الخرج؛ `wrap.burhan` يولّد ترويسة ELF32 مستقلة. جميعها مصادر برهان.
+الخرج؛ `wrap.burhan` يولّد ترويسة ELF32 مستقلة؛ يستخدم هدف x64 رابط ELF64 الموجود في P1 وطبقة نداءات نظام صغيرة في `system_x64.burhan`. جميعها مصادر برهان.
 
 ## تشغيل
 
@@ -77,5 +78,5 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
   وحالات تعليمات دقيقة، ولا تدّعي اجتياز كل اختبارات محاكي Rust القديم.
   يبقى [المرجع التاريخي](../../docs/LEGACY_RUST_REFERENCE.md) متاحًا.
 
-شغّل `node --test tests/x86_emulator.test.mjs` لإعادة الإثبات؛ تتضمن
-الاختبارات أيضًا إنتاج WASM القديم من بذرة Linux وبناء صورة BIOS دون Cargo.
+على x86-64 شغّل `BURHAN_TEST_X64=1 node --test tests/x86_emulator.test.mjs` (أو الأمر دون المتغير على مضيف i386/QEMU) لإعادة الإثبات؛ تتضمن
+الاختبارات أيضًا إنتاج WASM القديم من بذرة Linux وبناء صورة BIOS دون Cargo. يحدد `BURHAN_REQUIRE_BIOS=1` إلزام QEMU system للمقارنة المستقلة.

@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import test,{before,after} from "node:test";
-import {invokeLinux,unavailable,wasm,rv32} from "./linux-runner.mjs";
+import {invokeLinux,unavailable,wasm,rv32,x64} from "./linux-runner.mjs";
 import {bootstrapWasm} from "../wasm/build.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
+const hasBiosRunner=spawnSync(qemu,["--version"],{stdio:"ignore"}).status===0;
 const seed=join(root,"src/bin/bootstrap_compiler.bin");
 const opts={timeout:180000,maxBuffer:16*1024*1024};
 let dir,emu,count=0,seed3;
@@ -171,10 +172,10 @@ test("x86: ATA PIO writes, reads and latches one virtual BFS sector",async()=>{
   assert.deepEqual(r.disk,zero);assert.deepEqual(r.ram.subarray(0x5000,0x5200),expected);
   assert.deepEqual(await readFile(disk),Buffer.alloc(10485760),"host source disk is read-only");
 });
-test("x86 emulator results match real BIOS Stage-1 output bytes independently",async()=>{
+test("x86 emulator results match real BIOS Stage-1 output bytes independently",{skip:!hasBiosRunner && process.env.BURHAN_REQUIRE_BIOS!=="1"},async()=>{
   assert.equal(spawnSync(qemu,["--version"],{stdio:"ignore"}).status,0);
   const builder=path("bios-builder"),hex=path("seed.hex");
-  checked(invokeLinux(join(root,"seed1"),[join(root,"bios/i386/build.burhan"),builder],opts));
+  checked(invokeLinux(join(root,x64?"linux/x86_64/seed1":"seed1"),[join(root,"bios/i386/build.burhan"),builder],opts));
   await writeFile(hex,(await readFile(seed)).toString("hex"));
   for(const name of ["sovereign","stage1_control_flow"]){
     const disk=path("compare-"+name+".img"),source=join(root,"examples",name+".burhan");

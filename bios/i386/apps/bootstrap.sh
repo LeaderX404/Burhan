@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time cross-bootstrap from Burhan's Linux/i386 seed. No language toolchain.
+# One-time cross-bootstrap from a native Burhan Linux seed. No language toolchain.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 if [ "$#" != 1 ]; then
@@ -8,13 +8,16 @@ if [ "$#" != 1 ]; then
 fi
 mkdir "$1"
 dir=$(CDPATH= cd -- "$1" && pwd)
-if [ "${BURHAN_NATIVE_I386:-0}" = 1 ]; then
+seed="$root/seed1"
+if [ "${BURHAN_TEST_X64:-0}" = 1 ]; then
+    seed="$root/linux/x86_64/seed1"
+    run() { PATH=/not-present "$@"; }
+elif [ "${BURHAN_NATIVE_I386:-0}" = 1 ]; then
     run() { "$@"; }
 else
     run() { "${QEMU_I386:-qemu-i386}" "$@"; }
 fi
 src="$root/bios/i386/apps"
-seed="$root/seed1"
 run "$seed" "$src/link.burhan" "$dir/link"
 run "$seed" "$src/build.burhan" "$dir/build"
 run "$seed" "$src/package_file.burhan" "$dir/package_file"
