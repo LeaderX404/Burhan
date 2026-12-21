@@ -1,6 +1,6 @@
 # كتابة تطبيقات ببرهان
 
-> **مرجع تاريخي:** أوامر Cargo والملفات التنفيذية للمضيف القديم أدناه تخص [شجرة Rust المرجعية](LEGACY_RUST_REFERENCE.md)، وهي متاحة للتحقق الصريح، وليست المسار الافتراضي. راجع [المسارات النشطة](SOVEREIGN_TARGETS.md) ودليل [Linux/i386](LINUX-X86.md) و[مضيف Stage-1](../x86/emulator/README.md) للبدائل.
+> المسار النشط على Linux/x86-64 هو `tools/burhan`. [المرجع التاريخي المتقاعد](LEGACY_RUST_REFERENCE.md) محفوظ في Git فقط.
 
 يمكنك تشغيل ملف مباشرة، أو تجميعه مرة واحدة ونقل الحزمة إلى جهاز عليه مشغّل برهان. تستخدم البرامج طرفية UTF-8 وقرص برهان الاختياري. المحرّر في [Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE) يشغّل برامج WASM ويدعم إدخال نص يُجهَّز قبل التشغيل، ولا يدعم أقراص BFS أو حزم `.brh`.
 
@@ -25,11 +25,10 @@
 اطبع_سطر "المجموع "، مجموع
 ```
 
-نفّذ الأوامر التالية من جذر المستودع في طرفية تدعم UTF-8. بعد البناء الأول يمكنك استخدام الملف التنفيذي مباشرة.
+نفّذ الأوامر التالية من جذر المستودع في طرفية تدعم UTF-8. الأداة تستعمل البذرة الأصلية المثبتة مباشرة.
 
 ```sh
-cargo build --release
-b=target/release/burhan_logic_engine
+b=tools/burhan
 $b check sum.burhan
 printf '١٠\n٢٠\n١٢\n' | $b run sum.burhan
 $b compile sum.burhan sum.brh
@@ -40,13 +39,12 @@ printf '١٠\n٢٠\n١٢\n' | $b exec sum.brh
 
 بديل BIOS/i386 المستقل عن Rust: راجع [إنشاء وتشغيل حزم BRHAPP1
 ببرهان نفسها](../bios/i386/apps/README.md#حزم-التطبيقات-الثنائية-brh-brhapp1).
-يعمل هذا المسار على QEMU BIOS بالمكتبات المضمنة وBFS1؛ لا تستخدم
-أوامر cargo أعلاه لبنائه.
+يعمل هذا المسار على QEMU BIOS بالمكتبات المضمنة وBFS1؛ له بوابته المستقلة.
 
 ## برامج جاهزة للتجربة
 
 ```sh
-b=target/release/burhan_logic_engine
+b=tools/burhan
 p=examples/programs
 printf 'عمر،٨٥\nمها,40\nهدى,١٠١\n' | $b run $p/grades.burhan
 printf 'لغة برهان، برهان.\n' | $b run $p/words.burhan
@@ -67,9 +65,9 @@ printf 'قلم\n-3\n\n' | $b run $p/ledger.burhan --disk store.bfs
 - [دفتر الملاحظات](../apps/daftar.burhan): اكتب أمرًا في كل سطر: `أضف "نص"` أو `اعرض` أو `احذف 1` أو `احفظ` أو `افتح` أو `خروج`. يحمل `افتح` آخر نسخة محفوظة ويستبدل ما في الذاكرة. يدعم 99 ملاحظة، كل منها حتى 117 محرفًا، ويستعمل BFS. دون `--disk` تستطيع الحفظ والفتح في الجلسة نفسها فقط.
 
 ```sh
-printf '%s\n' '2س + 3 = 7' | cargo run --bin burhan_logic_engine -- run apps/muadalat.burhan
-cargo run --bin burhan_logic_engine -- run apps/arud.burhan
-cargo run --bin burhan_logic_engine -- run apps/daftar.burhan --disk notes.bfs
+printf '%s\n' '2س + 3 = 7' | tools/burhan run apps/muadalat.burhan
+tools/burhan run apps/arud.burhan
+tools/burhan run apps/daftar.burhan --disk notes.bfs
 ```
 
 ## النحو العربي التجريبي 0.2
@@ -77,8 +75,8 @@ cargo run --bin burhan_logic_engine -- run apps/daftar.burhan --disk notes.bfs
 [تطبيق النحو](../apps/na7w.burhan) يحوّل جملة واحدة وفق 15 صيغة محددة، ولا ينفّذها:
 
 ```sh
-printf '%s\n' 'اجمع 2 و 3' | cargo run --quiet --bin burhan_logic_engine -- run apps/na7w.burhan > ناتج.burhan
-cargo run --quiet --bin burhan_logic_engine -- run ناتج.burhan
+printf '%s\n' 'اجمع 2 و 3' | tools/burhan run apps/na7w.burhan > ناتج.burhan
+tools/burhan run ناتج.burhan
 ```
 
 | # | مثال على الصيغة |
@@ -143,7 +141,7 @@ cargo run --quiet --bin burhan_logic_engine -- run ناتج.burhan
 
 ## حدود التنفيذ
 
-يعمل مترجم التطبيقات والمولّد الأساسي داخل محاكي x86. تنفّذ Rust خدمات القيم والطرفية والملفات. تحتاج الحزم إلى هذا المشغّل. لا يقدّم مسار BIOS حاليًا خدمات التطبيقات. للترجمة حدّان مستقلان، 196,607 بايت للمصدر ومثلها لنص المرحلة الأولى الناتج. قد يبلغ البرنامج حد النص الوسيط أو جدول العلامات قبل حد المصدر. يقيّد محرر الويب مصدره بـ32 KiB.
+يصدر المترجم الأصلي تطبيقات ELF، ويشغّل حزم BRHAPP1 عبر مشغل القيم ومُحاكي x86 المكتوبين ببرهان. يدعم BIOS أيضًا التطبيقات والحزم وBFS1 بحدود هدفه. للترجمة حدّان مستقلان، 196,607 بايت للمصدر ومثلها لنص المرحلة الأولى الناتج. قد يبلغ البرنامج حد النص الوسيط أو جدول العلامات قبل حد المصدر. يقيّد محرر الويب مصدره بـ32 KiB.
 
 يحصر المشغّل التنفيذ في 20 مليون خطوة x86 والعمق في 1024 إطارًا بما فيها الإطار العام. لخطوات الترجمة حدّ 100 مليون لكل مرحلة. الحد 4 MiB لعملية قراءة ولإجمالي الخرج. يستخدم المشغّل عدّاد تكلفة تراكميًا للتخصيص والعمل على البيانات ويحرّر مخزن المجموعات عند انتهاء التنفيذ. هذا مناسب للبرامج القصيرة والمحدودة. لا توجد حاليًا إدارة حزم خارجية أو جدولة متوازية أو جامع قمامة يعمل أثناء التنفيذ.
 

@@ -9,7 +9,7 @@ burhan check SOURCE | lower SOURCE
 burhan compile SOURCE ELF | compile SOURCE OUTPUT.brh | package SOURCE OUTPUT.brh
 burhan run SOURCE [ARGS...] | run SOURCE --disk IMAGE | run-guest SOURCE [--disk IMAGE]
 burhan exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]
-burhan pkg [قفل|افحص|ثبت] ... | verify-apps | build NEW_DIRECTORY | verify
+burhan logic | pkg [قفل|افحص|ثبت] ... | verify-apps | build NEW_DIRECTORY | verify
 HELP
 }
 bad() { usage >&2; exit 2; }
@@ -57,6 +57,9 @@ case "$op" in
         temp
         "$seed" "$root/tools/حزم/حزم.burhan" -o "$d/pkg" >/dev/null
         "$d/pkg" "$@";;
+    logic)
+        [ "$#" -eq 0 ] || bad
+        guest "$root/apps/logic.burhan";;
     verify-apps)
         [ "$#" -eq 0 ] || bad
         exec sh "$root/scripts/verify_apps.sh";;
@@ -65,6 +68,6 @@ case "$op" in
         exec sh "$root/linux/x86_64/rebuild.sh" "$seed" "$1";;
     verify)
         [ "$#" -eq 0 ] || bad
-        exec bash "$root/scripts/verify.sh";;
+        exec sh "$root/scripts/verify.sh";;
     *) bad;;
 esac
