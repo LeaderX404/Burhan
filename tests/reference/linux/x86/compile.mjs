@@ -5,21 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const here = name => fileURLToPath(new URL(name, new URL("../../../../linux/x86/", import.meta.url)));
-const frontSink = 'اطبع صل(شيفرة, "\\n") + "\\n"';
-const builtins = '\nاجعل عمليات = {';
-export async function linkedLinuxCompiler() {
-  const [frontend, backend, bindings] = await Promise.all([
-    readFile(here("../../apps/compiler.burhan"), "utf8"),
-    readFile(here("compiler_linux.burhan"), "utf8"),
-    readFile(here("bindings.burhan"), "utf8"),
-  ]);
-  const source = frontend.trimEnd();
-  if (!source.endsWith(frontSink) || source.split(builtins).length !== 2) {
-    throw new Error("تغيّر عقد ربط المحلل المشترك.");
-  }
-  return backend + "\n" + source.slice(0, -frontSink.length)
-    .replace(builtins, "\n" + bindings.trimEnd() + "\n" + builtins) + "اطبع لكس_أصدر(شيفرة)\n";
-}
 // Compatibility API. Only the Burhan executable compiles and writes the ELF.
 export async function compileLinux(source) {
   const tmp = await mkdtemp(join(tmpdir(), "burhan-app-"));

@@ -73,11 +73,12 @@ tools/burhan compile packages/tls/demo-client.burhan "$D/client"
 ## التحقق
 ```sh
 env -i PATH=/not-present ./tools/burhan verify-tls /tmp/burhan-tls-gate
-node --test tests/tls_native.test.mjs tests/dns_native.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp/burhan-tls-oracle
+env -i PATH=/not-present ./tools/burhan verify-dns /tmp/burhan-dns-gate
 ```
 بوابة برهان الأصلية تفحص متجهات SHA/HMAC/GCM/X25519، صدى TLS
-موثقًا ورفض PSK خاطئ. Node وOpenSSL هنا **مراجع مستقلة للاختبار فقط**: المتجهات المعروفة،
-المقارنات التفاضلية للبدائيات، تشغيل الطرفين الأصليين، اختبار TLS
+موثقًا ورفض PSK خاطئ. المتجهات المستقلة المثبتة وOpenSSL هنا **مراجع للاختبار فقط**:
+البدائيات، تشغيل الطرفين الأصليين، اختبار TLS
 1.3 في الاتجاهين مع OpenSSL، ورفض مفتاح خاطئ وسجل AEAD معدل. يعتمد
 هذا الملف على [RFC 9846](https://www.rfc-editor.org/rfc/rfc9846)
 و[RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)

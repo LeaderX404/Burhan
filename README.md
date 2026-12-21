@@ -48,7 +48,7 @@
 
 ```sh
 env -i PATH=/not-present ./tools/burhan verify-tls /tmp/burhan-tls
-node --test tests/tls_native.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp/burhan-tls-oracle
 ```
 
 [مراجعة P5–P10 والبوابات المتبقية](docs/P5_P10_REVIEW.md).

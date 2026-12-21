@@ -8,7 +8,7 @@
 سجلات A المباشرة فقط، ولا يستخدم CNAME أو الإجابات الإضافية كعنوان.
 السقف 4 KiB و64 جوابًا؛ أسماء ASCII دون wildcard أو IDNA أو suffix.
 لا يستخدم محلل النظام ولا Node أثناء التشغيل. مرجع الاختبار TCP مستقل:
-`node --test tests/dns_native.test.mjs`.
+`env -i PATH=/not-present ./tools/burhan verify-dns /tmp/burhan-dns-gate`.
 
 DNS التقليدي هنا **ليس إثباتًا تشفيريًا لهوية الخدمة**: لا DNSSEC
 ولا DoT/DoH ولا سياسة اختيار محلل أو صلاحيات للشبكة. على المستدعي

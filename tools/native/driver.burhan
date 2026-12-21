@@ -365,6 +365,12 @@
     اجعل بصمة = أد_هاش(صورة)
     أد_يلزم(أد_تشغيل(أد_حجج(أد_من_جذر("tools/burhan")،"bios-image"،مثال،صورة،"--vga"،0)،0،-1،0)==1 و أد_مساوي(أد_هاش(صورة)،بصمة)،"BIOS exclusive output failed")
     أد_سطر(1،"PASS BIOS image exclusive output")
+    اجعل اختبار = أد_من_جذر("tools/burhan")
+    اجعل أ = أد_مسار(خ،"a20-stage1")
+    اجعل ب = أد_مسار(خ،"a20-apps")
+    أد_أمر(اختبار،"bios-a20-fixtures"،أد_مسار(أد_مسار(خ،"stage1")،"wire-bios-a.img")،أ)
+    أد_أمر(اختبار،"bios-a20-fixtures"،أد_مسار(أد_مسار(خ،"bios-cross")،"a.img")،ب)
+    أد_A20_بصمات(أ،ب)
     أد_سطر(1،"PASS native-host qualification; cross-target execution and historical JS test coverage are separate")
 نهاية
 دالة أد_استعمال()
@@ -381,7 +387,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -558,6 +564,23 @@
             أد_خطأ_وسائط()
         نهاية
         أد_x86_بيوس_تحقق(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"bios-a20-fixtures")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_A20_صور(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-bios-a20")
+        إن ن!=5
+            أد_خطأ_وسائط()
+        نهاية
+        أد_A20_تحقق(أ1،أ2،أ3،أد_وس(من+4)،أد_وس(من+5))
+    وإلا إن أد_مساوي(أمره،"verify-i386-link")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل خ = أد_مطلق(أ1)
+        أد_مجلد_جديد(خ)
+        أد_اختبار_عابر(خ،"i386"،"seed1"،"seed")
     وإلا إن أد_مساوي(أمره،"verify-stage1")
         إن ن!=1
             أد_خطأ_وسائط()
