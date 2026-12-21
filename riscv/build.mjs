@@ -54,22 +54,10 @@ export async function compileApplication(source, template, output) {
   await packageTransport(await emit(await linkProgram(source)), template, output);
 }
 
-// Temporary Stage-0: run the linked Burhan emitter using the existing Rust/x86
-// app runner once. The emitter chooses RV32I instructions; stage zero packages them.
+// Rebuild the legacy RV32I emitter using the checked-in Burhan WASM seed.
+// It still needs the separately built C-template runtime; no Rust host.
 export async function bootstrap(template, output) {
-  const dir = await mkdtemp(join(tmpdir(), "burhan-rv-stage0-"));
-  try {
-    const path = join(dir, "compiler.burhan");
-    const source = await linkedCompiler();
-    await writeFile(path, source);
-    const result = spawnSync(process.env.CARGO ?? "cargo", ["run", "--quiet", "--bin",
-      "burhan_logic_engine", "--", "run", path], { cwd: here("../"), input: source,
-      timeout: 120000, maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "inherit"] });
-    if (result.status !== 0) throw result.error ?? new Error(`Stage-0: exit=${result.status ?? result.signal}`);
-    await packageTransport(result.stdout, template, output);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  await packageTransport(await emit(await linkedCompiler()), template, output);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
