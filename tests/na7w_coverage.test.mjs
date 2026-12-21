@@ -57,7 +57,8 @@ for (const item of corpus.cases) {
         let state = "";
         for (const [index, step] of item.steps.entries()) {
             const label = `${item.id} turn ${index + 1}: ${step.text}`;
-            const response = turn(step.action, state, step.text);
+            const action = step.action ?? "command";
+            const response = turn(action, state, step.text);
             state = response.state;
 
             assert.equal(response.kind, step.expect.kind, label);
@@ -72,7 +73,7 @@ for (const item of corpus.cases) {
                 assert.notEqual(response.kind, "done", `${label}; unsupported input must never execute`);
                 assert.equal(response.output, "", `${label}; abstention must have no output`);
             }
-            if (step.action === "command" && response.kind === "confirm") {
+            if (action === "command" && response.kind === "confirm") {
                 assert.equal(response.output, "", `${label}; no action before explicit confirmation`);
             }
         }

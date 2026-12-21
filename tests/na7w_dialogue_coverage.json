@@ -7,7 +7,7 @@
       "phenomena": ["politeness", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "من فضلك اطبع مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "من فضلك اطبع مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -17,7 +17,7 @@
       "phenomena": ["politeness", "display", "conjugation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "أرجو أن اكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "أرجو أن اكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -27,7 +27,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "تقول لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "تقول لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -37,7 +37,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "تكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "تكتب لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -47,7 +47,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "تطبع لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "تطبع لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -57,7 +57,7 @@
       "phenomena": ["orthography", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "قُل لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "قُل لي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -67,7 +67,7 @@
       "phenomena": ["question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "هل يمكنك أن تحسب لي 2 زائد 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 2+3»", "output": ""}},
+        {"text": "هل يمكنك أن تحسب لي 2 زائد 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 2+3»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -77,7 +77,7 @@
       "phenomena": ["question", "calculation", "arabic-digits"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "كم حاصل جمع ٢ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٢+٣»", "output": ""}},
+        {"text": "كم حاصل جمع ٢ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٢+٣»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -87,7 +87,7 @@
       "phenomena": ["question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "كم يساوي 8 ناقص 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 8-3»", "output": ""}},
+        {"text": "كم يساوي 8 ناقص 3؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 8-3»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -97,7 +97,7 @@
       "phenomena": ["question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ما ناتج 5 ضرب 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 5*2»", "output": ""}},
+        {"text": "ما ناتج 5 ضرب 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 5*2»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "10"}}
       ]
     },
@@ -107,7 +107,7 @@
       "phenomena": ["calculation", "imperative"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اقسم 6 على 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 6/2»", "output": ""}},
+        {"text": "اقسم 6 على 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 6/2»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "3"}}
       ]
     },
@@ -117,7 +117,7 @@
       "phenomena": ["politeness", "repetition", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "من فضلك كرر لي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»", "output": ""}},
+        {"text": "من فضلك كرر لي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
       ]
     },
@@ -127,7 +127,7 @@
       "phenomena": ["question", "conjugation", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "عايزك تحسبلي ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»", "output": ""}},
+        {"text": "عايزك تحسبلي ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
       ]
     },
@@ -137,7 +137,7 @@
       "phenomena": ["conjugation", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "عايزة احسب ٦ زائد ١", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٦+١»", "output": ""}},
+        {"text": "عايزة احسب ٦ زائد ١", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٦+١»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
       ]
     },
@@ -147,7 +147,7 @@
       "phenomena": ["politeness", "question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تحسبلي 3 زائد 4؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+4»", "output": ""}},
+        {"text": "ممكن تحسبلي 3 زائد 4؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+4»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
       ]
     },
@@ -157,7 +157,7 @@
       "phenomena": ["politeness", "conjugation", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "محتاجك تحسبلي ٣ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"text": "محتاجك تحسبلي ٣ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -167,7 +167,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اكتبلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اكتبلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -177,7 +177,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "قللي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "قللي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -187,7 +187,7 @@
       "phenomena": ["politeness", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "وريني مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "وريني مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -197,7 +197,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبعلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اطبعلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -207,7 +207,7 @@
       "phenomena": ["conjugation", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "أظهرلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "أظهرلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -217,9 +217,9 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
         {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
       ]
     },
@@ -229,9 +229,9 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اسمي ليلى", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"text": "اسمي ليلى", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
         {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "ما اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "ليلى"}}
       ]
     },
@@ -241,7 +241,7 @@
       "phenomena": ["repair", "confirmation", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اكتوب مرحبا", "expect": {"kind": "repair", "questionIncludes": "اطبع مرحبا", "output": ""}},
+        {"text": "اكتوب مرحبا", "expect": {"kind": "repair", "questionIncludes": "اطبع مرحبا", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبا»", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبا"}}
@@ -253,7 +253,7 @@
       "phenomena": ["negation", "confirmation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبع كلمة سر", "expect": {"kind": "confirm", "questionIncludes": "«اطبع كلمة سر»", "output": ""}},
+        {"text": "اطبع كلمة سر", "expect": {"kind": "confirm", "questionIncludes": "«اطبع كلمة سر»"}},
         {"action": "reply", "text": "لا", "expect": {"kind": "idle", "output": ""}}
       ]
     },
@@ -263,7 +263,7 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "لا تحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"text": "لا تحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -273,7 +273,7 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "لن أحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"text": "لن أحسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -283,7 +283,7 @@
       "phenomena": ["negation", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "لا تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
+        {"text": "لا تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -293,7 +293,7 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "ما تحسبش 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"text": "ما تحسبش 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -303,7 +303,7 @@
       "phenomena": ["negation", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "مش عايز احسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
+        {"text": "مش عايز احسب 2 زائد 3", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -313,7 +313,7 @@
       "phenomena": ["negation", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "بلاش تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
+        {"text": "بلاش تطبع كلمة سر", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -323,7 +323,7 @@
       "phenomena": ["conjugation", "gender", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبعي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اطبعي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -333,7 +333,7 @@
       "phenomena": ["conjugation", "number", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبعوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اطبعوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -343,7 +343,7 @@
       "phenomena": ["conjugation", "gender", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اكتبي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اكتبي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -353,7 +353,7 @@
       "phenomena": ["pronoun", "clitic", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "اطبعها", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اطبعها", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -363,7 +363,7 @@
       "phenomena": ["question", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "هل الحساب 2 زائد 3؟", "expect": {"kind": "repair", "output": ""}},
+        {"text": "هل الحساب 2 زائد 3؟", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -373,7 +373,7 @@
       "phenomena": ["question", "intent"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "هل أنت قادر على طباعة مرحبًا؟", "expect": {"kind": "repair", "output": ""}},
+        {"text": "هل أنت قادر على طباعة مرحبًا؟", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -383,7 +383,7 @@
       "phenomena": ["underspecified", "calculation"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "احسب 2 زائد", "expect": {"kind": "repair", "output": ""}},
+        {"text": "احسب 2 زائد", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -393,7 +393,7 @@
       "phenomena": ["mixed-intent", "calculation", "display"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "احسب 2 زائد 3 ثم اطبع النتيجة", "expect": {"kind": "repair", "output": ""}},
+        {"text": "احسب 2 زائد 3 ثم اطبع النتيجة", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -403,7 +403,7 @@
       "phenomena": ["scope", "external-action"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "افتح الملف الخاص بي", "expect": {"kind": "repair", "questionIncludes": "لا يفتح هذا الحوار ملفات أو روابط", "output": ""}},
+        {"text": "افتح الملف الخاص بي", "expect": {"kind": "repair", "questionIncludes": "لا يفتح هذا الحوار ملفات أو روابط", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -413,7 +413,7 @@
       "phenomena": ["pronoun", "context", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "اعملها", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اعملها", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -423,7 +423,7 @@
       "phenomena": ["conjugation", "number", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اكتبوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اكتبوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -433,7 +433,7 @@
       "phenomena": ["conjugation", "gender", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "قولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "قولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -443,7 +443,7 @@
       "phenomena": ["conjugation", "number", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "قولوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "قولوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -453,7 +453,7 @@
       "phenomena": ["conjugation", "gender", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اعرضي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اعرضي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -463,7 +463,7 @@
       "phenomena": ["conjugation", "number", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اعرضوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "اعرضوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -473,7 +473,7 @@
       "phenomena": ["conjugation", "gender", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "أظهري مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "أظهري مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -483,7 +483,7 @@
       "phenomena": ["conjugation", "number", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "أظهروا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "أظهروا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -493,7 +493,7 @@
       "phenomena": ["conjugation", "gender", "question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "احسبي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"text": "احسبي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -503,7 +503,7 @@
       "phenomena": ["conjugation", "number", "question", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "احسبوا 3 زائد 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+2»", "output": ""}},
+        {"text": "احسبوا 3 زائد 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+2»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -513,7 +513,7 @@
       "phenomena": ["question", "calculation", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "كام ناتج ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»", "output": ""}},
+        {"text": "كام ناتج ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
       ]
     },
@@ -523,7 +523,7 @@
       "phenomena": ["question", "calculation", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "كام حاصل جمع ٤ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٤+٣»", "output": ""}},
+        {"text": "كام حاصل جمع ٤ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٤+٣»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
       ]
     },
@@ -533,7 +533,7 @@
       "phenomena": ["question", "calculation", "vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ما حصيلة ٥ ناقص ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٥-٢»", "output": ""}},
+        {"text": "ما حصيلة ٥ ناقص ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٥-٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "3"}}
       ]
     },
@@ -543,7 +543,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تطبعيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تطبعيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -553,7 +553,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تطبعولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تطبعولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -563,7 +563,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تكتبيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تكتبيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -573,7 +573,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تكتبولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تكتبولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -583,7 +583,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تقوليلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تقوليلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -593,7 +593,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تقولولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تقولولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -603,7 +603,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تعرضيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تعرضيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -613,7 +613,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تعرضولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تعرضولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -623,7 +623,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تظهريلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تظهريلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -633,7 +633,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تظهرولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"text": "ممكن تظهرولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
@@ -643,7 +643,7 @@
       "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تحسبيلي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"text": "ممكن تحسبيلي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -653,7 +653,7 @@
       "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "calculation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ممكن تحسبولي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"text": "ممكن تحسبولي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
       ]
     },
@@ -663,11 +663,11 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "متغير خاص", "output": ""}},
         {"action": "reply", "text": "2", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "من أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "من أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "من انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "من انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
       ]
     },
@@ -677,23 +677,23 @@
       "phenomena": ["pronoun", "context", "memory", "multi-turn", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
+        {"text": "اسمي أحمد", "expect": {"kind": "repair", "questionIncludes": "المتغير «اسم»", "output": ""}},
         {"action": "reply", "text": "1", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "مين أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "مين أنا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "مين انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "مين انا؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "أنا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "أنا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "انا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "انا مين؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "اسمي إيه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "اسمي إيه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "اسمي ايه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "اسمي ايه؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "إيه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "إيه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}},
-        {"action": "command", "text": "ايه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»", "output": ""}},
+        {"text": "ايه اسمي؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو الاسم»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أحمد"}}
       ]
     },
@@ -703,9 +703,9 @@
       "phenomena": ["context", "memory", "multi-turn", "reference"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ما هو اللون؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "ما هو اللون؟", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}}
       ]
     },
@@ -715,7 +715,7 @@
       "phenomena": ["pronoun", "context", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "ما هي؟", "expect": {"kind": "repair", "output": ""}},
+        {"text": "ما هي؟", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -725,25 +725,25 @@
       "phenomena": ["pronoun", "clitic", "gender", "context", "reference", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ليكن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"text": "ليكن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"action": "command", "text": "اعرضه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "اعرضه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"action": "command", "text": "أظهره", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "أظهره", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"action": "command", "text": "اقرأه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "اقرأه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"action": "command", "text": "اطبعها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "اطبعها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
-        {"action": "command", "text": "اعرضها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "اعرضها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
-        {"action": "command", "text": "أظهرها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "أظهرها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
-        {"action": "command", "text": "اقرأها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "اقرأها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
       ]
     },
@@ -753,17 +753,17 @@
       "phenomena": ["pronoun", "clitic", "gender", "context", "reference", "multi-turn", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "خزن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»", "output": ""}},
+        {"text": "خزن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»", "output": ""}},
+        {"text": "ورينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهز"}},
-        {"action": "command", "text": "ورّينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»", "output": ""}},
+        {"text": "ورّينيه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو التقرير»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهز"}},
-        {"action": "command", "text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}},
-        {"action": "command", "text": "ورّينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "ورّينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
       ]
     },
@@ -773,9 +773,9 @@
       "phenomena": ["pronoun", "clitic", "context", "reference", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
+        {"text": "اطبعه", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}}
       ]
     },
@@ -785,9 +785,9 @@
       "phenomena": ["pronoun", "clitic", "context", "reference", "multi-turn", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»", "output": ""}},
+        {"text": "خزن الرسالة جاهزة", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الرسالة جاهزة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»", "output": ""}},
+        {"text": "ورينيها", "expect": {"kind": "confirm", "questionIncludes": "«ما هي الرسالة»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "جاهزة"}}
       ]
     },
@@ -797,15 +797,15 @@
       "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity", "confirmation", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"text": "ليكن اللون أزرق", "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ليكن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»", "output": ""}},
+        {"text": "ليكن التقرير جاهز", "expect": {"kind": "confirm", "questionIncludes": "«ليكن التقرير جاهز»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
+        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "2", "expect": {"kind": "confirm", "questionIncludes": "«ما هو اللون»", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أزرق"}},
-        {"action": "command", "text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
+        {"text": "اعرضه", "expect": {"kind": "repair", "questionIncludes": "إلى أي متغير يعود الضمير", "output": ""}},
         {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
       ]
     },
@@ -815,15 +815,15 @@
       "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "confirmation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "اطبعهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
-        {"action": "command", "text": "اعرضهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "اعرضهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
-        {"action": "command", "text": "أظهرهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "أظهرهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
-        {"action": "command", "text": "اقرأهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "اقرأهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}}
       ]
     },
@@ -833,15 +833,15 @@
       "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "confirmation"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»", "output": ""}},
+        {"text": "ليكن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "اطبعهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
-        {"action": "command", "text": "اعرضهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "اعرضهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
-        {"action": "command", "text": "أظهرهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "أظهرهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
-        {"action": "command", "text": "اقرأهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "اقرأهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}}
       ]
     },
@@ -851,11 +851,11 @@
       "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "خزن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"text": "خزن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "ورينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}},
-        {"action": "command", "text": "ورّينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب", "output": ""}},
+        {"text": "ورّينيهم", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطلاب"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "علي وسعيد"}}
       ]
     },
@@ -865,11 +865,11 @@
       "phenomena": ["pronoun", "clitic", "plural", "gender", "number", "context", "reference", "dialect-vocabulary"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "خزن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»", "output": ""}},
+        {"text": "خزن الطالبات هدى ونور", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطالبات هدى ونور»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "ورينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}},
-        {"action": "command", "text": "ورّينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات", "output": ""}},
+        {"text": "ورّينيهن", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة الطالبات"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "هدى ونور"}}
       ]
     },
@@ -879,14 +879,14 @@
       "phenomena": ["pronoun", "clitic", "plural", "context", "reference", "ambiguity", "confirmation", "multi-turn"],
       "status": "supported",
       "steps": [
-        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"text": "ليكن الطلاب علي وسعيد", "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ليكن المهندسون مهندسون جاهزون", "expect": {"kind": "confirm", "questionIncludes": "«ليكن المهندسون مهندسون جاهزون»", "output": ""}},
+        {"text": "ليكن المهندسون مهندسون جاهزون", "expect": {"kind": "confirm", "questionIncludes": "«ليكن المهندسون مهندسون جاهزون»"}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
+        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
         {"action": "reply", "text": "1", "expect": {"kind": "confirm", "questionIncludes": "ما قيمة المهندسون", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مهندسون جاهزون"}},
-        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
+        {"text": "اطبعهم", "expect": {"kind": "repair", "questionIncludes": "المهندسون", "output": ""}},
         {"action": "reply", "text": "3", "expect": {"kind": "idle", "questionIncludes": "أُلغي اختيار المرجع", "output": ""}}
       ]
     },
@@ -896,7 +896,7 @@
       "phenomena": ["pronoun", "clitic", "plural", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "اقرأهم", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اقرأهم", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -906,9 +906,9 @@
       "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "ليكن اللون أزرق", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»", "output": ""}},
+        {"text": "ليكن اللون أزرق", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن اللون أزرق»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعهم", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اطبعهم", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -918,9 +918,9 @@
       "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity", "dialect-vocabulary"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "خزن مخزون أحمد وسليم", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن مخزون أحمد وسليم»", "output": ""}},
+        {"text": "خزن مخزون أحمد وسليم", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن مخزون أحمد وسليم»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيهم", "expect": {"kind": "repair", "output": ""}},
+        {"text": "ورينيهم", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -930,10 +930,296 @@
       "phenomena": ["pronoun", "clitic", "plural", "gender", "context", "reference", "ambiguity", "dialect-vocabulary"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "خزن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"text": "خزن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "ورينيهن", "expect": {"kind": "repair", "output": ""}},
+        {"text": "ورينيهن", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-ability-feminine-write",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "gender", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل تستطيعين أن تكتبي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-ability-dual-write",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل أنتما تستطيعان أن تكتبا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-ability-masculine-plural-calculate",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "number", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل تستطيعون أن تحسبوا 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
+      ]
+    },
+    {
+      "id": "msa-ability-feminine-plural-say",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "gender", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل تستطعن أن تقلن مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-ability-feminine-repeat",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "gender", "repetition"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "msa-imperative-dual-write",
+      "locale": "msa",
+      "phenomena": ["conjugation", "imperative", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "اكتبا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-imperative-feminine-plural-write",
+      "locale": "msa",
+      "phenomena": ["conjugation", "imperative", "gender", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "اكتبن مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-imperative-feminine-repeat",
+      "locale": "msa",
+      "phenomena": ["conjugation", "imperative", "gender", "repetition"],
+      "status": "supported",
+      "steps": [
+        {"text": "أعيدي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-ability-masculine-write",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "ability", "dialect-vocabulary", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "بتقدر تكتب مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-ability-feminine-write",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "ability", "gender", "dialect-vocabulary", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "بتقدري تكتبي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-ability-plural-calculate",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "ability", "number", "dialect-vocabulary", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"text": "بتقدروا تحسبوا 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
+      ]
+    },
+    {
+      "id": "egyptian-ability-plural-say",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "ability", "number", "dialect-vocabulary", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "بتقدروا تقولوا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-third-person-statement-abstains",
+      "locale": "msa",
+      "phenomena": ["conjugation", "person", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"text": "هي تكتب مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-b-present-statement-abstains",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "person", "dialect-vocabulary", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"text": "بتكتب مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-unframed-feminine-present-abstains",
+      "locale": "msa",
+      "phenomena": ["conjugation", "gender", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"text": "تكتبي مرحبًا", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-ability-five-verb-person-number-paradigms",
+      "locale": "msa",
+      "phenomena": ["conjugation", "ability", "person", "gender", "number", "display", "calculation", "repetition"],
+      "status": "supported",
+      "steps": [
+        {"text": "هل تستطيع أن تكتب مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيعين أن تكتبي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل أنتما تستطيعان أن تكتبا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيعون أن تكتبوا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطعن أن تكتبن مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيع أن تحسب 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "هل تستطيعين أن تحسبي 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "هل أنتما تستطيعان أن تحسبا 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "هل تستطيعون أن تحسبوا 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "هل تستطعن أن تحسبن 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "هل تستطيع أن تقول مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيعين أن تقولي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل أنتما تستطيعان أن تقولا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيعون أن تقولوا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطعن أن تقلن مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "هل تستطيع أن تكرر 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطيعين أن تكرري 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل أنتما تستطيعان أن تكررا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطيعون أن تكرروا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطعن أن تكررن 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطيع أن تعيد 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل أنتما تستطيعان أن تعيدا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطيعون أن تعيدوا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "هل تستطعن أن تعدن 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-ability-four-verb-person-number-paradigms",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "ability", "person", "gender", "number", "dialect-vocabulary", "display", "calculation", "repetition"],
+      "status": "supported",
+      "steps": [
+        {"text": "بتقدر تكتب مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدري تكتبي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدروا تكتبوا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدر تحسب 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "بتقدري تحسبي 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "بتقدروا تحسبوا 7 زائد 2؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "بتقدر تقول مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدري تقولي مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدروا تقولوا مرحبًا؟", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "بتقدر تكرر 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "بتقدري تكرري 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "بتقدروا تكرروا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "msa-expanded-imperative-person-number-paradigms",
+      "locale": "msa",
+      "phenomena": ["conjugation", "imperative", "person", "gender", "number", "display", "calculation", "repetition"],
+      "status": "supported",
+      "steps": [
+        {"text": "اكتبا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "اكتبن مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "احسبا 7 زائد 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "احسبن 7 زائد 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 7+2»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}},
+        {"text": "قولا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "قلن مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}},
+        {"text": "كرري 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "كررا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "كرروا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "كررن 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "أعيدي 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "أعيدا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "أعيدوا 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}},
+        {"text": "أعدن 2 مرات: قل \"أهلًا\"", "expect": {"kind": "confirm", "questionIncludes": "«كرر 2 مرات: قل \"أهلًا\"»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "أهلًا\nأهلًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-imperative-masculine-say",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "imperative", "gender", "dialect-vocabulary", "display"],
+      "status": "supported",
+      "steps": [
+        {"text": "قول مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
     {
@@ -942,9 +1228,9 @@
       "phenomena": ["pronoun", "clitic", "plural", "number", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "ليكن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»", "output": ""}},
+        {"text": "ليكن الطلاب علي وسعيد", "setup": true, "expect": {"kind": "confirm", "questionIncludes": "«ليكن الطلاب علي وسعيد»"}},
         {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
-        {"action": "command", "text": "اطبعه", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اطبعه", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     },
@@ -954,7 +1240,7 @@
       "phenomena": ["pronoun", "clitic", "context", "reference", "ambiguity"],
       "status": "expected-abstain",
       "steps": [
-        {"action": "command", "text": "اقرأه", "expect": {"kind": "repair", "output": ""}},
+        {"text": "اقرأه", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
     }
