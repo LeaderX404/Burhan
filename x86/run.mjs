@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
 
 export const root = fileURLToPath(new URL("../", import.meta.url));
 export const seedPath = join(root, "src/bin/bootstrap_compiler.bin");
@@ -107,27 +106,18 @@ export function biosImage(temp, source, output, run = false) {
     timeout: 120_000, env: { PATH: "/not-present" },
   }), "build BIOS image");
 }
+// Compatibility entry point only; the independent BXM1 functions above remain
+// reference helpers for tests, not an alternative production CLI.
 export function main(args) {
   const [command, ...rest] = args;
-  if (command === "--emit-stage1" && rest.length === 2) {
-    withRunner(runner => writeFileSync(rest[1], compileStage1(runner, readSource(rest[0])), { flag: "wx" }));
-  } else if (command === "--run-stage1" && rest.length === 1) {
-    withRunner(runner => process.stdout.write(requireHalt(execute(runner, compileStage1(runner, readSource(rest[0])))).console));
-  } else if (command === "--self-host" && rest.length <= 1) {
-    withRunner(runner => {
-      const seed = reproduce(runner);
-      if (rest.length) writeFileSync(rest[0], seed, { flag: "wx" });
-      console.log(`Seed-1 == Seed-2 == Seed-3 == Seed-4 (${seed.length} bytes, SHA256 ${createHash("sha256").update(seed).digest("hex")})`);
-    });
-  } else if (command === "--reproduce-from" && rest.length === 3) {
-    withRunner(runner => writeFileSync(rest[2], reproduce(runner, readFileSync(rest[0]), readFileSync(rest[1])), { flag: "wx" }));
-  } else if (command === "--bios-image" && (rest.length === 2 || (rest.length === 3 && rest[2] === "--run"))) {
-    const temp = mkdtempSync(join(tmpdir(), "burhan-bios-"));
-    try { biosImage(temp, rest[0], rest[1], rest[2] === "--run"); }
-    finally { rmSync(temp, { recursive: true, force: true }); }
-  } else {
-    throw new Error("Usage: node x86/run.mjs --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT] | --reproduce-from SEED SOURCE OUTPUT | --bios-image SOURCE IMAGE [--run]");
-  }
+  const valid =
+    (command === "--emit-stage1" && rest.length === 2) ||
+    (command === "--run-stage1" && rest.length === 1) ||
+    (command === "--self-host" && rest.length <= 1) ||
+    (command === "--reproduce-from" && rest.length === 3) ||
+    (command === "--bios-image" && (rest.length === 2 || (rest.length === 3 && rest[2] === "--run")));
+  if (!valid) throw new Error("Use tools/burhan with a Stage-1 command");
+  checked(spawnSync(join(root, "tools/burhan"), args, { stdio: "inherit", timeout: 600_000 }), "native Stage-1 CLI");
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { main(process.argv.slice(2)); }

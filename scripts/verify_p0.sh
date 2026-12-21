@@ -13,6 +13,8 @@ sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm "$out/cross"
 cmp linux/x86_64/seed1 "$out/cross/seed"
 BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_package.test.mjs
 ./tools/burhan verify-network "$out/network"
+./tools/burhan verify-tls "$out/tls"
+node --test tests/tls_native.test.mjs
 ./tools/burhan verify-files "$out/files"
 ./tools/burhan verify-elf "$out/elf"
 ./tools/burhan verify-stage1-service "$out/service57"

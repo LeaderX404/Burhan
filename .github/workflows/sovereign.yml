@@ -9,14 +9,19 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
+      - name: Runner preflight
+        run: uname -a; test "$(uname -m)" = x86_64
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - run: command -v qemu-i386 && command -v qemu-aarch64 && command -v qemu-system-i386
       - name: Rebuild three complete native and Wasm generations; boot BIOS
         run: sh verify_sovereign.sh
       - name: P8 target qualification (no skipped tests)
