@@ -1,4 +1,4 @@
-# Native counterpart of na7w_coverage.test.mjs. The same JSON corpus is data,
+# In-process reducer regression; separate CLI coverage is in native/na7w-wire.burhan. The same JSON corpus is data,
 # and every turn serializes and reloads the real application's state.
 دالة يلزم_حوار(شرط، بيان)
     إن ليس شرط
