@@ -1,0 +1,8 @@
+# Same integer loop and exact answer as accumulate.sn.
+اجعل ن = 1
+اجعل مجموع = 0
+طالما ن <= 50000
+    اجعل مجموع = مجموع + ن
+    اجعل ن = ن + 1
+نهاية
+اطبع_سطر مجموع

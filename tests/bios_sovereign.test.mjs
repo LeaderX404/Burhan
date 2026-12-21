@@ -8,13 +8,14 @@ import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { invokeLinux, unavailable } from "./linux-runner.mjs";
+import { invokeLinux, unavailable, x64, arm64, rv32, wasm } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
 const systemAvailable=spawnSync(qemu,["--version"],{stdio:"ignore"}).status===0;
 const skip=unavailable || (!systemAvailable?"QEMU system i386 unavailable":false);
-const seed=join(root,"seed1");
+if (arm64 || rv32 || wasm) throw new Error("BIOS host requires i386 or x86-64");
+const seed=join(root,x64?"linux/x86_64/seed1":"seed1");
 function okay(result){
   assert.equal(result.status,0,result.stderr?.toString());
   return result.stdout;
