@@ -318,33 +318,33 @@
       ]
     },
     {
-      "id": "msa-feminine-imperative-unsupported",
+      "id": "msa-feminine-imperative",
       "locale": "msa",
       "phenomena": ["conjugation", "gender", "display"],
-      "status": "expected-abstain",
+      "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبعي مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"action": "command", "text": "اطبعي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
     {
-      "id": "msa-plural-imperative-unsupported",
+      "id": "msa-plural-imperative",
       "locale": "msa",
       "phenomena": ["conjugation", "number", "display"],
-      "status": "expected-abstain",
+      "status": "supported",
       "steps": [
-        {"action": "command", "text": "اطبعوا مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"action": "command", "text": "اطبعوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
     {
-      "id": "egyptian-feminine-write-unsupported",
+      "id": "egyptian-feminine-write",
       "locale": "egyptian",
       "phenomena": ["conjugation", "gender", "display"],
-      "status": "expected-abstain",
+      "status": "supported",
       "steps": [
-        {"action": "command", "text": "اكتبي مرحبًا", "expect": {"kind": "repair", "output": ""}},
-        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+        {"action": "command", "text": "اكتبي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
       ]
     },
     {
@@ -415,6 +415,126 @@
       "steps": [
         {"action": "command", "text": "اعملها", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-plural-write-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اكتبوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-feminine-say-imperative",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "gender", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "قولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-plural-say-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "قولوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-feminine-show-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "gender", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اعرضي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-plural-show-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اعرضوا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-feminine-display-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "gender", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "أظهري مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "msa-plural-display-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "أظهروا مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-feminine-calculate-imperative",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "gender", "question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "احسبي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "msa-plural-calculate-imperative",
+      "locale": "msa",
+      "phenomena": ["conjugation", "number", "question", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "احسبوا 3 زائد 2", "expect": {"kind": "confirm", "questionIncludes": "«احسب 3+2»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "egyptian-question-kam-nateg",
+      "locale": "egyptian",
+      "phenomena": ["question", "calculation", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "كام ناتج ٧ زائد ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٧+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "9"}}
+      ]
+    },
+    {
+      "id": "egyptian-question-kam-hasel",
+      "locale": "egyptian",
+      "phenomena": ["question", "calculation", "dialect-vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "كام حاصل جمع ٤ و ٣؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٤+٣»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
+      ]
+    },
+    {
+      "id": "msa-question-hasila",
+      "locale": "msa",
+      "phenomena": ["question", "calculation", "vocabulary"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ما حصيلة ٥ ناقص ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٥-٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "3"}}
       ]
     }
   ]
