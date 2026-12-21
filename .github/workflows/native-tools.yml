@@ -8,15 +8,41 @@ on:
 permissions:
   contents: read
 jobs:
+  runner-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: uname -a; test "$(uname -m)" = x86_64
+  tls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: uname -a; test "$(uname -m)" = x86_64
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: openssl version
+      - name: Native TLS vectors and authenticated loopback (no external tools)
+        run: env -i PATH=/not-present ./tools/burhan verify-tls "$RUNNER_TEMP/burhan-tls"
+      - name: Independent cryptographic and TLS interoperability checks
+        run: node --test tests/tls_native.test.mjs
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - name: Runner preflight
+        run: uname -a; test "$(uname -m)" = x86_64
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - run: command -v qemu-i386 && command -v qemu-aarch64 && command -v qemu-system-i386
       - run: node --test tests/native_retirement.test.mjs
       - run: sh scripts/stdlib_release.sh --verify
       - run: BURHAN_TEST_X64=1 BURHAN_REQUIRE_BIOS=1 node --test tests/x86_emulator.test.mjs

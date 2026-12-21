@@ -216,3 +216,55 @@
     أد_تحقق_HTTP(خ،"grades"،0)
     أد_سطر(1،"PASS native network regression suite")
 نهاية
+
+# TLS peers use PUBLIC deterministic test credentials, never actual secret material.
+دالة أد_نظير_TLS(خ،خادم،عميل،مفتاح،آخر،صحيح)
+    أد_مجلد_جديد(خ)
+    اجعل م = أد_مقبس_محلي()
+    اجعل منفذ = أد_منفذ_محلي(م)
+    أد_أغلق(م)
+    اجعل سجل = أد_مسار(خ،"server.out")
+    اجعل خطأ = أد_مسار(خ،"server.err")
+    اجعل طفل = أد_خادم_عملية(أد_حجج(خادم،منفذ،مفتاح،0،0،0)،سجل،خطأ)
+    اجعل بدء = أد_ملي_ثانية()
+    طالما ليس أد_يحتوي_ملف(سجل،"READY")
+        إن أد_ملي_ثانية()-بدء>=5000
+            نداء(62،طفل،9،0)
+            أد_انتظر_اختبار(طفل،1000)
+            أد_فشل("TLS readiness timeout")
+        نهاية
+        أد_نوم_جزئي(20)
+    نهاية
+    اجعل خرج = أد_مسار(خ،"client.out")
+    اجعل حالة = أد_تشغيل(أد_حجج(عميل،منفذ،آخر،0،0،0)،0،خرج،0)
+    اجعل نجاح = أد_انتظر_اختبار(طفل،7000)
+    إن صحيح
+        أد_يلزم(حالة==0 و نجاح،"TLS peers failed")
+        أد_يلزم(أد_يحتوي_ملف(خرج،"AUTHENTICATED") و أد_يحتوي_ملف(خرج،"104، 101، 108، 108، 111، 32، 84، 76، 83، 10") و أد_يحتوي_ملف(خرج،"TLS OK")،"TLS client authentication/echo failed")
+        أد_يلزم(أد_يحتوي_ملف(سجل،"AUTHENTICATED") و أد_يحتوي_ملف(سجل،"TLS OK")،"TLS server authentication failed")
+        أد_توقع(خطأ،"")
+    وإلا
+        أد_يلزم(حالة!=0 و ليس نجاح،"wrong TLS PSK accepted")
+        أد_يلزم(ليس أد_يحتوي_ملف(خرج،"AUTHENTICATED") و ليس أد_يحتوي_ملف(سجل،"AUTHENTICATED")،"application state with wrong TLS PSK")
+    نهاية
+نهاية
+دالة أد_تحقق_TLS(خ)
+    اجعل خ = أد_مطلق(خ)
+    أد_مجلد_جديد(خ)
+    اجعل برنامج = أد_مسار(خ،"vectors")
+    اجعل خرج = أد_مسار(خ،"vectors.out")
+    أد_ترجمة(أد_بذرة()،أد_من_جذر("tests/native/tls-vectors.burhan")،برنامج)
+    أد_خرج_أمر(برنامج،0،0،0،خرج)
+    أد_توقع(خرج،أد_أضف_سطر("TLS vectors OK"))
+    اجعل خادم = أد_مسار(خ،"server")
+    اجعل عميل = أد_مسار(خ،"client")
+    أد_ترجمة(أد_بذرة()،أد_من_جذر("packages/tls/demo-server.burhan")،خادم)
+    أد_ترجمة(أد_بذرة()،أد_من_جذر("packages/tls/demo-client.burhan")،عميل)
+    اجعل مفتاح = أد_مسار(خ،"public-test-psk")
+    اجعل آخر = أد_مسار(خ،"wrong-test-psk")
+    أد_ملف_نص(مفتاح،"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    أد_ملف_نص(آخر،"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+    أد_نظير_TLS(أد_مسار(خ،"good")،خادم،عميل،مفتاح،مفتاح،1)
+    أد_نظير_TLS(أد_مسار(خ،"bad")،خادم،عميل،مفتاح،آخر،0)
+    أد_سطر(1،"PASS native TLS vectors, authenticated echo and wrong-PSK rejection")
+نهاية

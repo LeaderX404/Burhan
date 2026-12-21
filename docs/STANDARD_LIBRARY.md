@@ -29,6 +29,7 @@
 | `برهان/إحصاء` | [الإحصاء الوصفي](STATISTICS.md) |
 | `برهان/أخطاء` و`برهان/سجل` | [نتائج منظمة وتسجيل تشخيصي](LOGGING_ERRORS.md) |
 | `برهان/http` | [HTTP وTCP الأصلي](../packages/http/README.md) |
+| `برهان/tls` | [TLS 1.3 PSK-DHE الأصلي](../packages/tls/README.md) (تجريبي، بلا X.509) |
 
 ## تثبيت الإصدار
 

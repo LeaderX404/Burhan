@@ -37,6 +37,20 @@
 متقاطع تشغيله على الهدف. راجع [بوابات P10 والحدود المتبقية](docs/P10_NATIVE_TOOLCHAIN.md)
 قبل تقاعد اختبارات Node/Shell التاريخية.
 
+## TLS 1.3 الأصلي على Linux/x86-64
+
+`استورد "برهان/tls"` يوفر ملف PSK-DHE/X25519 مع AES-128-GCM وSHA-256
+المشترك مع P10. لا تعتمد التطبيقات على مكتبة تشفير خارجية. يتحقق هذا
+الملف من المصافحة المتبادلة ويغلق عند رفض العلامة. **ليس HTTPS عامًا**
+ولا نظام ثقة بالشهادات. راجع [العقد والحدود](packages/tls/README.md).
+
+```sh
+env -i PATH=/not-present ./tools/burhan verify-tls /tmp/burhan-tls
+node --test tests/tls_native.test.mjs
+```
+
+[مراجعة P5–P10 والبوابات المتبقية](docs/P5_P10_REVIEW.md).
+
 ## P11 — تشغيل WebAssembly ببرهان
 
 يمكن تشغيل وحدات `wasm/sovereign` نفسها على Linux/x86-64، دون Node

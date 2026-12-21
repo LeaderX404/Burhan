@@ -88,3 +88,17 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
 
 على x86-64 شغّل `BURHAN_TEST_X64=1 node --test tests/x86_emulator.test.mjs` (أو الأمر دون المتغير على مضيف i386/QEMU) لإعادة الإثبات؛ تتضمن
 الاختبارات أيضًا إنتاج WASM القديم من بذرة Linux وبناء صورة BIOS دون Cargo. يحدد `BURHAN_REQUIRE_BIOS=1` إلزام QEMU system للمقارنة المستقلة.
+
+## CLI الأصلي على Linux/x86-64
+
+يستخدم `./tools/burhan` محاكي برهان القائم مباشرة (لا Node ولا Shell):
+
+```sh
+./tools/burhan --run-stage1 examples/sovereign.burhan
+./tools/burhan --self-host /tmp/stage1.bin
+./tools/burhan verify-stage1 /tmp/stage1-qualification
+```
+
+يفوّض مدخل `node x86/run.mjs` التاريخي هذه الأوامر إلى ELF الأصلي؛
+تبقى دوال النقل BXM1 كمقارن مرجعي في الاختبارات. حالة الخرج النصي
+التشخيصي تتبع CLI الأصلي، لا نسخة Node السابقة.
