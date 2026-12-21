@@ -584,19 +584,36 @@ export async function compile(seed, source) {
   return packTransport(await runModule(seed, source));
 }
 
-async function stageZero(path) {
+// Independent x86 Burhan seed compiles and executes the linked WASM emitter.
+// JS only frames its emitted bytes and literal records using packTransport.
+export async function bootstrapWasm() {
   const tmp = await mkdtemp(join(tmpdir(), "burhan-wasm-"));
   try {
-    const input = join(tmp, "compiler.burhan");
-    await writeFile(input, await linked());
-    const result = spawnSync(process.env.CARGO || "cargo", [
-      "run", "--quiet", "--bin", "burhan_bootstrap", "--", "--rebuild-wasm-seed",
-      input, fileURLToPath(path),
-    ], { cwd: root, stdio: "inherit" });
-    if (result.status !== 0) throw result.error ?? new Error("فشل Stage-0.");
+    const input = join(tmp, "compiler.burhan"), binary = join(tmp, "emitter");
+    const source = await linked();
+    await writeFile(input, source);
+    const x64 = process.platform === "linux" && process.arch === "x64" && process.env.BURHAN_NATIVE_I386 !== "1";
+    const seed = fileURLToPath(new URL(x64 ? "linux/x86_64/seed1" : "seed1", root));
+    const native = x64 || process.env.BURHAN_NATIVE_I386 === "1";
+    const runner = process.env.QEMU_I386 || "qemu-i386";
+    function nativeRun(exe, args, input) {
+      const result = spawnSync(native ? exe : runner, native ? args : [exe, ...args],
+        { cwd: root, input, timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+      if (result.status !== 0) throw result.error ?? new Error(result.stderr?.toString() || "Burhan Stage-0 failed");
+      return result.stdout;
+    }
+    nativeRun(seed, [input, binary]);
+    return packTransport(nativeRun(binary, [], source).toString("utf8"));
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
+}
+
+async function stageZero(path) {
+  const binary = await bootstrapWasm();
+  // Check the new seed's fixed point before updating the requested artifact.
+  await verify(binary);
+  await writeFile(path, binary);
 }
 
 export async function verify(seed, directory) {

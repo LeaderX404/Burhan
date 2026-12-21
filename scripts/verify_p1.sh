@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 }
 command -v node >/dev/null
 node --test tests/x86_guest.test.mjs
+BURHAN_TEST_X64=1 node --test tests/x86_emulator.test.mjs
 # Keep the already-existing RV32I implementation and its verification.
 node --test tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/logic_sovereign.test.mjs
-echo 'P1 guest CPU and tools passed; device/IRQ/real BIOS boot qualification not asserted.'
+echo 'P1 guest CPU and virtual-device tests passed; independent BIOS qualification requires QEMU system.'

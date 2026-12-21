@@ -1,10 +1,6 @@
-name: Burhan Logic Engine CI
+name: Burhan historical Rust reference
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +44,7 @@ jobs:
         run: BURHAN_BUILD_ONLY=1 sh build_and_run.sh
 
       - name: Run bootstrap variable test and run_tests.sh
-        run: sh run_tests.sh
+        run: sh run_tests.sh --legacy-rust
 
       - name: Upload regenerated Stage-1 seed
         uses: actions/upload-artifact@v4
