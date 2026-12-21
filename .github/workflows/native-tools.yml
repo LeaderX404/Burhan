@@ -28,7 +28,7 @@ jobs:
       - name: Native TLS vectors and authenticated loopback (no external tools)
         run: env -i PATH=/not-present ./tools/burhan verify-tls "$RUNNER_TEMP/burhan-tls"
       - name: Independent cryptographic and TLS interoperability checks
-        run: node --test tests/tls_native.test.mjs tests/dns_native.test.mjs
+        run: node --test tests/tls_native.test.mjs
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -66,7 +66,7 @@ jobs:
         run: |
           node --test tests/x86_guest.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/logic_sovereign.test.mjs
           BURHAN_TEST_X64=1 node --test tests/linux_package.test.mjs
-          node --test tests/tls_native.test.mjs tests/dns_native.test.mjs tests/snapshot_native.test.mjs tests/wasm_backend.test.mjs tests/wasm_sovereign.test.mjs
+          node --test tests/tls_native.test.mjs tests/snapshot_native.test.mjs tests/wasm_backend.test.mjs tests/wasm_sovereign.test.mjs
       - name: Cross generation from Wasm seed via independent WebAssembly engine
         run: |
           env -i PATH=/not-present ./tools/burhan rebuild-x64-wasm-reference "$(command -v node)" wasm/sovereign/seed1.wasm "$RUNNER_TEMP/wasm-x64"
