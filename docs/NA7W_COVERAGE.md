@@ -64,5 +64,5 @@ tmpdir="/tmp/burhan-na7w-$RANDOM-$$"
 ### نتائج التحقق في دفعة العدد للضمائر المتصلة
 
 - `node --test tests/na7w_coverage.test.mjs`: **86/86** (85 حوارًا + عقد المجموعة).
-- `node --test tests/native_retirement.test.mjs`: **13/13**.
+- المرجع التاريخي `node --test tests/native_retirement.test.mjs`: **13/13**، نُقل لاحقًا إلى `./tools/burhan verify-retirement NEW_DIR`.
 - `./tools/burhan verify-na7w "$tmpdir"`: نجح على **85 حوارًا** مع اختبارات المرادفات والمنطق الإضافية وتوافق حالات 6 و7 و8 حقول، على المسار الجديد `/tmp/burhan-na7w-plural-review-20261221-2047-3036465`.
