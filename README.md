@@ -185,7 +185,7 @@ sh linux/x86/verify.sh
 
 ```sh
 sh bootstrap.sh /tmp/compiler.img
-node tools/burhan.mjs --self-host
+./tools/burhan --self-host
 sh scripts/stage1_image.sh examples/sovereign.burhan /tmp/sovereign.img --vga
 ```
 
@@ -253,7 +253,7 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/
 # B8 05 00 00 00 CD 20
 ```
 
-لإخراج ملف ثنائي خام: `node tools/burhan.mjs --emit-stage1 SOURCE OUTPUT`.
+لإخراج ملف ثنائي خام: `./tools/burhan --emit-stage1 SOURCE OUTPUT`.
 
 ## تطبيق الويب (WebAssembly أصلي)
 

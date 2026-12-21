@@ -7,14 +7,15 @@
 - محرك x86-32 الموسع من #48 (`x86/emulator/machine.burhan` و`devices.burhan`) هو المصدر الوحيد لفك التعليمات والأجهزة. أزيل نموذج P1 المكرر بعد نقل واجهة BXM1 إليه، وبقيت أوامر P1 وواجهة snapshot وCLI الموسعة.
 - مدقق `x86/emulator/brh1.burhan` مشترك بين المضيف المستقل وخدمة التجميع. لا تغيير في `compiler.burhan` أو `src/bin/bootstrap_compiler.bin`.
 - تُضمّن البذرة المثبتة عند بناء مشغّل Linux/x86-64. يستدعي `بايتات_التجميع()` (الخدمة 57) المحرك الموجود في طفل Linux بذاكرة خاصة (copy-on-write)، لا عملية خارجية أو ملفًا مؤقتًا. يتحقق الأب من الرد المحدود وينتظر انتهاء الطفل ويخصم تعليماته من الوقود. يرفض المصدر المحتوي على NUL والمدخلات/المخرجات الخارجة عن الحدود وBRH1 المتناقض.
-- لم يعد `tools/burhan.mjs run` يعامل `apps/asm.burhan` كحالة خاصة؛ يُبنى التطبيق ويعمل مثل أي تطبيق آخر. تطبيق ELF الناتج لا يتطلب Node أو Rust أو QEMU لتشغيله على Linux/x86-64.
+- لم يعد `tools/burhan run` يعامل `apps/asm.burhan` كحالة خاصة؛ يُبنى التطبيق ويعمل مثل أي تطبيق آخر. تطبيق ELF الناتج لا يتطلب Node أو Rust أو QEMU لتشغيله على Linux/x86-64.
 - النواة القديمة لـ RV32I وWASM وBIOS لم تُعد كتابتها. يقتصر ربط الخدمة الجديدة داخل التطبيق على Linux/x86-64.
 
 ## إثبات القبول
 
 ```sh
 sh run_tests.sh
-BURHAN_TEST_X64=1 node --test tests/x86_guest.test.mjs tests/x86_emulator.test.mjs tests/stage1_service.test.mjs
+BURHAN_TEST_X64=1 node --test tests/x86_guest.test.mjs tests/x86_emulator.test.mjs
+./tools/burhan verify-stage1-service /tmp/burhan-service57
 ```
 
 تختبر الخدمة تطبيقًا مستقلًا، واستدعاءين متتاليين من تطبيق آخر، ورفض المصادر الخاطئة، وإعادة إنتاج بذرة Stage-1 الكاملة دون أدوات مضيفة. تختبر بوابة P0 بناء المترجم والبذرة الجديدة ذاتيًا وعبر بذرة WASM، وتختبر P1 المحرك والواجهات والأجهزة الموجودة.
