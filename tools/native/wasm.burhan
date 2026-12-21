@@ -51,8 +51,7 @@
     أد_قارن(أد_مشغل_واسم()،مشغل)
     أد_سطر(1،"PASS native Wasm runner reproducible")
     اجعل بذ = أد_من_جذر("wasm/sovereign/seed1.wasm")
-    اجعل واصف = أد_فتح(بذ)
-    أد_أغلق(واصف)
+    أد_توقع(أد_من_جذر("wasm/sovereign/SHA256SUMS")،أد_أضف_سطر(أد_وصل(أد_هاش(بذ)،"  seed1.wasm")))
     اجعل تطبيق = أد_مسار(خ،"hello.wasm")
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("examples/wasm_hello.burhan")،تطبيق)
     # Independent Node WebAssembly reference digest, recorded from this source.

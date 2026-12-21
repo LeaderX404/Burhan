@@ -6,7 +6,7 @@ import { linkProgram } from './reference/riscv/link.mjs';
 import { emulateElf } from './reference/riscv/run.mjs';
 
 // A framing-only fixture. It deliberately supplies no C implementation:
-// the real unaccelerated executable is tested by riscv_emulator.test.mjs / QEMU.
+// the real unaccelerated executable is tested by tools/burhan verify-rv32-emulator / QEMU.
 function frameApp(transport) {
   const [mode, hex] = transport.split('\n', 2);
   assert.equal(mode, '0');
