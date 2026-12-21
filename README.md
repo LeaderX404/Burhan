@@ -11,7 +11,7 @@ sh scripts/verify_p0.sh
 ```
 
 [التدقيق والمقارنة التقنية مع SultanC](docs/P0_TECHNICAL_AUDIT.md) |
-[عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 تجريبي: ثبت إخراج ELF64 متطابق من مضيف x86-64، وليس تشغيله بعد. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
+[عقد الأهداف](docs/HOSTED_TARGETS.md). هدف Linux/AArch64 مستضاف ذاتيًا تحت QEMU user: توليد أول بذرة من x86-64 ثم إعادة بناء جيلين متطابقين على ARM64؛ يعاد التحقق بـ `sh linux/arm64/verify.sh`. لم يُختبر عتاد ARM64 فعلي. لا يزال إقلاع BIOS/i386 منفصلًا عن هدف Linux، وليس نظام تشغيل عامًّا.
 
 
 ## أدوات Stage-1 الأصلية — بلا Rust
