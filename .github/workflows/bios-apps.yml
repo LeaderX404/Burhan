@@ -1,0 +1,21 @@
+name: BIOS native Burhan applications
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - name: Rebuild compiler and runtime inside BIOS; execute applications
+        run: node --test tests/bios_apps.test.mjs
