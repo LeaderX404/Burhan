@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import test, { before, after } from "node:test";
-import { invokeLinux, unavailable, rv32, wasm } from "./linux-runner.mjs";
+import { invokeLinux, unavailable, rv32, wasm, x64, arm64 } from "./linux-runner.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const qemu=process.env.QEMU_SYSTEM_I386??"qemu-system-i386";
@@ -60,7 +60,7 @@ async function application(source,input="",expected=33,flags="--file",font) {
 before(async()=>{
   // This is a required target check: missing emulators must fail, never skip.
   assert.equal(unavailable,false);
-  assert.equal(rv32||wasm,false);
+  assert.equal(rv32||wasm||arm64,false);
   assert.equal(spawnSync(qemu,["--version"],{stdio:"ignore"}).status,0,"QEMU system i386 required");
   workspace=await mkdtemp(join(tmpdir(),"burhan-bios-app-"));
   dir=join(workspace,"build");
@@ -519,7 +519,7 @@ test("BRHAPP1: exact legacy instruction stream, UTF-8, i64 and binary64 bytes",a
   const ir="خدمة 9000001\nخدمة 1000000\nخدمة 25\nخدمة 26\nخدمة 9000002\nخدمة 2000001\nخدمة 25\nخدمة 26\nخدمة 9000003\nخدمة 2000002\nخدمة 25\nخدمة 26\n";
   // Compare against the actual old Stage-1 assembler in an independent QEMU boot.
   const oldBuilder=path("legacy-build"),oldSeed=path("legacy-seed.hex"),oldInput=path("legacy-ir"),oldDisk=path("legacy-ir.img");
-  checked(invokeLinux(join(root,"seed1"),[join(root,"bios/i386/build.burhan"),oldBuilder],options));
+  checked(invokeLinux(join(root,x64?"linux/x86_64/seed1":"seed1"),[join(root,"bios/i386/build.burhan"),oldBuilder],options));
   await writeFile(oldSeed,(await readFile(join(root,"src/bin/bootstrap_compiler.bin"))).toString("hex"));
   await writeFile(oldInput,ir);
   checked(invokeLinux(oldBuilder,[oldSeed,oldInput,oldDisk],options));
