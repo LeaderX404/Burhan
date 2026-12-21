@@ -1,3 +1,6 @@
 *.burhan linguist-language=Burhan
 *.burhan linguist-detectable=true
 *.stage1 text eol=lf linguist-generated=true
+
+# Keep the mixed-line-ending test fixture byte exact.
+tests/native/runtime-06.input.txt -text -diff

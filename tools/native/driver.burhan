@@ -103,6 +103,8 @@
     أد_انسخ_ملف(أد_من_جذر("tools/native/hash.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/tests.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/release.burhan")،واصف)
+    أد_انسخ_ملف(أد_من_جذر("tools/native/wasm.burhan")،واصف)
+    أد_انسخ_ملف(أد_من_جذر("tools/native/regression.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/driver.burhan")،واصف)
     أد_أغلق(واصف)
     اجعل سد = أد_مسار(خ،"driver.hex")
@@ -307,6 +309,10 @@
     أد_ترجمة(بذ،أد_من_جذر("tools/حزم/اختبار.burhan")،برنامج)
     أد_أمر(برنامج،أد_من_جذر("tests/حزم/مستودع")،0،0)
     أد_سطر(1،"PASS JSON, statistics, logging, package assertions")
+    أد_اختبار_تشغيل(أد_مسار(خ،"runtime-x64")،"x64")
+    أد_تحقق_مكتبات(أد_مسار(خ،"libraries"))
+    أد_تحقق_ملفات(أد_مسار(خ،"files"))
+    أد_تحقق_حزم_سلبية(أد_مسار(خ،"invalid-packages"))
     أد_اختبار_مرحلة1(أد_مسار(خ،"stage1"))
     أد_اختبار_حزم(أد_مسار(خ،"bfs"))
     أد_اختبار_عابر(خ،"i386"،"seed1"،"seed")
@@ -327,6 +333,7 @@
     أد_سطر(1،"run SOURCE [ARGS...] | run-guest SOURCE [--disk IMAGE] | exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]")
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
+    أد_سطر(1،"run-wasm MODULE [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR")
     أد_سطر(1،"verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE")
 نهاية
 دالة أد_خطأ_وسائط()
@@ -489,6 +496,51 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء(أ1،أد_بذرة()،أ2)
+    وإلا إن أد_مساوي(أمره،"run-wasm")
+        إن ن<1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_خروج_حالة(أد_تشغيل(أد_مرر(أد_مشغل_واسم()،0،0،من+1)،0،0،0))
+    وإلا إن أد_مساوي(أمره،"build-wasm-runner")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_بناء_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-wasm")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-packages")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_حزم_سلبية(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-files")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_ملفات(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-libraries")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_مكتبات(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-runtime")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_اختبار_تشغيل(أ2،أ1)
+    وإلا إن أد_مساوي(أمره،"rebuild-wasm")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_واسم(أد_مشغل_واسم()،أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-wasm-generations")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_أجيال_واسم(أ1)
     وإلا إن أد_مساوي(أمره،"build-driver")
         إن ن!=1
             أد_خطأ_وسائط()
