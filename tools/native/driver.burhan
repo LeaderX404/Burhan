@@ -339,6 +339,7 @@
     أد_تحقق_TLS(أد_مسار(خ،"tls"))
     أد_تحقق_لقطة(أد_مسار(خ،"snapshot"))
     أد_تحقق_محاكاة_RV(أد_مسار(خ،"rv32-emulator"))
+    أد_عائم_تحقق_متجه(أد_مسار(خ،"rv32-float-fixture")،0)
     أد_تحقق_موافقة(أد_مسار(خ،"approvals"))
     أد_تحقق_ELF_مضيف(أد_مسار(خ،"elf"))
     أد_تحقق_خدمة(أد_مسار(خ،"service57"))
@@ -373,7 +374,7 @@
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
-    أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR")
+    أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
@@ -495,6 +496,23 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_سلامة_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"build-rv32-float-probe")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل خ = أد_مطلق(أ2)
+        أد_مجلد_جديد(خ)
+        أد_عائم_بناء_مسبار(خ،أد_مطلق(أ1)،"native-core")
+    وإلا إن أد_مساوي(أمره،"verify-rv32-float")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_عائم_تحقق_هدف(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-rv32-float-fixture")
+        إن ن!=1 و ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_عائم_تحقق_متجه(أ1،أ2)
     وإلا إن أد_مساوي(أمره،"verify-rv32-poc")
         إن ن!=2
             أد_خطأ_وسائط()
