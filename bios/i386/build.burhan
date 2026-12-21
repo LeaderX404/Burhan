@@ -194,9 +194,11 @@
         إن قطاعات_خط > 0
             # Flush UTF-8 glyphs to the actual VGA framebuffer.
             أصدر("6affb810000300ffd083c404")
+            نداء32("drain")
             # marker in RAM used by QMP; halt for framebuffer inspection.
             أصدر("c70500f01a00474c5950faf4ebfd")
         نهاية
+        نداء32("drain")
         منفذ(244،16)
         أصدر("faf4ebfd")
     وإلا
@@ -209,6 +211,7 @@
         قفزة_قصيرة("e2"،"dump")
         أصدر("b00a")
         نداء32("serial")
+        نداء32("drain")
         منفذ(244،16)
         أصدر("faf4ebfd")
     نهاية
@@ -228,6 +231,14 @@
     أصدر("eca820")
     قفزة_قصيرة("74"،"wait")
     أصدر("66baf80388e0ee58c3")
+    # Wait for the UART shift register and holding register to empty before
+    # firing QEMU debug-exit; THRE alone can lose the final emitted byte.
+    علامة("drain")
+    أصدر("505266bafd03")
+    علامة("drain-wait")
+    أصدر("eca840")
+    قفزة_قصيرة("74"،"drain-wait")
+    أصدر("5a58c3")
     علامة("print")
     أصدر("6088d0")
     نداء32("serial")
