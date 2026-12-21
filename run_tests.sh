@@ -21,7 +21,7 @@ fi
 [ "$#" = 1 ] || { echo 'Usage: sh run_tests.sh [--legacy-rust]' >&2; exit 2; }
 
 if command -v node >/dev/null 2>&1; then
-    node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs
+    node --test tests/wasm_backend.test.mjs tests/riscv_backend.test.mjs tests/riscv_emulator.test.mjs tests/riscv_accel.test.mjs tests/riscv_apps.test.mjs tests/logic_sovereign.test.mjs
 else
     echo "Node unavailable: skipped the separate WASM and RISC-V checks."
 fi

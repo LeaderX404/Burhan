@@ -8,7 +8,9 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
-const seed=join(root,"riscv/rv32/seed1");
+const strict=process.env.BURHAN_TEST_RV32I==="1";
+const profile=strict?"rv32i":"rv32";
+const seed=join(root,"riscv",profile,"seed1");
 const requested=process.env.QEMU_RISCV32??"qemu-riscv32";
 const candidates=requested.includes("/")?[resolve(requested)]:
   (process.env.PATH??"").split(delimiter).filter(Boolean).map(dir=>resolve(dir,requested));
@@ -17,18 +19,18 @@ if(process.env.QEMU_RISCV32&&!runner)throw new Error("QEMU_RISCV32 unavailable: 
 const available=Boolean(runner);
 const skip=available?false:"QEMU RV32 unavailable";
 function invoke(exe,args=[],input){
-  return spawnSync(runner,[exe,...args],{env:{PATH:"/not-present"},input,timeout:120000});
+  return spawnSync(runner,[...(strict?["-cpu","rv32i"]:[]),exe,...args],{env:{PATH:"/not-present"},input,timeout:120000});
 }
 async function directory(t){
   const p=await mkdtemp(join(tmpdir(),"burhan-rv32-"));
   t.after(()=>rm(p,{recursive:true,force:true}));return p;
 }
 function okay(r){assert.equal(r.status,0,r.stderr?.toString());return r.stdout.toString();}
-test("RV32IMFD pinned seed, ELF32 RISC-V static headers and hash",async()=>{
+test((strict?"RV32I":"RV32IMFD")+" pinned seed, ELF32 RISC-V static headers and hash",async()=>{
   const buf=await readFile(seed);
   assert.equal(buf.readUInt16LE(18),243);
-  assert.equal(buf.readUInt32LE(36),4);
-  assert.equal(await readFile(join(root,"riscv/rv32/SHA256SUMS"),"utf8"),createHash("sha256").update(buf).digest("hex")+"  seed1\n");
+  assert.equal(buf.readUInt32LE(36),strict?0:4);
+  assert.equal(await readFile(join(root,"riscv",profile,"SHA256SUMS"),"utf8"),createHash("sha256").update(buf).digest("hex")+"  seed1\n");
   const ph=buf.readUInt32LE(28), size=buf.readUInt16LE(42);
   assert.deepEqual(Array.from({length:buf.readUInt16LE(44)},(_,i)=>[buf.readUInt32LE(ph+i*size),buf.readUInt32LE(ph+i*size+24)]),[[1,5],[1,6],[1,5],[0x6474e551,6]]);
 });

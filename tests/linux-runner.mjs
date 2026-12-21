@@ -8,9 +8,11 @@ const adapter = fileURLToPath(new URL("../wasm/sovereign/run.mjs",import.meta.ur
 
 export const arm64 = process.env.BURHAN_TEST_ARM64 === "1";
 export const x64 = process.env.BURHAN_TEST_X64 === "1";
-if ([x64,arm64,wasm,process.env.BURHAN_TEST_RV32 === "1"].filter(Boolean).length > 1) throw new Error("Select exactly one runtime target");
+export const strictRv32 = process.env.BURHAN_TEST_RV32I === "1";
+const extendedRv32 = process.env.BURHAN_TEST_RV32 === "1";
+if ([x64,arm64,wasm,strictRv32,extendedRv32].filter(Boolean).length > 1) throw new Error("Select exactly one runtime target");
 if (x64 && (process.platform !== "linux" || process.arch !== "x64")) throw new Error("Native Linux x86-64 required");
-export const rv32 = process.env.BURHAN_TEST_RV32 === "1";
+export const rv32 = strictRv32 || extendedRv32;
 const requested = x64 ? undefined : arm64 ? process.env.QEMU_AARCH64 : rv32 ? process.env.QEMU_RISCV32 : process.env.QEMU_I386;
 const native = process.platform === "linux" &&
   (x64 || (arm64 ? process.arch === "arm64" : rv32 ? process.env.BURHAN_NATIVE_RV32 === "1" :
@@ -29,6 +31,6 @@ if (arm64 && unavailable) throw new Error(unavailable);
 export function invokeLinux(binary, args, options = {}) {
   if (wasm) return spawnSync(process.execPath,[adapter,binary,...args], {timeout: 10000,...options});
   if (unavailable) throw new Error(unavailable);
-  return spawnSync(qemu ?? binary, qemu ? [binary, ...args] : args,
+  return spawnSync(qemu ?? binary, qemu ? [...(strictRv32 ? ["-cpu","rv32i"] : []), binary, ...args] : args,
     { timeout: 10000, ...options });
 }
