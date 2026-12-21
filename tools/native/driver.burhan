@@ -105,6 +105,8 @@
     أد_انسخ_ملف(أد_من_جذر("tools/native/release.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/wasm.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/regression.burhan")،واصف)
+    أد_انسخ_ملف(أد_من_جذر("tools/native/network.burhan")،واصف)
+    أد_انسخ_ملف(أد_من_جذر("tools/native/target_tests.burhan")،واصف)
     أد_انسخ_ملف(أد_من_جذر("tools/native/driver.burhan")،واصف)
     أد_أغلق(واصف)
     اجعل سد = أد_مسار(خ،"driver.hex")
@@ -314,6 +316,9 @@
     أد_تحقق_ملفات(أد_مسار(خ،"files"))
     أد_تحقق_حزم_سلبية(أد_مسار(خ،"invalid-packages"))
     أد_تحقق_نحو(أد_مسار(خ،"na7w"))
+    أد_تحقق_شبكة(أد_مسار(خ،"network"))
+    أد_تحقق_ELF_مضيف(أد_مسار(خ،"elf"))
+    أد_تحقق_خدمة(أد_مسار(خ،"service57"))
     أد_اختبار_مرحلة1(أد_مسار(خ،"stage1"))
     أد_اختبار_حزم(أد_مسار(خ،"bfs"))
     أد_اختبار_عابر(خ،"i386"،"seed1"،"seed")
@@ -326,6 +331,8 @@
     أد_أغلق(ملف_ذ)
     أد_سطر(1،"PASS ARM64 cross emission (execution not asserted)")
     أد_بناء_تطبيقات_بيوس(أد_مسار(خ،"bios-apps"))
+    أد_تحقق_ARM(أد_مسار(خ،"arm64-cross"))
+    أد_تحقق_بيوس_عابر(أد_مسار(خ،"bios-cross"))
     أد_بناء_بيوس(أد_من_جذر("examples/sovereign.burhan")،أد_مسار(خ،"bios.img")،أد_مسار(خ،"bios-build")،"--vga"،10485760)
     أد_سطر(1،"PASS native-host qualification; cross-target execution and historical JS test coverage are separate")
 نهاية
@@ -334,7 +341,8 @@
     أد_سطر(1،"run SOURCE [ARGS...] | run-guest SOURCE [--disk IMAGE] | exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]")
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
-    أد_سطر(1،"run-wasm MODULE [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR")
+    أد_سطر(1،"run-wasm MODULE [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE")
 نهاية
 دالة أد_خطأ_وسائط()
@@ -512,6 +520,31 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-stage1-service")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_خدمة(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-arm64-cross")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_ARM(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-cross")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_بيوس_عابر(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-elf")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_ELF_مضيف(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-network")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_شبكة(أ1)
     وإلا إن أد_مساوي(أمره،"verify-na7w")
         إن ن!=1
             أد_خطأ_وسائط()

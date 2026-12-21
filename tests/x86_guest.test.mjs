@@ -97,13 +97,13 @@ test("malformed or truncated raw request is rejected by the native binary itself
   assert.equal(result.stdout.readUInt32LE(4), 5);
 });
 test("public CLI exercises the migrated Stage-1 assembler and hosted applications", {timeout: 120_000}, () => {
-  const cli = join(root, "tools/burhan.mjs");
-  const r = spawnSync(process.execPath, [cli, "run", join(root, "apps/asm.burhan")], {
+  const cli = join(root, "tools/burhan");
+  const r = spawnSync(cli, ["run", join(root, "apps/asm.burhan")], {
     input: "احمل 5 في المسجل_الأول\n", encoding: "utf8", timeout: 120_000,
   });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), "B8 05 00 00 00 CD 20");
-  const logic = spawnSync(process.execPath, [cli, "run", join(root, "apps/qiyas.burhan")], {
+  const logic = spawnSync(cli, ["run", join(root, "apps/qiyas.burhan")], {
     input: "كل إنسان فان\nسقراط إنسان\n", encoding: "utf8", timeout: 120_000,
   });
   assert.equal(logic.status, 0, logic.stderr);

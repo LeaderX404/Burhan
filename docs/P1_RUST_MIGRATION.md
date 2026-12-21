@@ -13,17 +13,17 @@
 
 `x86/emulator.burhan` نموذج CPU مسطّح للحمولة x86-32. يحمّل البذرة إلى 0x100000، والمصدر إلى 0x40000، ويستخرج سجل BRH1 والخرج من 0x70000. تتولى برهان فك التعليمات والسجلات ومعاملات ModRM/SIB والمكدس والأعلام والانتقالات والذاكرة وإخراج INT 30h. لا ينفّذ المعالج المضيف شيفرة الضيف مباشرة. يستخدم مشغّلًا أصليًا تولّده برهان، وحدود RAM (2 MiB) والوقود والخرج، ويرفض تعليمات غير مدعومة ومقاطعات غير INT 20h/30h. لا يُدّعى دعم ISA x86-32 كاملة.
 
-ملف `x86/run.mjs` ينقل الإطارات الثنائية ويفحص سجل BRH1؛ لا يحاكي أي تعليمة ولا يترجم المصدر. يرفض المصدر المحتوي على NUL والخرج المتناقض ولا يستبدل مخرجًا موجودًا. `tools/burhan.mjs` نقطة دخول واحدة للأدوات المنقولة، تعيد استخدام مترجم التطبيقات الحالي. يحتاج Linux/x86-64 وNode للتنسيق، ولا يحتاج Rust أو Cargo أو GCC أو QEMU.
+ملف `x86/run.mjs` ينقل الإطارات الثنائية ويفحص سجل BRH1؛ لا يحاكي أي تعليمة ولا يترجم المصدر. يرفض المصدر المحتوي على NUL والخرج المتناقض ولا يستبدل مخرجًا موجودًا. كانت `tools/burhan.mjs` نقطة دخول واحدة للأدوات المنقولة، تعيد استخدام مترجم التطبيقات الحالي. يحتاج Linux/x86-64 وNode للتنسيق، ولا يحتاج Rust أو Cargo أو GCC أو QEMU. تقاعد ذلك الغلاف في P11 ويُستدعى `tools/burhan` مباشرة الآن.
 
 ```sh
-node tools/burhan.mjs check examples/programs/grades.burhan
-node tools/burhan.mjs compile apps/qiyas.burhan /tmp/qiyas
-node tools/burhan.mjs run apps/qiyas.burhan
-node tools/burhan.mjs --run-stage1 examples/sovereign.burhan
-node tools/burhan.mjs --emit-stage1 examples/sovereign.burhan /tmp/sovereign.bin
-printf 'احمل 5 في المسجل_الأول\n' | node tools/burhan.mjs run apps/asm.burhan
-node tools/burhan.mjs --self-host
-node tools/burhan.mjs --bios-image examples/sovereign.burhan /tmp/sovereign.img --run
+./tools/burhan check examples/programs/grades.burhan
+./tools/burhan compile apps/qiyas.burhan /tmp/qiyas
+./tools/burhan run apps/qiyas.burhan
+./tools/burhan --run-stage1 examples/sovereign.burhan
+./tools/burhan --emit-stage1 examples/sovereign.burhan /tmp/sovereign.bin
+printf 'احمل 5 في المسجل_الأول\n' | ./tools/burhan run apps/asm.burhan
+./tools/burhan --self-host
+./tools/burhan --bios-image examples/sovereign.burhan /tmp/sovereign.img --run
 sh scripts/verify_p1.sh
 ```
 

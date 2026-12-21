@@ -17,7 +17,7 @@ node --test tests/bios_apps.test.mjs
 
 بديل المضيف على Linux/x86-64: `BURHAN_TEST_X64=1 sh bios/i386/apps/bootstrap.sh /tmp/burhan-bios`.
 لا يحتاج هذا المضيف إلى QEMU user/i386؛ ما زال QEMU **system** لازمًا لاختبار الإقلاع.
-`node --test tests/bios_x64_cross.test.mjs` يقارن بذرة BIOS ومشغّلها بالأثر التاريخي ويولّد صورتين متطابقتين، ولا يدّعي إقلاعهما.
+`./tools/burhan verify-bios-cross /tmp/burhan-bios-cross` يقارن بذرة BIOS ومشغّلها بالأثر التاريخي ويولّد صورتين متطابقتين، ولا يدّعي إقلاعهما.
 لا تُتخطى اختبارات الإقلاع إذا غاب QEMU. يترجم الاختبار الرابط والباني والمترجم
 المتقاطع أولاً باستخدام بذرة Linux/i386 الموجودة (وهي نفسها بلغة برهان).
 ثم يُقلع Seed-1 ويترجم مصدره داخل BIOS، ويُقلع Seed-2 الناتج ويكرر

@@ -19,8 +19,8 @@ test ! -e /tmp/data.img && truncate -s 10485760 /tmp/data.img
 ./linux/x86_64/seed1 --run-package /tmp/daftar.brh --bfs /tmp/data.img
 ```
 
-أو عبر `node tools/burhan.mjs package SOURCE OUTPUT.brh` و
-`node tools/burhan.mjs run-package PACKAGE [--bfs IMAGE]`. التنسيق الطرفي
+أو عبر `./tools/burhan package SOURCE OUTPUT.brh` و
+`./tools/burhan run-package PACKAGE [--bfs IMAGE]`. التنسيق الطرفي
 ليس شرطًا للبرنامج الأصلي. لا تُستخدم صورة الإقلاع كصورة بيانات؛ استخدم
 ملفًا مخصصًا فقط. لا تُشغّل حزمة مجهولة الثقة على مستضيف بيانات حساسة.
 

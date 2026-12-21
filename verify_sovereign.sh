@@ -32,7 +32,8 @@ if [ "${1:-}" = --p8 ]; then
             echo 'P8 requires executed tests, without skips or TODOs' >&2; return 1
         fi
     }
-    BURHAN_TEST_X64=1 checked_tap node --test --test-reporter=tap tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs tests/bios_x64_cross.test.mjs
+    BURHAN_TEST_X64=1 checked_tap node --test --test-reporter=tap tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs
+    ./tools/burhan verify-bios-cross "$out/bios-cross"
     sh riscv/rv32/verify.sh
     BURHAN_TEST_RV32=1 checked_tap node --test --test-reporter=tap tests/linux_runtime.test.mjs tests/riscv_sovereign.test.mjs
     sh riscv/rv32i/verify.sh
