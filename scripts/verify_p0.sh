@@ -5,16 +5,16 @@ cd "$(dirname "$0")/.."
 [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || {
     echo 'Native Linux x86-64 required for P0 host qualification' >&2; exit 1;
 }
-sh linux/x86_64/verify.sh
-sh wasm/sovereign/verify.sh
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT HUP INT TERM
+env -i PATH=/not-present ./tools/burhan verify-x64 "$out/native-x64"
+sh wasm/sovereign/verify.sh
 sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm "$out/cross"
 cmp linux/x86_64/seed1 "$out/cross/seed"
 BURHAN_TEST_X64=1 node --test tests/linux_runtime.test.mjs tests/linux_package.test.mjs
 ./tools/burhan verify-network "$out/network"
 ./tools/burhan verify-tls "$out/tls"
-node --test tests/tls_native.test.mjs
+node --test tests/tls_native.test.mjs tests/dns_native.test.mjs tests/wasm_isolation.test.mjs tests/snapshot_native.test.mjs tests/approvals_native.test.mjs
 ./tools/burhan verify-files "$out/files"
 ./tools/burhan verify-elf "$out/elf"
 ./tools/burhan verify-stage1-service "$out/service57"

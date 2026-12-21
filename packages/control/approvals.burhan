@@ -1,0 +1,59 @@
+# Operator-side 3-of-3 signature verification, no mutation or authorization
+# token stored by a guest. Independently provisioned RSA modulus files and
+# trusted UTC are mandatory. The exact intent bytes should include a unique
+# operation ID; freshness/replay storage belongs to the external supervisor.
+استورد "برهان/توقيعات"
+
+دالة موافقة_بصمة(مس،بصمة)
+    اجعل ق = TLS_سداسي(بصمة)
+    إن ق==لاشيء أو طول(ق)!=32
+        ارفض("invalid pin")
+    نهاية
+    اجعل نصه = لينكس_اقرأ_ملف(مس)
+    إن طول(نصه)>32768
+        ارفض("pinned document exceeds bound")
+    نهاية
+    اجعل متن = TLS_نص_بايتات(نصه)
+    إن طول(متن)>32768 أو ليس تشفير_تساوي(تشفير_SHA256(متن)،ق)
+        ارفض("pinned document mismatch")
+    نهاية
+نهاية
+دالة موافقة_رسالة(دستور،نية،صلاحية،دور)
+    أرجع TLS_نص_بايتات("BRH-APPROVAL-1\nconstitution_sha256="+دستور+"\nintent_sha256="+نية+"\nvalid_until="+صلاحية+"\nrole="+دور+"\n")
+نهاية
+
+اجعل وثيقة = لينكس_وسيط(1)
+اجعل دستور = لينكس_وسيط(2)
+اجعل ملف_نية = لينكس_وسيط(3)
+اجعل نية = لينكس_وسيط(4)
+اجعل صلاحية = لينكس_وسيط(5)
+اجعل وقت = لينكس_وسيط(6)
+إن وقت==لاشيء أو لينكس_وسيط(12)==لاشيء أو لينكس_وسيط(13)!=لاشيء
+    ارفض("approvals AGENT AGENT_SHA INTENT INTENT_SHA VALID_UNTIL_UTC NOW_UTC SOVEREIGN_KEY SIG TECHNICAL_KEY SIG BOUNDARY_KEY SIG")
+نهاية
+موافقة_بصمة(وثيقة،دستور)
+موافقة_بصمة(ملف_نية،نية)
+اجعل الآن = CERT_زمن(TLS_نص_بايتات(وقت)،باطل)
+اجعل انتهاء = CERT_زمن(TLS_نص_بايتات(صلاحية)،باطل)
+إن الآن==لاشيء أو انتهاء==لاشيء أو الآن>=انتهاء
+    ارفض("approval expired or invalid UTC")
+نهاية
+اجعل أدوار = ["sovereign"،"technical"،"boundary"]
+اجعل مفاتيح_سابقة = []
+لكل ي في مدى(0،3)
+    اجعل معامل = TLS_سداسي(لينكس_اقرأ_ملف(لينكس_وسيط(7+2*ي)))
+    اجعل توقيع = TLS_سداسي(لينكس_اقرأ_ملف(لينكس_وسيط(8+2*ي)))
+    إن معامل==لاشيء أو توقيع==لاشيء أو طول(معامل)!=256 أو طول(توقيع)!=256
+        ارفض("invalid role key or signature")
+    نهاية
+    لكل سابق في مفاتيح_سابقة
+        إن تشفير_تساوي(سابق،معامل)
+            ارفض("role keys must be distinct")
+        نهاية
+    نهاية
+    أضف(مفاتيح_سابقة،معامل)
+    إن ليس CERT_PSS(معامل،توقيع،موافقة_رسالة(دستور،نية،صلاحية،أدوار[ي]))
+        ارفض("role signature rejected: "+أدوار[ي])
+    نهاية
+نهاية
+اطبع_سطر "APPROVED "+نية

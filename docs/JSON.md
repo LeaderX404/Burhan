@@ -42,5 +42,5 @@ PATH=/not-present ./linux/x86_64/seed1 examples/json.burhan -o "$out/مثال"
 printf '%s\n' '{"اسم":"ليلى","قيم":[null,true,12]}' | PATH=/not-present "$out/مثال"
 ```
 
-يعيد `sh linux/x86_64/verify.sh` بناء البذرة عبر جيلين ويقارن
+يعيد `env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check` بناء البذرة عبر جيلين ويقارن
 الملفات التنفيذية والمراحل الوسيطة بايتًا ببايت.

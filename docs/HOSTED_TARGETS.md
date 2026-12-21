@@ -24,7 +24,7 @@
 - حدود النواة الحالية: 256 KiB كود تطبيق، 4 MiB نص/خرج، عمق استيراد 24، وحدود الموارد الموجودة في المشغّل. لا عزل لبرامج آلة غير موثوقة؛ لا تُشغَّل ثنائيات عشوائية بصلاحيات عالية.
 
 ```sh
-sh linux/x86_64/verify.sh
+env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check
 sh linux/x86_64/rebuild.sh wasm/sovereign/seed1.wasm /tmp/burhan-cross
 cmp linux/x86_64/seed1 /tmp/burhan-cross/seed
 ./tools/burhan verify-elf /tmp/burhan-elf

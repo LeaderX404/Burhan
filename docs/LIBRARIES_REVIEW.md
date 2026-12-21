@@ -9,7 +9,7 @@
 من جذر المستودع:
 
 ```sh
-sh linux/x86_64/verify.sh
+env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check
 out="$(mktemp -d)"
 seed="$PWD/linux/x86_64/seed1"
 PATH=/not-present "$seed" tests/json.burhan -o "$out/json"

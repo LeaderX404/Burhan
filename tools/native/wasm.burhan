@@ -131,3 +131,63 @@
     أد_قارن(أد_من_جذر("tests/native/wasm-qiyas.expected.txt")،خرج)
     أد_سطر(1،"PASS qiyas with embedded standard library on native Wasm")
 نهاية
+
+# Supervisor-owned proof and journal. This is deliberately not an autonomous
+# agent service. Caller must be independent and own the verified checkout,
+# new directory's parent and stdio. Only the child runs untrusted bytecode.
+دالة أد_عزل_سجل(س،متن)
+    اجعل واصف_سجل = أد_إنشاء(س)
+    أد_سطر(واصف_سجل،متن)
+    أد_يلزم(نداء(74،واصف_سجل،0،0)==0،"audit fsync failed")
+    أد_أغلق(واصف_سجل)
+نهاية
+دالة أد_عزل_تشغيل(دستور،بصمة_مشغل،بصمة،مص،خ،من)
+    اجعل خ = أد_مطلق(خ)
+    اجعل مص = أد_مطلق(مص)
+    اجعل وثيقة = أد_من_جذر("Agent.md")
+    # The expected digests come from the independent operator, not the checkout.
+    أد_يلزم(أد_مساوي(أد_هاش(وثيقة)،دستور)،"constitution pin mismatch")
+    اجعل مشغل = أد_مشغل_واسم()
+    أد_يلزم(أد_مساوي(أد_هاش(مشغل)،بصمة_مشغل)،"runner pin mismatch")
+    أد_مجلد_جديد(خ)
+    اجعل نسخة = أد_مسار(خ،"module.wasm")
+    اجعل واصف_سجل = أد_إنشاء(نسخة)
+    # O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK and native fstat regular-file check.
+    اجعل د = نداء(2،مص،657408،0)
+    أد_يلزم(د>=0،"cannot open isolated module")
+    اجعل وصف = أد_حجز(144)
+    أد_يلزم(نداء(5،د،وصف،0)==0 و بت_و(كلمة(وصف+24)،61440)==32768،"module must be a regular file")
+    اجعل حجم = 0
+    طالما 1
+        اجعل ق = أد_اقرأ(د،570425344،65536)
+        إن ق==0
+            توقف
+        نهاية
+        اجعل حجم = حجم+ق
+        أد_يلزم(حجم<8388608،"isolated module exceeds 8 MiB")
+        أد_كتابة_تام(واصف_سجل،570425344،ق)
+    نهاية
+    أد_أغلق(د)
+    أد_يلزم(نداء(74،واصف_سجل،0،0)==0،"module fsync failed")
+    أد_أغلق(واصف_سجل)
+    أد_يلزم(أد_مساوي(أد_هاش(نسخة)،بصمة)،"module pin mismatch")
+    اجعل سجل = أد_وصل(أد_أضف_سطر("policy=wasm-isolated-v1")،أد_أضف_سطر(أد_وصل("constitution_sha256="،دستور)))
+    اجعل سجل = أد_وصل(سجل،أد_أضف_سطر(أد_وصل("module_sha256="،بصمة)))
+    اجعل سجل = أد_وصل(سجل،أد_أضف_سطر(أد_وصل("runner_sha256="،بصمة_مشغل)))
+    اجعل سجل = أد_وصل(سجل،"state=started")
+    أد_عزل_سجل(أد_مسار(خ،"intent.log")،سجل)
+    # No child access to audit paths: input is /dev/null, output/error are
+    # exclusive streams opened by the supervisor. The kernel closes all others.
+    اجعل حالة = أد_تشغيل_قنوات_حد(أد_مرر(مشغل،"--isolated"،نسخة،من)،"/dev/null"،أد_مسار(خ،"stdout")،أد_مسار(خ،"stderr")،خ،30)
+    اجعل رقم = أد_حجز(4)
+    ضع_بايت(رقم،48+حالة//100%10)
+    ضع_بايت(رقم+1،48+حالة//10%10)
+    ضع_بايت(رقم+2،48+حالة%10)
+    ضع_بايت(رقم+3،0)
+    اجعل نتيجة = أد_وصل(أد_أضف_سطر("state=finished")،أد_أضف_سطر(أد_وصل("exit_status="،رقم)))
+    اجعل نتيجة = أد_وصل(نتيجة،أد_أضف_سطر(أد_وصل("stdout_sha256="،أد_هاش(أد_مسار(خ،"stdout")))))
+    اجعل نتيجة = أد_وصل(نتيجة،أد_وصل("stderr_sha256="،أد_هاش(أد_مسار(خ،"stderr"))))
+    أد_عزل_سجل(أد_مسار(خ،"result.log")،نتيجة)
+    أد_سطر(1،أد_وصل("isolated audit: "،خ))
+    نداء(60،حالة،0،0)
+نهاية
