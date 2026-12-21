@@ -536,6 +536,126 @@
         {"action": "command", "text": "ما حصيلة ٥ ناقص ٢؟", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٥-٢»", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "3"}}
       ]
+    },
+    {
+      "id": "egyptian-polite-feminine-print-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تطبعيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-print-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تطبعولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-feminine-write-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تكتبيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-write-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تكتبولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-feminine-say-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تقوليلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-say-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تقولولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-feminine-show-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تعرضيلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-show-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تعرضولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-feminine-display-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تظهريلي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-display-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تظهرولي مرحبًا", "expect": {"kind": "confirm", "questionIncludes": "«اطبع مرحبًا»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبًا"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-feminine-calculate-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "gender", "pronoun", "clitic", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تحسبيلي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "egyptian-polite-plural-calculate-dative",
+      "locale": "egyptian",
+      "phenomena": ["politeness", "conjugation", "number", "pronoun", "clitic", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ممكن تحسبولي ٣ زائد ٢", "expect": {"kind": "confirm", "questionIncludes": "«احسب ٣+٢»", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
     }
   ]
 }
