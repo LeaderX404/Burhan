@@ -7,6 +7,9 @@ src=$1
 out=$2
 mode=${3:---vga}
 case "$mode" in --compile|--run|--vga) ;; *) exit 2;; esac
+if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] && [ "${BURHAN_NATIVE_I386:-0}" != 1 ]; then
+    exec "$root/tools/burhan" bios-image "$src" "$out" "$mode"
+fi
 [ ! -e "$out" ] || { echo "Refusing to overwrite $out" >&2; exit 1; }
 seed_host="$root/seed1"
 if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] && [ "${BURHAN_NATIVE_I386:-0}" != 1 ]; then
