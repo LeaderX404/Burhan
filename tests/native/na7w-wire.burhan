@@ -61,6 +61,11 @@
         اجعل وصف = حالة["id"] + " turn " + نص(ف+1) + ": " + خطوة["text"]
         سلك_يلزم(يحتوي(مفاتيح(جواب)، "state") و نوع(جواب["state"]) == "نص"، وصف + " missing or invalid state")
         سلك_يلزم(جواب["kind"] == متوقع["kind"]، وصف + " kind")
+        سلك_يلزم(ليس يحتوي(جواب["state"]، "\n") و ليس يحتوي(جواب["state"]، "\r")، وصف + " invalid state line")
+        سلك_يلزم(نوع(جواب["question"]) == "نص" و نوع(جواب["output"]) == "نص" و نوع(جواب["explicit"]) == "نص" و نوع(جواب["options"]) == "قائمة"، وصف + " invalid wire types")
+        إن جواب["kind"] != "done"
+            سلك_يلزم(جواب["output"] == "" و جواب["explicit"] == ""، وصف + " non-final execution")
+        نهاية
         إن يحتوي(مفاتيح(متوقع)، "questionIncludes")
             سلك_يلزم(يحتوي(جواب["question"]، متوقع["questionIncludes"])، وصف + " question")
         نهاية
