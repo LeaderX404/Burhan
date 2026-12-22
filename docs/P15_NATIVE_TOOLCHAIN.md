@@ -65,9 +65,8 @@ env -i PATH=/not-present ./tools/burhan verify-legacy-wasm /tmp/legacy-wasm
 - بقيت 45 ملفات JS/MJS: 41 ملفات اختبارات/مراجع و4 ملفات
   لواجهة المتصفح (`burhan-ui.js`، `burhan-worker.js`،
   `sales-demo.js`، `wasm/sovereign/browser.mjs`).
-- بقي Shell واحد: `tests/reference/linux/x86/verify-guest.sh`
-  لاختبار Linux حقيقي داخل QEMU مع kernel وBusyBox خارجيين.
-  لا يستدعيه مدير برهان؛ لم يتوفر bzImage لإعادة تأهيله.
+- بقي وقت P15 [مرجع Shell تاريخي](https://github.com/LeaderX404/Burhan/blob/66bd413ff09709ba75b1047437cd82132bf2a060/tests/reference/linux/x86/verify-guest.sh) لاختبار Linux داخل QEMU.
+  تقاعد لاحقًا بعد اجتياز أمر برهان الأصلي `verify-linux-guest` على نواة Linux فعلية؛ انظر [دليل i386](LINUX-X86.md).
 - لم نعدل `.gitattributes` أو نسَب اللغات. YAML الخاص بـCI
   وDocker يصفان تشغيل الأدوات وإعداد نظام التشغيل، لا يترجمان
   لغة برهان. المراجع المستقلة تحتاج أدواتها الخارجية.
