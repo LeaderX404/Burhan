@@ -1532,7 +1532,7 @@
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"supported",
 "steps":[
-{"text":"إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تعرض خطوات الحساب لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"text":"إن أمكن، احسب لي ٢ زائد ٣. فإن كانت العملية جمعًا، لا تشرح الحل. ولا تعرض خطوات الحساب لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
 {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
 ]
 },
@@ -1542,7 +1542,7 @@
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"supported",
 "steps":[
-{"text":"لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تعرضش خطوات الحساب عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"text":"لو كان ينفع، احسبلي ٢ زائد ٣. ولو كانت العملية جمع، ما تشرحش الحل. وما تعرضش خطوات الحساب عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
 {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
 ]
 },
