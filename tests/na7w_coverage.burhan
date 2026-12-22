@@ -33,6 +33,11 @@
 يلزم_حوار(مراجع_جمع[0] == "reference"، "multiple plural antecedents require a choice")
 يلزم_حوار(حو_نوع_نفي("ما تعملش") == "prohibition"، "Egyptian negative imperative is a prohibition")
 يلزم_حوار(حو_نوع_نفي("مابتفتحش") == "habitual"، "Egyptian habitual negation is not a prohibition")
+اجعل مركب_فصيح = حو_تطبيع_مركب("إذا أمكن، احسب لي ٢ زائد ٣. لا تشرح الحل لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.")
+يلزم_حوار(مركب_فصيح == "احسب لي ٢ زائد ٣"، "composite MSA core: " + مركب_فصيح)
+اجعل مركب_مصري = حو_تطبيع_مركب("لو ينفع، احسبلي ٢ زائد ٣. ما تشرحش الحل عشان أعرف الناتج، مع إن العدد أصغر من ٣.")
+يلزم_حوار(مركب_مصري == "احسبلي ٢ زائد ٣"، "composite Egyptian core: " + مركب_مصري)
+يلزم_حوار(حو_تطبيع_مركب("إذا أمكن، احسب لي ٢ زائد ٣. لا تطبع الناتج لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.") == ""، "output prohibition is not stripped")
 يلزم_حوار(مجموعة["version"] == 1، "corpus version")
 اجعل حالات = مجموعة["cases"]
 يلزم_حوار(طول(حالات)>0، "nonempty corpus")
@@ -76,7 +81,7 @@
     نهاية
     اطبع_سطر "PASS "، اسم
 نهاية
-لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"، "conditional"، "causality"، "concession"]
+لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"، "conditional"، "causality"، "concession"، "compound-clause"]
     يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
 نهاية
 لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]
