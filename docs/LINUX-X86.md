@@ -59,7 +59,7 @@ qemu-i386 ./files.i386 ./مدخل.txt ./نسخة.txt
 cmp ./مدخل.txt ./نسخة.txt
 ```
 
-استخدم `./tools/burhan compile-target i386 /usr/bin/qemu-i386 linux/x86/seed1 SOURCE OUTPUT` للبناء دون Node. يبقى مرجع المجمّع الخام في `tests/reference/linux/x86/build.mjs` للاختبار المستقل. اختبارات التطابق تغطي المسارين. يمكن إعادة بناء مترجم Linux وتشغيل الأمثلة أعلاه دون تثبيت Node أو WASM أو GCC أو GNU ld أو Rust.
+استخدم `./tools/burhan compile-target i386 /usr/bin/qemu-i386 linux/x86/seed1 SOURCE OUTPUT` للبناء دون Node. اختبار المجمّع الخام الأصلي `verify-i386-raw-host` يتحقق من بصمة ELF32 المرجعية المثبّتة ومن التشخيصات والصور المرفوضة؛ و`verify-i386-raw-target` يتطلب QEMU وينفذ اختبارات نداءات النواة دون Node. يمكن إعادة بناء مترجم Linux وتشغيل الأمثلة أعلاه دون تثبيت Node أو WASM أو GCC أو GNU ld أو Rust.
 
 دوال Linux الخاصة لا تغيّر دلالات BFS في الأهداف الأخرى:
 

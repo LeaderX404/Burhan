@@ -41,7 +41,12 @@ jobs:
           grep -Fx '# todo 0' "$RUNNER_TEMP/bios.tap"
           grep -Fx '# cancelled 0' "$RUNNER_TEMP/bios.tap"
       - name: Independent i386 apps and kernel contracts
-        run: node --test tests/linux_seed.test.mjs tests/linux_apps.test.mjs tests/linux_x86.test.mjs
+        run: |
+          env -i PATH=/not-present ./tools/burhan verify-i386-raw-host "$RUNNER_TEMP/i386-raw-host"
+          env -i PATH=/not-present ./tools/burhan verify-i386-raw-target /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3/seed" "$RUNNER_TEMP/i386-raw"
+          env -i PATH=/not-present ./tools/burhan verify-linux-apps i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3/seed" "$RUNNER_TEMP/i386-apps"
+          env -i PATH=/not-present ./tools/burhan verify-i386-seed-host "$RUNNER_TEMP/i386-seed-host"
+          env -i PATH=/not-present ./tools/burhan verify-i386-seed-target /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3" "$RUNNER_TEMP/i386-seed-target"
       - name: Independent RV32IMFD tests
         env:
           BURHAN_TEST_RV32: "1"
