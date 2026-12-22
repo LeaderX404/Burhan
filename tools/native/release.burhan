@@ -205,7 +205,7 @@
     أد_لقطة_بداية(لقطة،جذر،"examples/release/hello.burhan"،"hello.burhan")
     أد_لقطة_بداية(لقطة،جذر،"docs/QUICKSTART_LINUX_X64.md"،"README.md")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(لقطة،"LICENSE"))،"c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4")،"starter LICENSE missing or changed")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(لقطة،"burhan"))،"c60749a53cf25b9ff7a0a896bc3cf45d859c98ee6f6454cfa89d0baa9542abbd")،"starter seed not qualified")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(لقطة،"burhan"))،"e4727d5aba0504a68599ec515fe8c957b523971895570d969980ec1c3ecdc914")،"starter seed not qualified")
     أد_مجلد_جديد(وجهة)
     اجعل وصول = أد_إنشاء(أد_مسار(وجهة،"SHA256SUMS"))
     أد_نشر_بداية(لقطة،وجهة،وصول،"LICENSE"،0)

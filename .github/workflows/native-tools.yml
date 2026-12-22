@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   runner-probe:
     runs-on: ubuntu-24.04
@@ -35,6 +38,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Verify tracked release archive checksums and native starter
+        run: |
+          (cd release-preview/2026-12-22 && sha256sum -c SHA256SUMS)
+          env -i PATH=/not-present ./tools/burhan verify-release-linux-x64 "$RUNNER_TEMP/linux-x64-starter"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
       - run: command -v qemu-i386 && command -v qemu-aarch64 && command -v qemu-system-i386
       - run: env -i PATH=/not-present ./tools/burhan verify-source-read "$RUNNER_TEMP/source-read"
@@ -42,8 +49,6 @@ jobs:
         run: |
           env -i PATH=/not-present ./tools/burhan verify-target-runtime rv32i /usr/bin/qemu-riscv32 riscv/rv32i/seed1 "$RUNNER_TEMP/rv32i-runtime"
           env -i PATH=/not-present ./tools/burhan verify-linux-apps rv32i /usr/bin/qemu-riscv32 riscv/rv32i/seed1 "$RUNNER_TEMP/rv32i-apps"
-      - name: Standalone Linux x86-64 starter (no checkout at execution)
-        run: env -i PATH=/not-present ./tools/burhan verify-release-linux-x64 "$RUNNER_TEMP/linux-x64-starter"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./tools/burhan verify "$RUNNER_TEMP/native"
       - name: Native Wasm isolated execution and external controller
