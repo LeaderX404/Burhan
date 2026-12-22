@@ -51,3 +51,18 @@ No trusted bzImage or QEMU system executable in this environment: BIOS and
 Linux guest boot remain unqualified. Full native Wasm compiler generations
 remain an independent gate; no partial run or Node-engine run substitutes
 for those generations. Do not mark launch ready while these gates remain.
+
+## Linux x86-64 starter export
+
+`release-linux-x64 NEW_DIR` exports a fixed allowlist: the unchanged,
+qualified x86-64 seed, two examples, a quickstart, Apache LICENSE and
+notices, and SHA256SUMS. It does not export the repository history,
+experimental targets, test data, private inventory, or BIOS font. It
+checks the seed and license against the qualified hashes before creating
+the destination and never overwrites an existing destination.
+
+`verify-release-linux-x64 NEW_DIR` compares two exports, compiles and runs
+both examples from the standalone bundle with an empty environment,
+and rejects an existing output and an incomplete unqualified source.
+This is executable release preparation, not publication, full-history
+audit, physical BIOS qualification, or complete native Wasm generation proof.
