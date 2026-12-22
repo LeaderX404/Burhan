@@ -99,15 +99,15 @@
     أد_ترجمة(بذ،مصدر،نواة)
     اجعل ملف = أد_مسار(خ،"driver.burhan")
     اجعل واصف = أد_إنشاء(ملف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/host.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/hash.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/tests.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/release.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/wasm.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/regression.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/network.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/target_tests.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/driver.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/host.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/hash.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/tests.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/release.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/wasm.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/regression.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/network.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/target_tests.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/driver.burhan")،واصف)
     أد_أغلق(واصف)
     اجعل سد = أد_مسار(خ،"driver.hex")
     أد_نفذ(أد_حجج(نواة،0،0،0،0،0)،ملف،سد،0)
@@ -330,6 +330,8 @@
     أد_اختبار_تشغيل(أد_مسار(خ،"runtime-x64")،"x64")
     أد_تحقق_تقاعد(أد_مسار(خ،"retirement"))
     أد_تحقق_ملفات(أد_مسار(خ،"files"))
+    أد_تحقق_قراءة_المصدر(أد_مسار(خ،"source-read"))
+    أد_خام_i386_بروف(أد_مسار(خ،"i386-raw-host")،"x64"،"native"،أد_بذرة())
     أد_تحقق_حزم_سلبية(أد_مسار(خ،"invalid-packages"))
     أد_تحقق_نحو(أد_مسار(خ،"na7w"))
     أد_تحقق_سلك_نحو(أد_مسار(خ،"na7w-wire"))
@@ -382,7 +384,7 @@
     أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
     أد_سطر(1،"verify-wasm-reference NODE NEW_DIR | rebuild-x64-wasm-reference NODE SEED NEW_DIR (independent oracle)")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
-    أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
+    أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | verify-i386-seed-host NEW_DIR | verify-i386-seed-target QEMU GENERATION NEW_DIR | verify-i386-raw-host NEW_DIR | verify-i386-raw-target QEMU SEED NEW_DIR | verify-linux-apps TARGET RUNNER SEED NEW_DIR | verify-source-read NEW_DIR | verify-linux-cli TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
@@ -662,6 +664,47 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء("x64"،أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-source-read")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_قراءة_المصدر(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-linux-apps")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تطبيقات_لينكس(أ1،أ2،أد_مطلق(أ3)،أد_وس(من+4))
+    وإلا إن أد_مساوي(أمره،"verify-linux-cli")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        أد_طرفية_لينكس(أ1،أ2،أد_مطلق(أ3)،أد_مطلق(أد_وس(من+4)))
+    وإلا إن أد_مساوي(أمره،"verify-i386-raw-target")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_خام_i386_نواة(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-i386-seed-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل مج = أد_مطلق(أ1)
+        أد_مجلد_جديد(مج)
+        اجعل جيل = أد_مسار(مج،"cross")
+        أد_بناء("i386"،أد_بذرة()،جيل)
+        أد_قارن(أد_من_جذر("linux/x86/seed1")،أد_مسار(جيل،"seed"))
+        أد_شرط_ELF32(أد_مسار(جيل،"seed")،3،0)
+        أد_i386_مصدر_متغير("x64"،"native"،أد_بذرة()،أد_مسار(جيل،"cross")،جيل،أد_مسار(مج،"source"))
+    وإلا إن أد_مساوي(أمره،"verify-i386-seed-target")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_i386_بذرة_هدف(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-i386-raw-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_خام_i386_بروف(أد_مطلق(أ1)،"x64"،"native"،أد_بذرة())
     وإلا إن أد_مساوي(أمره،"verify-target-runtime")
         إن ن!=4
             أد_خطأ_وسائط()

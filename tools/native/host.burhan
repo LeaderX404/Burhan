@@ -307,6 +307,12 @@
                 إن واصف<0
                     أد_فشل("cannot open /dev/null")
                 نهاية
+            وإلا إن خرج<-1
+                # Internal test only: an explicitly inherited descriptor, not a path.
+                اجعل واصف = -خرج-2
+                إن واصف<3
+                    أد_فشل("invalid inherited stdout descriptor")
+                نهاية
             وإلا
                 اجعل واصف = أد_إنشاء(خرج)
             نهاية
