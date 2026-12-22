@@ -76,7 +76,7 @@
     نهاية
     اطبع_سطر "PASS "، اسم
 نهاية
-لكل ظاهرة في ["question"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
+لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
     يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
 نهاية
 لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]
