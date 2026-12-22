@@ -347,6 +347,38 @@
     أد_تحقق_استيراد(أد_مسار(خ،"import-guard"))
     أد_سطر(1،"PASS native argv, UTF-8 files, permissions, boundary size, preservation and exit")
 نهاية
+دالة أد_نوع_رفض_ثابت(خ،مج،اسم،رمز)
+    اجعل مس = أد_مسار(مج،أد_وصل(اسم،".burhan"))
+    اجعل خطأ = أد_مسار(خ،أد_وصل(اسم،".err"))
+    أد_يلزم(أد_تشغيل_قنوات(أد_حجج(أد_بذرة(),"--check"،مس،0،0،0)،0،-1،خطأ،0)!=0،"typed source not rejected")
+    أد_يلزم(أد_يحتوي_ملف(خطأ،رمز)،"missing static type diagnostic")
+نهاية
+دالة أد_نوع_رفض_ديناميكي(خ،مج،اسم)
+    اجعل مس = أد_مسار(مج،أد_وصل(اسم،".burhan"))
+    اجعل برنامج = أد_مسار(خ،اسم)
+    اجعل خطأ = أد_مسار(خ،أد_وصل(اسم،".err"))
+    أد_ترجمة(أد_بذرة()،مس،برنامج)
+    أد_يلزم(أد_تشغيل_قنوات(أد_حجج(برنامج،0،0،0،0،0)،0،-1،خطأ،0)!=0،"runtime type guard bypassed")
+    أد_يلزم(أد_يحتوي_ملف(خطأ،"T003")،"missing dynamic type diagnostic")
+نهاية
+دالة أد_تحقق_أنواع(خ)
+    أد_مجلد_جديد(خ)
+    اجعل بذ = أد_بذرة()
+    اجعل مج = أد_من_جذر("tests/native/types")
+    اجعل برنامج = أد_مسار(خ،"typed-valid")
+    اجعل خرج = أد_مسار(خ،"typed.out")
+    أد_ترجمة(بذ،أد_مسار(مج،"valid.burhan")،برنامج)
+    أد_خرج_أمر(برنامج،0،0،0،خرج)
+    أد_توقع(خرج،أد_أضف_سطر("9 2.5 نجح 2 حق حق لاشيء"))
+    أد_نوع_رفض_ثابت(خ،مج،"static-assignment"،"T002")
+    أد_نوع_رفض_ثابت(خ،مج،"static-argument"،"T005")
+    أد_نوع_رفض_ثابت(خ،مج،"static-return"،"T002")
+    أد_نوع_رفض_ثابت(خ،مج،"static-redeclare"،"T004")
+    أد_نوع_رفض_ديناميكي(خ،مج،"dynamic-argument")
+    أد_نوع_رفض_ديناميكي(خ،مج،"dynamic-fallthrough")
+    أد_نوع_رفض_ديناميكي(خ،مج،"dynamic-loop")
+    أد_سطر(1،"PASS typed compiler: primitives, union, forward call, static and runtime rejection")
+نهاية
 دالة أد_تحقق_نحو(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -358,6 +390,17 @@
     أد_خرج_أمر(رابط،أد_من_جذر("apps/na7w.burhan")،أد_من_جذر("tests/na7w_coverage.burhan")،0،مصدر)
     أد_ترجمة(بذ،مصدر،برنامج)
     أد_أمر(برنامج،أد_من_جذر("tests/na7w_dialogue_coverage.json")،0،0)
+    اجعل مصدر_صرف = أد_مسار(خ،"na7w-wide.burhan")
+    اجعل صرف = أد_مسار(خ،"na7w-wide")
+    أد_خرج_أمر(رابط،أد_من_جذر("apps/na7w.burhan")،أد_من_جذر("tests/na7w_morphology_wide.burhan")،0،مصدر_صرف)
+    أد_ترجمة(بذ،مصدر_صرف،صرف)
+    اجعل ي = 0
+    طالما ي<16
+        أد_أمر(صرف،أد_عدد_سلك(ي)،0،0)
+        اجعل ي = ي+1
+    نهاية
+    أد_سطر(1،"PASS H-P0.2: 1040 distinct reference bundles across isolated shards")
+    أد_تحقق_أنواع(أد_مسار(خ،"types"))
 نهاية
 # Exact ELF64 program-header assertions from the historical x64 reference.
 دالة أد_تحقق_ELF_نوع(مس،آلة)
