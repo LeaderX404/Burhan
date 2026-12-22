@@ -80,6 +80,8 @@
 اطبع_سطر "PASS H-P0.2 shard "، شريحة، ": 65 distinct lexical/addressee/mood/object bundles"
 
 إن شريحة == 0
+اجعل غير_مؤطر = حو_خفض(حالة_حوار(جلسات[0])، "command"، "تطبعينه")
+يلزم_حوار(غير_مؤطر[0]=="repair" و غير_مؤطر[3]==""، "bare indicative with object clitic cannot confirm a command")
 # New intent families and nontrivial compositional cases; evaluate the same
 # contract as the external CLI. The fixtures assert specific results.
 لكل صف في [
@@ -98,7 +100,11 @@
 نهاية
 لكل طلب في ["لا ادمج \"أ\" و \"ب\""، "اطبع \"أ\" ثم احذف ملف"، "إذا كان 1 أكبر من 2 فاطبع \"أ\""، "اعكس غير_مقتبس"، "اطبع \"أ\" إلا \"ب\""، "قارن 1 لا يساوي كلمة"]
     اجعل جواب = حو_خفض(حو_حالة("")، "command"، طلب)
-    يلزم_حوار(جواب[0]=="repair" و طول(جواب[5])==0 و جواب[3]==""، "invalid composition refuses repair into execution: "+طلب)
+    اجعل نوع_رفض = "repair"
+    إن حو_يبدأ_ب(طلب،"لا")
+        اجعل نوع_رفض = "idle"
+    نهاية
+    يلزم_حوار(جواب[0]==نوع_رفض و طول(جواب[5])==0 و جواب[3]==""، "invalid composition refuses repair into execution: "+طلب)
     اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "نعم")
     يلزم_حوار(جواب[0]!="done"، "invalid composition refuses confirmation")
 نهاية

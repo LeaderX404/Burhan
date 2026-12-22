@@ -2,6 +2,8 @@
 
 لغة برمجة عربية ذاتية الاستضافة، مع مترجمات أصلية لـLinux وWebAssembly ومسار BIOS مستقل ورسوم VGA.
 
+**البداية على Linux x86‑64:** [دليل الحزمة المستقلة](docs/QUICKSTART_LINUX_X64.md). ينتجها `./tools/burhan release-linux-x64 /tmp/burhan-starter`، وتتحقق منها `./tools/burhan verify-release-linux-x64 /tmp/burhan-starter-proof`. لا يشمل هذا النطاق تأهيل Wasm أو BIOS.
+
 **الرؤية وخارطة الطريق:** [برهان — نحو لغة التواصل بين الإنسان والآلة](docs/HUMAN_MACHINE_LANGUAGE_ROADMAP.md). تحدد بنية العربية الطبيعية والعربية البرمجية، محرك الفهم الدلالي، الابتكارات، مراحل H-P0–H-P3، وبوابات القبول القابلة للقياس؛ مع التمييز بين القدرات القائمة والأهداف المستقبلية.
 
 **P25:** [التأهيل الأصلي لـ x86/Stage-1 وبروتوكول BXM1](docs/P25_NATIVE_X86_ORACLE.md)، بعد [P24](docs/P24_NATIVE_TLS_ORACLE.md)، [P23](docs/P23_NATIVE_FLOAT_ORACLE.md)، [P22](docs/P22_NATIVE_PACKAGE_RV.md) و[P21](docs/P21_NATIVE_JS_RETIREMENT.md).

@@ -181,5 +181,7 @@ env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /t
 
 تم التحقق من بناء صورتين متطابقتين بايتًا ببايت ومن محتوى الأرشيف
 وفحص تخطيطه بواسطة برنامج init خارج وضع PID 1؛ هذا **ليس إثبات إقلاع**.
-يبقى [السكربت التاريخي](../tests/reference/linux/x86/verify-guest.sh) حتى
-اجتياز اختبار QEMU الفعلي. يحتاج السكربت القديم إلى نواة محلية وBusyBox ساكن.
+اجتاز البديل الأصلي الإقلاع الفعلي على QEMU 10.0.13 ونواة Debian Linux
+6.12.117: شغّل ELF32 وطابق البذور الثلاث وأصدر `BURHAN_GUEST_PASS`.
+تقاعد [مرجع Shell التاريخي](https://github.com/LeaderX404/Burhan/blob/66bd413ff09709ba75b1047437cd82132bf2a060/tests/reference/linux/x86/verify-guest.sh)
+من الشجرة النشطة بعد نجاح البديل. لا حاجة إلى BusyBox في هذا الاختبار.

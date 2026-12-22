@@ -15,6 +15,14 @@
     اجعل مجموعة = سلك_اقرأ(لينكس_وسيط(2))
     سلك_يلزم(مجموعة["version"] == 1، "corpus version")
     اجعل حالات = مجموعة["cases"]
+    اجعل ملحق = لينكس_وسيط(4)
+    إن ملحق != لاشيء
+        اجعل سجل_ملحق = سلك_اقرأ(ملحق)
+        سلك_يلزم(سجل_ملحق["version"] == 1 و نوع(سجل_ملحق["cases"]) == "قائمة" و طول(سجل_ملحق["cases"]) > 0، "supplemental corpus contract")
+        لكل حالة_ملحق في سجل_ملحق["cases"]
+            أضف(حالات،حالة_ملحق)
+        نهاية
+    نهاية
     سلك_يلزم(نوع(حالات) == "قائمة" و طول(حالات) > 0، "nonempty corpus array")
     اجعل هويات = []
     اجعل ظواهر = []
@@ -29,7 +37,7 @@
         نهاية
         أضف(شرائح، حالة["locale"] + "/" + حالة["status"])
     نهاية
-    لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"، "plural"]
+    لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
         سلك_يلزم(يحتوي(ظواهر، ظاهرة)، "missing benchmark slice " + ظاهرة)
     نهاية
     لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]
@@ -48,13 +56,17 @@
     اجعل حالة = سلك_اقرأ(لينكس_وسيط(2))
     اجعل ف = حاول_عد(لينكس_وسيط(3))
     اجعل خطوة = حالة["steps"][ف]
+    اجعل فعل = "command"
+    إن يحتوي(مفاتيح(خطوة)، "action")
+        اجعل فعل = خطوة["action"]
+    نهاية
     اجعل مدخل = لينكس_وسيط(4)
     إن أمر == "prepare"
         اجعل سجل = ""
         إن ف > 0
             اجعل سجل = سلك_اقرأ(مدخل)["state"]
         نهاية
-        اطبع "@burhan-dialog-v1\n" + خطوة["action"] + "\n" + سجل + "\n" + خطوة["text"] + "\n"
+        اطبع "@burhan-dialog-v1\n" + فعل + "\n" + سجل + "\n" + خطوة["text"] + "\n"
     وإلا
         اجعل جواب = سلك_اقرأ(مدخل)
         اجعل متوقع = خطوة["expect"]
@@ -75,7 +87,7 @@
         إن حالة["status"] == "expected-abstain" و (ليس يحتوي(مفاتيح(خطوة)، "setup") أو خطوة["setup"] != حق)
             سلك_يلزم(جواب["kind"] != "done" و جواب["output"] == ""، وصف + " abstain")
         نهاية
-        إن خطوة["action"] == "command" و جواب["kind"] == "confirm"
+        إن فعل == "command" و جواب["kind"] == "confirm"
             سلك_يلزم(جواب["output"] == ""، وصف + " no action before confirmation")
         نهاية
         إن ف+1 == طول(حالة["steps"])

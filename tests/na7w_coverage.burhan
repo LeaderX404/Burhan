@@ -31,8 +31,20 @@
 يلزم_حوار(عدد_غير_مطابق[0] == "pronoun"، "singular clitic does not match a plural antecedent")
 اجعل مراجع_جمع = حو_حل_ضمير_ملحق("اقرأهم"، [""، ""، "0"، ""، ""، ""، ""، "الطلاب"، "المهندسون"])
 يلزم_حوار(مراجع_جمع[0] == "reference"، "multiple plural antecedents require a choice")
+يلزم_حوار(حو_نوع_نفي("ما تعملش") == "prohibition"، "Egyptian negative imperative is a prohibition")
+يلزم_حوار(حو_نوع_نفي("مابتفتحش") == "habitual"، "Egyptian habitual negation is not a prohibition")
 يلزم_حوار(مجموعة["version"] == 1، "corpus version")
 اجعل حالات = مجموعة["cases"]
+اجعل ملحق = لينكس_وسيط(2)
+إن ملحق != لاشيء
+    اجعل وثيقة_ملحق = اقرأ_JSON(لينكس_اقرأ_ملف(ملحق))
+    يلزم_حوار(وثيقة_ملحق["نجاح"]، "valid supplemental JSON corpus")
+    اجعل سجل_ملحق = وثيقة_ملحق["قيمة"]
+    يلزم_حوار(سجل_ملحق["version"] == 1 و نوع(سجل_ملحق["cases"]) == "قائمة" و طول(سجل_ملحق["cases"]) > 0، "supplemental corpus contract")
+    لكل حالة_ملحق في سجل_ملحق["cases"]
+        أضف(حالات،حالة_ملحق)
+    نهاية
+نهاية
 يلزم_حوار(طول(حالات)>0، "nonempty corpus")
 اجعل هويات = []
 اجعل ظواهر = []
@@ -48,7 +60,11 @@
     اجعل سجل = حو_حالة("")
     لكل خطوة في حالة["steps"]
         اجعل وصف = اسم + ": " + خطوة["text"]
-        اجعل جواب = حو_خفض(حالة_حوار(سجل)، خطوة["action"]، خطوة["text"])
+        اجعل فعل = "command"
+        إن يحتوي(مفاتيح(خطوة)، "action")
+            اجعل فعل = خطوة["action"]
+        نهاية
+        اجعل جواب = حو_خفض(حالة_حوار(سجل)، فعل، خطوة["text"])
         اجعل سجل = جواب[1]
         اجعل متوقع = خطوة["expect"]
         يلزم_حوار(جواب[0] == متوقع["kind"]، وصف + " kind")
@@ -58,16 +74,19 @@
         إن يحتوي(مفاتيح(متوقع)، "output")
             يلزم_حوار(جواب[3] == متوقع["output"]، وصف + " output")
         نهاية
+        إن جواب[0] != "done"
+            يلزم_حوار(جواب[3] == ""، وصف + " non-completed turn has no output")
+        نهاية
         إن حالة["status"] == "expected-abstain" و (ليس يحتوي(مفاتيح(خطوة)، "setup") أو خطوة["setup"] != حق)
             يلزم_حوار(جواب[0] != "done" و جواب[3] == ""، وصف + " abstain")
         نهاية
-        إن خطوة["action"] == "command" و جواب[0] == "confirm"
+        إن فعل == "command" و جواب[0] == "confirm"
             يلزم_حوار(جواب[3] == "" و جواب[4] == ""، وصف + " no premature execution")
         نهاية
     نهاية
     اطبع_سطر "PASS "، اسم
 نهاية
-لكل ظاهرة في ["question"، "negation"، "conjugation"، "pronoun"، "context"، "plural"]
+لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
     يلزم_حوار(يحتوي(ظواهر، ظاهرة)، "phenomenon " + ظاهرة)
 نهاية
 لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]
@@ -215,10 +234,10 @@
 اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "1")
 يلزم_حوار(جواب[0]=="confirm" و جواب[3]==""، "choice is not execution")
 اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "نعم")
-يلزم_حوار(جواب[0]=="done" و جواب[3]=="ملفان"، "dual choice")
+    يلزم_حوار(جواب[0]=="done" و جواب[3]=="ملفان"، "dual choice")
 لكل طلب في ["لا تطبعي س"، "لن احسب 1"، "من فضلك لا اطبعا س"، "مش عايز اطبع س"، "ما تحسبش ١"، "بلاش اطبعوا س"، "متطبعش س"]
     اجعل جواب = حو_خفض(حو_حالة("")، "command"، طلب)
-    يلزم_حوار(جواب[0]=="repair" و طول(جواب[5])==0 و جواب[3]==""، "negative no repair option: " + طلب)
+    يلزم_حوار(جواب[0]=="idle" و طول(جواب[5])==0 و جواب[3]==""، "negative idles without options or output: " + طلب)
     اجعل جواب = حو_خفض(حالة_حوار(جواب[1])، "reply"، "نعم")
     يلزم_حوار(جواب[0]!="done" و جواب[3]==""، "negative approval cannot execute")
 نهاية

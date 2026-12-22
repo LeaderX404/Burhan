@@ -47,7 +47,47 @@ performance or actual guest kernel boot.
 
 Actual guest initrd rebuilt independently with SHA256
 `79a9edf2b097a360b9811226a31488aad43a52f474d29fa38e1f950f333db5bd`.
-No trusted bzImage or QEMU system executable in this environment: BIOS and
-Linux guest boot remain unqualified. Full native Wasm compiler generations
+At that earlier checkpoint, actual QEMU-system boot had not been qualified.
+See the newer local QEMU evidence below. Full native Wasm compiler generations
 remain an independent gate; no partial run or Node-engine run substitutes
-for those generations. Do not mark launch ready while these gates remain.
+for those generations. This document is not a full Git-history publication audit.
+
+## Linux x86-64 starter export
+
+`release-linux-x64 NEW_DIR` exports a fixed allowlist: the unchanged,
+qualified x86-64 seed, two examples, a quickstart, Apache LICENSE and
+notices, and SHA256SUMS. It does not export the repository history,
+experimental targets, test data, private inventory, or BIOS font. It
+checks the seed and license against the qualified hashes before creating
+the destination and never overwrites an existing destination.
+
+`verify-release-linux-x64 NEW_DIR` compares two exports, compiles and runs
+both examples from the standalone bundle with an empty environment,
+and rejects an existing output and an incomplete unqualified source.
+This is executable release preparation, not publication, full-history
+audit, physical BIOS qualification, or complete native Wasm generation proof.
+
+## Native Linux guest and BIOS Stage-1 qualification
+
+Tested at the code revision `a994b9dcb1a670292ebb7966eaeb35a1b88e28e9` on QEMU system 10.0.13 using
+Debian trixie `linux-image-6.12.117+deb13-amd64=6.12.117-1`. The kernel
+SHA-256 was `14159c607ad9762133db41e479dafecde1d6a5fe715a8d65d292a3262e4b6bed`.
+
+- `verify-linux-guest` exited 0, ran an ELF32 program compiled in the real
+  Linux guest, rebuilt two i386 seed generations, and reported the exact
+  `BURHAN_GUEST_PASS` marker. Seed-1, Seed-2 and Seed-3 all had SHA-256
+  `b305c9262653f029e7bc0510fc0f05f6f9b951a0f8528201fc6d16023419cb80`.
+  This replaces the old external Shell/BusyBox evidence path; its source
+  remains in the pre-retirement commit above, not in the active tree.
+- `verify-bios-native-stage1` exited 0 with three actual compiler generations,
+  the sovereign program, A20 boot and fail-closed cases, and 64,000 compared VGA
+  framebuffer bytes. Stage-1 binary SHA-256 was
+  `51579067576d3dac2bd56b26af93d371ac822bc6a1dcd02a6c8381090e321f9f`.
+
+- `verify-bios-native-apps` exited 0, with three compiler generations, twelve
+  runtime cases, qiyas/muadalat/sales, live COM1, persistent BFS, and native
+  BRHAPP1 execution rejecting 23 malformed binaries. This was a real second
+  QEMU-system BIOS job, not a static fixture.
+
+These measurements qualify only the tested virtual machines. They do not
+certify physical hardware or complete native Wasm generation parity.

@@ -12,3 +12,6 @@ tests/native/rv32-emulator/*.out -text -diff
 # Raw BIOS serial and disk fixtures: CRLF, empty output and final LF are data.
 tests/native/bios/*.in -text -diff
 tests/native/bios/*.out -text -diff
+
+# Logic golden traces preserve trailing spaces in padded proposition labels.
+tests/native/logic-golden.expected.txt whitespace=-blank-at-eol

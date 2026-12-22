@@ -389,7 +389,7 @@
     أد_ترجمة(بذ،أد_من_جذر("tests/na7w_test_link.burhan")،رابط)
     أد_خرج_أمر(رابط،أد_من_جذر("apps/na7w.burhan")،أد_من_جذر("tests/na7w_coverage.burhan")،0،مصدر)
     أد_ترجمة(بذ،مصدر،برنامج)
-    أد_أمر(برنامج،أد_من_جذر("tests/na7w_dialogue_coverage.json")،0،0)
+    أد_أمر(برنامج،أد_من_جذر("tests/na7w_dialogue_coverage.json")،أد_من_جذر("tests/na7w_dialogue_typed_coverage.json")،0)
     اجعل مصدر_صرف = أد_مسار(خ،"na7w-wide.burhan")
     اجعل صرف = أد_مسار(خ،"na7w-wide")
     أد_خرج_أمر(رابط،أد_من_جذر("apps/na7w.burhan")،أد_من_جذر("tests/na7w_morphology_wide.burhan")،0،مصدر_صرف)
@@ -768,7 +768,7 @@
     وإلا
         أد_أمر(قائد،"package"،أد_من_جذر("apps/na7w.burhan")،حزمة)
     نهاية
-    أد_خرج_أمر(مساعد،"plan"،أد_من_جذر("tests/na7w_dialogue_coverage.json")،خ،خطة)
+    أد_نفذ(أد_حجج(مساعد،"plan"،أد_من_جذر("tests/na7w_dialogue_coverage.json")،خ،أد_من_جذر("tests/na7w_dialogue_typed_coverage.json")،0)،0،خطة،0)
     اجعل واصف = أد_فتح(خطة)
     اجعل حالات = أد_عد_سلك(واصف)
     اجعل ف = 0
