@@ -99,15 +99,15 @@
     أد_ترجمة(بذ،مصدر،نواة)
     اجعل ملف = أد_مسار(خ،"driver.burhan")
     اجعل واصف = أد_إنشاء(ملف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/host.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/hash.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/tests.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/release.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/wasm.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/regression.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/network.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/target_tests.burhan")،واصف)
-    أد_انسخ_ملف(أد_من_جذر("tools/native/driver.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/host.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/hash.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/tests.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/release.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/wasm.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/regression.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/network.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/target_tests.burhan")،واصف)
+    أد_انسخ_مصدر_ثابت(أد_من_جذر("tools/native/driver.burhan")،واصف)
     أد_أغلق(واصف)
     اجعل سد = أد_مسار(خ،"driver.hex")
     أد_نفذ(أد_حجج(نواة،0،0،0،0،0)،ملف،سد،0)
@@ -328,12 +328,21 @@
     أد_أمر(برنامج،أد_من_جذر("tests/حزم/مستودع")،0،0)
     أد_سطر(1،"PASS JSON, statistics, logging, package assertions")
     أد_اختبار_تشغيل(أد_مسار(خ،"runtime-x64")،"x64")
-    أد_تحقق_مكتبات(أد_مسار(خ،"libraries"))
+    أد_تحقق_تقاعد(أد_مسار(خ،"retirement"))
     أد_تحقق_ملفات(أد_مسار(خ،"files"))
+    أد_تحقق_قراءة_المصدر(أد_مسار(خ،"source-read"))
+    أد_خام_i386_بروف(أد_مسار(خ،"i386-raw-host")،"x64"،"native"،أد_بذرة())
     أد_تحقق_حزم_سلبية(أد_مسار(خ،"invalid-packages"))
     أد_تحقق_نحو(أد_مسار(خ،"na7w"))
+    أد_تحقق_سلك_نحو(أد_مسار(خ،"na7w-wire"))
+    أد_تحقق_منطق_هدف("x64"،"native"،أد_مسار(خ،"logic-traces"))
     أد_تحقق_شبكة(أد_مسار(خ،"network"))
+    أد_تحقق_DNS(أد_مسار(خ،"dns"))
     أد_تحقق_TLS(أد_مسار(خ،"tls"))
+    أد_تحقق_لقطة(أد_مسار(خ،"snapshot"))
+    أد_تحقق_محاكاة_RV(أد_مسار(خ،"rv32-emulator"))
+    أد_عائم_تحقق_متجه(أد_مسار(خ،"rv32-float-fixture")،0)
+    أد_تحقق_موافقة(أد_مسار(خ،"approvals"))
     أد_تحقق_ELF_مضيف(أد_مسار(خ،"elf"))
     أد_تحقق_خدمة(أد_مسار(خ،"service57"))
     أد_اختبار_مرحلة1(أد_مسار(خ،"stage1"))
@@ -350,7 +359,20 @@
     أد_بناء_تطبيقات_بيوس(أد_مسار(خ،"bios-apps"))
     أد_تحقق_ARM(أد_مسار(خ،"arm64-cross"))
     أد_تحقق_بيوس_عابر(أد_مسار(خ،"bios-cross"))
-    أد_بناء_بيوس(أد_من_جذر("examples/sovereign.burhan")،أد_مسار(خ،"bios.img")،أد_مسار(خ،"bios-build")،"--vga"،10485760)
+    أد_تحقق_روابط_بيوس(أد_مسار(خ،"bios-output-links"))
+    أد_تحقق_سلامة_بيوس(أد_مسار(خ،"bios-integrity"))
+    اجعل صورة = أد_مسار(خ،"bios.img")
+    اجعل مثال = أد_من_جذر("examples/sovereign.burhan")
+    أد_بناء_بيوس(مثال،صورة،أد_مسار(خ،"bios-build")،"--vga"،10485760)
+    اجعل بصمة = أد_هاش(صورة)
+    أد_يلزم(أد_تشغيل(أد_حجج(أد_من_جذر("tools/burhan")،"bios-image"،مثال،صورة،"--vga"،0)،0،-1،0)==1 و أد_مساوي(أد_هاش(صورة)،بصمة)،"BIOS exclusive output failed")
+    أد_سطر(1،"PASS BIOS image exclusive output")
+    اجعل اختبار = أد_من_جذر("tools/burhan")
+    اجعل أ = أد_مسار(خ،"a20-stage1")
+    اجعل ب = أد_مسار(خ،"a20-apps")
+    أد_أمر(اختبار،"bios-a20-fixtures"،أد_مسار(أد_مسار(خ،"stage1")،"wire-bios-a.img")،أ)
+    أد_أمر(اختبار،"bios-a20-fixtures"،أد_مسار(أد_مسار(خ،"bios-cross")،"a.img")،ب)
+    أد_A20_بصمات(أ،ب)
     أد_سطر(1،"PASS native-host qualification; cross-target execution and historical JS test coverage are separate")
 نهاية
 دالة أد_استعمال()
@@ -358,9 +380,16 @@
     أد_سطر(1،"run SOURCE [ARGS...] | run-guest SOURCE [--disk IMAGE] | exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]")
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
-    أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-na7w-wire NEW_DIR | verify-na7w-wasm-wire NEW_DIR | verify-retirement NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-tls-openssl OPENSSL NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
+    أد_سطر(1،"verify-legacy-wasm NEW_DIR | compile-legacy-wasm SOURCE OUTPUT NEW_DIR")
+    أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
+    أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | verify-i386-seed-host NEW_DIR | verify-i386-seed-target QEMU GENERATION NEW_DIR | verify-i386-raw-host NEW_DIR | verify-i386-raw-target QEMU SEED NEW_DIR | verify-linux-apps TARGET RUNNER SEED NEW_DIR | verify-source-read NEW_DIR | verify-linux-cli TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
+    أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
+    أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
+    أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -455,6 +484,146 @@
             أد_خطأ_وسائط()
         نهاية
         أد_ضيف(أد_من_جذر("apps/logic.burhan")،0،0)
+    وإلا إن أد_مساوي(أمره،"verify-logic-target")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_منطق_هدف(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"build-linux-guest")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_بناء_ضيف_لينكس(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-linux-guest")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_ضيف_لينكس(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-dns")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_DNS(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-integrity")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_سلامة_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"build-rv32-float-probe")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل خ = أد_مطلق(أ2)
+        أد_مجلد_جديد(خ)
+        أد_عائم_بناء_مسبار(خ،أد_مطلق(أ1)،"native-core")
+    وإلا إن أد_مساوي(أمره،"verify-rv32-float")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_عائم_تحقق_هدف(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-rv32-float-fixture")
+        إن ن!=1 و ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_عائم_تحقق_متجه(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-rv32-poc")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_POC_QEMU(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-rv32-app-emulator")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_تطبيق_محاكاة(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-rv32-wasm-apps")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_واسم_تطبيقات(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-rv32-legacy-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_مرجع_قديم(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-rv32-emulator")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_محاكاة_RV(أ1)
+    وإلا إن أد_مساوي(أمره،"benchmark-p0")
+        إن ن<2 أو ن>4
+            أد_خطأ_وسائط()
+        نهاية
+        أد_قياس(أ1،أ2،أ3،أد_وس(من+4))
+    وإلا إن أد_مساوي(أمره،"verify-snapshot")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_لقطة(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-approvals")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_موافقة(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-isolation")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_عزل_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-output-links")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_روابط_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-native-apps")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_أمر(أد_مطلق(أ1)،"--version"،0،0)
+        أد_BIOS_أساس(أ1،أد_مطلق(أ2))
+        أد_BIOS_رسوم_تطبيق(أ1،أد_مطلق(أ2))
+        أد_BIOS_حمولة_تحقق(أد_مطلق(أ2)،أد_مسار(أد_مطلق(أ2)،"hello.hex"))
+        أد_BIOS_BFS(أ1،أد_مطلق(أ2))
+        أد_BIOS_حزمة_تحقق(أ1،أد_مطلق(أ2))
+    وإلا إن أد_مساوي(أمره،"verify-bios-native-stage1")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_أمر(أد_مطلق(أ1)،"--version"،0،0)
+        أد_BIOS_مرحلة1(أ1،أد_مطلق(أ2))
+    وإلا إن أد_مساوي(أمره،"verify-bios-fixtures")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_BIOS_مضيف_تحقق(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-bios-channel")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_BIOS_اختبار_قناة(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-bios-stage1")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_x86_بيوس_تحقق(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"bios-a20-fixtures")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_A20_صور(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-bios-a20")
+        إن ن!=5
+            أد_خطأ_وسائط()
+        نهاية
+        أد_A20_تحقق(أ1،أ2،أ3،أد_وس(من+4)،أد_وس(من+5))
+    وإلا إن أد_مساوي(أمره،"verify-i386-link")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل خ = أد_مطلق(أ1)
+        أد_مجلد_جديد(خ)
+        أد_اختبار_عابر(خ،"i386"،"seed1"،"seed")
     وإلا إن أد_مساوي(أمره،"verify-stage1")
         إن ن!=1
             أد_خطأ_وسائط()
@@ -536,6 +705,108 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء("x64"،أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-source-read")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_قراءة_المصدر(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-linux-apps")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تطبيقات_لينكس(أ1،أ2،أد_مطلق(أ3)،أد_وس(من+4))
+    وإلا إن أد_مساوي(أمره،"verify-linux-cli")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        أد_طرفية_لينكس(أ1،أ2،أد_مطلق(أ3)،أد_مطلق(أد_وس(من+4)))
+    وإلا إن أد_مساوي(أمره،"verify-i386-raw-target")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_خام_i386_نواة(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-i386-seed-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل مج = أد_مطلق(أ1)
+        أد_مجلد_جديد(مج)
+        اجعل جيل = أد_مسار(مج،"cross")
+        أد_بناء("i386"،أد_بذرة()،جيل)
+        أد_قارن(أد_من_جذر("linux/x86/seed1")،أد_مسار(جيل،"seed"))
+        أد_شرط_ELF32(أد_مسار(جيل،"seed")،3،0)
+        أد_i386_مصدر_متغير("x64"،"native"،أد_بذرة()،أد_مسار(جيل،"cross")،جيل،أد_مسار(مج،"source"))
+    وإلا إن أد_مساوي(أمره،"verify-i386-seed-target")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_i386_بذرة_هدف(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-i386-raw-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_خام_i386_بروف(أد_مطلق(أ1)،"x64"،"native"،أد_بذرة())
+    وإلا إن أد_مساوي(أمره،"verify-target-runtime")
+        إن ن!=4
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل مج = أد_مطلق(أد_وس(من+4))
+        أد_مجلد_جديد(مج)
+        أد_تشغيل_مجموعة_هدف(أ1،أ2،أد_مطلق(أ3)،أد_مسار(مج،"runtime-tests"))
+        إن أد_مساوي(أ1،"arm64")
+            أد_تطبيقات_ARM(أ1،أ2،أد_مطلق(أ3)،أد_مسار(مج،"arm64-apps"))
+        نهاية
+    وإلا إن أد_مساوي(أمره،"build-emulator-i386") أو أد_مساوي(أمره،"build-bios-apps-i386")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        إن أد_مساوي(أمره،"build-emulator-i386")
+            أد_بناء_محاكي_i386(أ1،أ2)
+        وإلا
+            أد_بناء_بيوس_i386(أ1،أ2)
+        نهاية
+    وإلا إن أد_مساوي(أمره،"compile-target")
+        إن ن!=5
+            أد_خطأ_وسائط()
+        نهاية
+        أد_ترجمة_هدف(أ1،أ2،أ3،أد_وس(من+4)،أد_وس(من+5))
+    وإلا إن أد_مساوي(أمره،"boot-demo")
+        إن ن<3 أو ن>4
+            أد_خطأ_وسائط()
+        نهاية
+        اجعل رأس = 0
+        إن ن==4
+            إن ليس أد_مساوي(أد_وس(من+4)،"--headless")
+                أد_خطأ_وسائط()
+            نهاية
+            اجعل رأس = 1
+        نهاية
+        أد_إقلاع_تجربة(أ1،أ2،أ3،رأس)
+    وإلا إن أد_مساوي(أمره،"rebuild-target")
+        إن ن!=4 أو أد_مساوي(أ1،"wasm")
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_هدف(أ1،أ1،أ3،أ2،أد_وس(من+4))
+    وإلا إن أد_مساوي(أمره،"verify-target")
+        إن ن!=3 أو أد_مساوي(أ1،"wasm")
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_هدف(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"compile-legacy-wasm")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_أمر_قديم_واسم(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-legacy-wasm")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_قديم_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"rebuild-x64-wasm")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إعادة_هدف("x64"،"wasm"،أد_مشغل_واسم()،أ1،أ2)
     وإلا إن أد_مساوي(أمره،"cross")
         إن ن!=2
             أد_خطأ_وسائط()
@@ -586,11 +857,31 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_شبكة(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-tls-openssl")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_TLS_تحقق_مستقل(أ1،أ2)
     وإلا إن أد_مساوي(أمره،"verify-tls")
         إن ن!=1
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_TLS(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-retirement")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_تقاعد(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-na7w-wasm-wire")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_سلك_واسم(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-na7w-wire")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_سلك_نحو(أ1)
     وإلا إن أد_مساوي(أمره،"verify-na7w")
         إن ن!=1
             أد_خطأ_وسائط()
@@ -620,12 +911,12 @@
         إن ن!=2
             أد_خطأ_وسائط()
         نهاية
-        أد_إعادة_واسم(أد_مشغل_واسم()،أ1،أ2)
+        أد_إعادة_هدف("wasm"،"wasm"،أد_مشغل_واسم()،أ1،أ2)
     وإلا إن أد_مساوي(أمره،"verify-wasm-generations")
         إن ن!=1
             أد_خطأ_وسائط()
         نهاية
-        أد_تحقق_أجيال_واسم(أ1)
+        أد_تحقق_واسم_مسار("wasm"،أد_مشغل_واسم()،أ1)
     وإلا إن أد_مساوي(أمره،"build-driver")
         إن ن!=1
             أد_خطأ_وسائط()

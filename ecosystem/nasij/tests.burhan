@@ -1,0 +1,87 @@
+استورد "core.burhan"
+
+دالة يلزم_نسيج(شرط،وصف)
+    إن ليس شرط
+        ارفض("FAIL "+وصف)
+    نهاية
+    اطبع_سطر "PASS "+وصف
+نهاية
+
+دالة وحدة_اختبار(اسم،رؤية،قدرات،روابط)
+    أرجع {"id":اسم،"repo":"example/"+اسم،"revision":"1111111111111111111111111111111111111111"،"visibility":رؤية،"kind":"library"،"status":"preview"،"provides":قدرات،"requires":روابط،"proof":{"path":"README.md"،"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}
+نهاية
+دالة رابط_اختبار(اسم،قدرة،تثبيت)
+    أرجع {"provider":اسم،"capability":قدرة،"relation":"build"،"revision":تثبيت}
+نهاية
+دالة سجل_اختبار(وحدات)
+    أرجع {"schema":"nasij.catalog.v1"،"components":وحدات}
+نهاية
+دالة أساس()
+    اجعل قاعدة = وحدة_اختبار("base"،"private"،["compile"]،[])
+    اجعل وسط = وحدة_اختبار("mid"،"public"،["api"]،[رابط_اختبار("base"،"compile"،"1111111111111111111111111111111111111111")])
+    اجعل أعلى = وحدة_اختبار("app"،"public"،["app"]،[رابط_اختبار("mid"،"api"،"2222222222222222222222222222222222222222")])
+    اجعل حر = وحدة_اختبار("aaa"،"public"،["compile"]،[])
+    أرجع سجل_اختبار([أعلى،وسط،قاعدة،حر])
+نهاية
+
+اجعل س = أساس()
+يلزم_نسيج(ن_تحقق(س)==""،"valid")
+اجعل ف = ن_فهرس(س)
+يلزم_نسيج(اكتب_JSON(ن_ترتيب(ف))["نص"]=="[\"aaa\",\"base\",\"mid\",\"app\"]"،"deterministic topological order")
+يلزم_نسيج(اكتب_JSON(ن_امتداد(ف،"app"،باطل))["نص"]=="[\"base\",\"mid\",\"app\"]"،"transitive plan")
+يلزم_نسيج(اكتب_JSON(ن_امتداد(ف،"base"،حق))["نص"]=="[\"base\",\"mid\",\"app\"]"،"transitive impact")
+اجعل خ = ن_خطة(ف،"app")
+يلزم_نسيج(خ["edges"][0]["status"]=="matched-pin" و خ["edges"][1]["status"]=="revision-drift" و ليس خ["qualified"]،"pin comparison does not qualify")
+يلزم_نسيج(اكتب_JSON(ن_مزودون(ف،"compile"))["نص"]=="[\"aaa\",\"base\"]"،"ambiguous providers")
+يلزم_نسيج(طول(ن_مزودون(ف،"unknown"))==0،"no provider")
+اجعل عام = ن_عام(ف)
+يلزم_نسيج(طول(عام["components"])==3 و عام["components"][1]["blocked"] و عام["components"][2]["blocked"]،"transitive private blocker")
+يلزم_نسيج(ليس يحتوي(اكتب_JSON(عام)["نص"]،"base")،"private ID not disclosed")
+أضف(س["components"]،وحدة_اختبار("future"،"private"،["future"]،[رابط_اختبار("app"،"app"،"")]))
+يلزم_نسيج(ن_تحقق(س)=="" و طول(ن_امتداد(ن_فهرس(س)،"base"،حق))==4،"future admission")
+اجعل س = أساس()
+أضف(س["components"]،س["components"][0])
+يلزم_نسيج(ن_تحقق(س)=="duplicate-id"،"duplicate ID")
+اجعل س = أساس()
+اجعل س["components"][0]["repo"] = س["components"][1]["repo"]
+يلزم_نسيج(ن_تحقق(س)=="duplicate-repository"،"duplicate repository")
+اجعل س = أساس()
+اجعل س["components"][0]["requires"][0]["provider"] = "absent"
+يلزم_نسيج(ن_تحقق(س)=="unknown-provider"،"missing provider")
+اجعل س = أساس()
+اجعل س["components"][0]["requires"][0]["capability"] = "missing"
+يلزم_نسيج(ن_تحقق(س)=="missing-capability"،"missing capability")
+اجعل س = أساس()
+أضف(س["components"][2]["requires"]،رابط_اختبار("app"،"app"،""))
+يلزم_نسيج(ن_تحقق(س)=="dependency-cycle"،"dependency cycle")
+اجعل س = أساس()
+اجعل س["components"][2]["status"] = "planned"
+يلزم_نسيج(ن_تحقق(س)=="planned-provides"،"no false planned capabilities")
+اجعل س = أساس()
+اجعل س["components"][0]["proof"]["path"] = "../private"
+يلزم_نسيج(ن_تحقق(س)=="proof"،"reject path traversal")
+اجعل س = أساس()
+اجعل س["components"][0]["extra"] = "secret"
+يلزم_نسيج(ن_تحقق(س)=="component-shape"،"reject unknown fields")
+اجعل س = أساس()
+اجعل س["components"][0]["revision"] = "HEAD"
+يلزم_نسيج(ن_تحقق(س)=="revision"،"reject moving ref")
+اجعل س = أساس()
+اجعل س["components"][0]["requires"][0]["revision"] = ""
+يلزم_نسيج(ن_خطة(ن_فهرس(س)،"app")["edges"][1]["status"]=="unpinned"،"unpinned edge")
+اجعل س = أساس()
+أضف(س["components"][0]["requires"]،س["components"][0]["requires"][0])
+يلزم_نسيج(ن_تحقق(س)=="duplicate-edge"،"duplicate edge")
+اجعل س = أساس()
+اجعل جديد = وحدة_اختبار("base"،"private"،["compile"]،[])
+اجعل جديد["revision"] = "3333333333333333333333333333333333333333"
+اجعل محدث = ن_حدث(س،جديد)
+يلزم_نسيج(ن_تحقق(محدث)==""،"update component")
+اجعل فرق = ن_فرق(ن_فهرس(س)،ن_فهرس(محدث))
+يلزم_نسيج(اكتب_JSON(فرق["changed"])["نص"]=="[\"base\"]" و طول(فرق["affected_after"])==3 و طول(فرق["affected_before"])==3،"revision delta impact")
+يلزم_نسيج(ن_بصمة("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"،"SHA256 actual digest")
+يلزم_نسيج(ن_بصمة("abc")!=ن_بصمة("abd")،"SHA256 tamper")
+اجعل س = أساس()
+اجعل س["components"][0]["repo"] = "EXAMPLE/MID"
+يلزم_نسيج(ن_تحقق(س)=="duplicate-repository"،"case-insensitive repository identity")
+يلزم_نسيج(ليس ن_مسار("/absolute"،0) و ليس ن_مسار("dir/"،0) و ليس ن_مسار("a//b"،0)،"reject empty path segments")

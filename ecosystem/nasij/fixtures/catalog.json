@@ -1,0 +1,67 @@
+{
+  "schema": "nasij.catalog.v1",
+  "components": [
+    {
+      "id": "app",
+      "repo": "example/app",
+      "revision": "1111111111111111111111111111111111111111",
+      "visibility": "public",
+      "kind": "library",
+      "status": "preview",
+      "provides": [
+        "app"
+      ],
+      "requires": [
+        {
+          "provider": "tool",
+          "capability": "api",
+          "relation": "build",
+          "revision": "2222222222222222222222222222222222222222"
+        }
+      ],
+      "proof": {
+        "path": "README.md",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    },
+    {
+      "id": "tool",
+      "repo": "example/tool",
+      "revision": "1111111111111111111111111111111111111111",
+      "visibility": "public",
+      "kind": "library",
+      "status": "preview",
+      "provides": [
+        "api"
+      ],
+      "requires": [
+        {
+          "provider": "compiler",
+          "capability": "compile",
+          "relation": "build",
+          "revision": "1111111111111111111111111111111111111111"
+        }
+      ],
+      "proof": {
+        "path": "README.md",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    },
+    {
+      "id": "compiler",
+      "repo": "example/compiler",
+      "revision": "1111111111111111111111111111111111111111",
+      "visibility": "private",
+      "kind": "library",
+      "status": "preview",
+      "provides": [
+        "compile"
+      ],
+      "requires": [],
+      "proof": {
+        "path": "README.md",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    }
+  ]
+}

@@ -145,6 +145,9 @@
     أد_نسخة_مكتبة(لقطة،جذر،"stdlib/README.md")
     أد_نسخة_مكتبة(لقطة،جذر،"stdlib/compatibility.burhan")
     أد_نسخة_مكتبة(لقطة،جذر،"stdlib/SHA256SUMS")
+    أد_نسخة_مكتبة(لقطة،جذر،"LICENSE")
+    # Pin the license of the original stdlib; fail before publishing if missing or altered.
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(لقطة،"LICENSE"))،"c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4")،"stdlib LICENSE missing or changed")
     أد_تحقق_مكتبة(لقطة)
     اجعل واصف = أد_فتح(أد_مسار(لقطة،"stdlib/VERSION"))
     اجعل إصدار = أد_حجز(128)
@@ -156,6 +159,7 @@
     اجعل تار = أد_مسار(لقطة،"library.tar")
     اجعل واصف = أد_إنشاء(تار)
     أد_ترويسة_تار(واصف،أد_وصل(بادئة،"/")،0،1)
+    أد_تار_ملف(واصف،لقطة،بادئة،"LICENSE")
     أد_ترويسة_تار(واصف،أد_مسار(بادئة،"apps/")،0،1)
     أد_ترويسة_تار(واصف،أد_مسار(بادئة،"apps/lib/")،0،1)
     أد_تار_ملف(واصف،لقطة،بادئة،"apps/lib/csv.burhan")
@@ -174,6 +178,7 @@
     أد_سطر(1،أد_وصل("Created deterministic stdlib archive: "،وجهة))
     # Delete only exact generated paths under the private directory.
     أد_احذف_ملف(تار)
+    أد_احذف_ملف(أد_مسار(لقطة،"LICENSE"))
     أد_احذف_ملف(أد_مسار(لقطة،"apps/lib/text.burhan"))
     أد_احذف_ملف(أد_مسار(لقطة،"apps/lib/csv.burhan"))
     أد_احذف_ملف(أد_مسار(لقطة،"apps/lib/money.burhan"))

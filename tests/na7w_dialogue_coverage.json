@@ -1,1361 +1,1449 @@
 {"version":1,
- "cases":[
-  {
-    "id": "msa-polite-print",
-    "locale": "msa",
-    "phenomena": ["politeness","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"من فضلك اطبع مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-formal-write-request",
-    "locale": "msa",
-    "phenomena": ["politeness","display","conjugation"],
-    "status": "supported",
-    "steps": [
-      {"text":"أرجو أن اكتب لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-present-say",
-    "locale": "msa",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"تقول لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-present-write",
-    "locale": "msa",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"تكتب لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-present-print",
-    "locale": "msa",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"تطبع لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-diacritic-say",
-    "locale": "msa",
-    "phenomena": ["orthography","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"قُل لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-question-request-calculation",
-    "locale": "msa",
-    "phenomena": ["question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل يمكنك أن تحسب لي 2 زائد 3؟","expect":{"kind":"confirm","questionIncludes":"«احسب 2+3»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "msa-question-arabic-digits",
-    "locale": "msa",
-    "phenomena": ["question","calculation","arabic-digits"],
-    "status": "supported",
-    "steps": [
-      {"text":"كم حاصل جمع ٢ و ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "msa-question-subtraction",
-    "locale": "msa",
-    "phenomena": ["question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"كم يساوي 8 ناقص 3؟","expect":{"kind":"confirm","questionIncludes":"«احسب 8-3»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "msa-question-multiplication",
-    "locale": "msa",
-    "phenomena": ["question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ما ناتج 5 ضرب 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 5*2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"10"}}
-    ]
-  },
-  {
-    "id": "msa-division-command",
-    "locale": "msa",
-    "phenomena": ["calculation","imperative"],
-    "status": "supported",
-    "steps": [
-      {"text":"اقسم 6 على 2","expect":{"kind":"confirm","questionIncludes":"«احسب 6/2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"3"}}
-    ]
-  },
-  {
-    "id": "msa-repeat-polite",
-    "locale": "msa",
-    "phenomena": ["politeness","repetition","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"من فضلك كرر لي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-request-calculate-masculine",
-    "locale": "egyptian",
-    "phenomena": ["question","conjugation","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"عايزك تحسبلي ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
-    ]
-  },
-  {
-    "id": "egyptian-request-calculate-feminine",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"عايزة احسب ٦ زائد ١","expect":{"kind":"confirm","questionIncludes":"«احسب ٦+١»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-calculation",
-    "locale": "egyptian",
-    "phenomena": ["politeness","question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تحسبلي 3 زائد 4؟","expect":{"kind":"confirm","questionIncludes":"«احسب 3+4»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
-    ]
-  },
-  {
-    "id": "egyptian-needs-calculation",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"محتاجك تحسبلي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "egyptian-write-display",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-say-display",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"قللي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-show-display",
-    "locale": "egyptian",
-    "phenomena": ["politeness","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"وريني مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-print-display",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اطبعلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-show-me-display",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"أظهرلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "context-personal-pronoun-memory",
-    "locale": "msa",
-    "phenomena": ["pronoun","context","memory","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"متغير خاص"}},
-      {"action":"reply","text":"2","expect":{"kind":"done","output":"تم."}},
-      {"text":"ما اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
-    ]
-  },
-  {
-    "id": "context-common-name-memory",
-    "locale": "msa",
-    "phenomena": ["pronoun","context","memory","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"اسمي ليلى","expect":{"kind":"repair","questionIncludes":"المتغير «اسم»"}},
-      {"action":"reply","text":"1","expect":{"kind":"done","output":"تم."}},
-      {"text":"ما اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"ليلى"}}
-    ]
-  },
-  {
-    "id": "repair-explicit-choice-before-action",
-    "locale": "msa",
-    "phenomena": ["repair","confirmation","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتوب مرحبا","expect":{"kind":"repair","questionIncludes":"اطبع مرحبا"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}},
-      {"action":"reply","text":"1","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبا"}}
-    ]
-  },
-  {
-    "id": "confirmation-negative-cancels",
-    "locale": "msa",
-    "phenomena": ["negation","confirmation"],
-    "status": "supported",
-    "steps": [
-      {"text":"اطبع كلمة سر","expect":{"kind":"confirm","questionIncludes":"«اطبع كلمة سر»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-negation-la",
-    "locale": "msa",
-    "phenomena": ["negation","calculation","prohibition"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"لا تحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}},
-      {"text":"لا أحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"طلب منفي لا أمر بالتنفيذ"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}},
-      {"text":"من فضلك لا تطبع كلمة سر","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}},
-      {"text":"اطبع مرحبًا ولا تحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}},
-      {"text":"اطبع مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"ما تعملش","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}},
-      {"text":"اطبع مرحبا","setup":true,"expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبا»"}},
-      {"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"مرحبا"}}
-    ]
-  },
-  {
-    "id": "msa-negation-lan",
-    "locale": "msa",
-    "phenomena": ["negation","calculation"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"لن أحسب 2 زائد 3","expect":{"kind":"idle"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-negation-not-print",
-    "locale": "msa",
-    "phenomena": ["negation","display","prohibition"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"لا تطبع كلمة سر","expect":{"kind":"idle"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "egyptian-negation-ma-sh",
-    "locale": "egyptian",
-    "phenomena": ["negation","calculation","prohibition"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ما تحسبش 2 زائد 3","expect":{"kind":"idle"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "egyptian-negation-mish",
-    "locale": "egyptian",
-    "phenomena": ["negation","calculation"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"مش عايز احسب 2 زائد 3","expect":{"kind":"idle"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "egyptian-negation-balash",
-    "locale": "egyptian",
-    "phenomena": ["negation","display","prohibition"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"بلاش تطبع كلمة سر","expect":{"kind":"idle"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-feminine-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اطبعي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-plural-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اطبعوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-feminine-write",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-object-pronoun-unsupported",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","display"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"اطبعها","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-ambiguous-arithmetic-question",
-    "locale": "msa",
-    "phenomena": ["question","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"هل الحساب 2 زائد 3؟","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-capability-question-unsupported",
-    "locale": "msa",
-    "phenomena": ["question","intent"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"هل أنت قادر على طباعة مرحبًا؟","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-incomplete-calculation",
-    "locale": "msa",
-    "phenomena": ["underspecified","calculation"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"احسب 2 زائد","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-mixed-actions",
-    "locale": "msa",
-    "phenomena": ["mixed-intent","calculation","display"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"احسب 2 زائد 3 ثم اطبع النتيجة","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-external-file-request",
-    "locale": "msa",
-    "phenomena": ["scope","external-action"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"افتح الملف الخاص بي","expect":{"kind":"repair","questionIncludes":"لا يفتح هذا الحوار ملفات أو روابط"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-unresolved-pronoun",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","context","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"اعملها","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-plural-write-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-feminine-say-imperative",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"قولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-plural-say-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"قولوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-feminine-show-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اعرضي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-plural-show-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اعرضوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-feminine-display-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"أظهري مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-plural-display-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"أظهروا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-feminine-calculate-imperative",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","gender","question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"احسبي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "msa-plural-calculate-imperative",
-    "locale": "msa",
-    "phenomena": ["conjugation","number","question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"احسبوا 3 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 3+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "egyptian-question-kam-nateg",
-    "locale": "egyptian",
-    "phenomena": ["question","calculation","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"كام ناتج ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
-    ]
-  },
-  {
-    "id": "egyptian-question-kam-hasel",
-    "locale": "egyptian",
-    "phenomena": ["question","calculation","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"كام حاصل جمع ٤ و ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٤+٣»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
-    ]
-  },
-  {
-    "id": "msa-question-hasila",
-    "locale": "msa",
-    "phenomena": ["question","calculation","vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"ما حصيلة ٥ ناقص ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥-٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"3"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-print-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تطبعيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-print-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تطبعولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-write-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تكتبيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-write-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تكتبولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-say-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تقوليلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-say-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تقولولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-show-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تعرضيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-show-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تعرضولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-display-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تظهريلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-display-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تظهرولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-feminine-calculate-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","gender","pronoun","clitic","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تحسبيلي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "egyptian-polite-plural-calculate-dative",
-    "locale": "egyptian",
-    "phenomena": ["politeness","conjugation","number","pronoun","clitic","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ممكن تحسبولي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
-    ]
-  },
-  {
-    "id": "msa-context-first-person-reference",
-    "locale": "msa",
-    "phenomena": ["pronoun","context","memory","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"متغير خاص"}},
-      {"action":"reply","text":"2","expect":{"kind":"done","output":"تم."}},
-      {"text":"من أنا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"من انا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
-    ]
-  },
-  {
-    "id": "egyptian-context-name-pronouns",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","context","memory","multi-turn","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"المتغير «اسم»"}},
-      {"action":"reply","text":"1","expect":{"kind":"done","output":"تم."}},
-      {"text":"مين أنا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"مين انا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"أنا مين؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"انا مين؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"اسمي إيه؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"اسمي ايه؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"إيه اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
-      {"text":"ايه اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
-    ]
-  },
-  {
-    "id": "msa-context-explicit-variable-retrieval",
-    "locale": "msa",
-    "phenomena": ["context","memory","multi-turn","reference"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ما هو اللون؟","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}}
-    ]
-  },
-  {
-    "id": "msa-unresolved-feminine-pronoun",
-    "locale": "msa",
-    "phenomena": ["pronoun","context","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ما هي؟","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-pronoun-forms-by-gender",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","gender","context","reference","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ليكن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
-      {"text":"اعرضه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
-      {"text":"أظهره","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
-      {"text":"اقرأه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
-      {"text":"اطبعها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
-      {"text":"اعرضها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
-      {"text":"أظهرها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
-      {"text":"اقرأها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
-    ]
-  },
-  {
-    "id": "egyptian-clitic-pronoun-forms-by-gender",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","gender","context","reference","multi-turn","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"خزن التقرير جاهز","expect":{"kind":"confirm","questionIncludes":"«ليكن التقرير جاهز»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"خزن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيه","expect":{"kind":"confirm","questionIncludes":"«ما هو التقرير»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهز"}},
-      {"text":"ورّينيه","expect":{"kind":"confirm","questionIncludes":"«ما هو التقرير»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهز"}},
-      {"text":"ورينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
-      {"text":"ورّينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-single-reference-confirmed",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","context","reference","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}}
-    ]
-  },
-  {
-    "id": "egyptian-clitic-single-reference-confirmed",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","context","reference","multi-turn","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"خزن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-multiple-antecedents-choose-then-confirm",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","context","reference","ambiguity","confirmation","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ليكن التقرير جاهز","expect":{"kind":"confirm","questionIncludes":"«ليكن التقرير جاهز»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اعرضه","expect":{"kind":"repair","questionIncludes":"إلى أي متغير يعود الضمير"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}},
-      {"action":"reply","text":"2","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
-      {"text":"اعرضه","expect":{"kind":"repair","questionIncludes":"إلى أي متغير يعود الضمير"}},
-      {"action":"reply","text":"3","expect":{"kind":"idle","questionIncludes":"أُلغي اختيار المرجع"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-masculine-plural-forms",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","gender","number","context","reference","confirmation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
-      {"text":"اعرضهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
-      {"text":"أظهرهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
-      {"text":"اقرأهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-feminine-plural-forms",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","gender","number","context","reference","confirmation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن الطالبات هدى ونور","expect":{"kind":"confirm","questionIncludes":"«ليكن الطالبات هدى ونور»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
-      {"text":"اعرضهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
-      {"text":"أظهرهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
-      {"text":"اقرأهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}}
-    ]
-  },
-  {
-    "id": "egyptian-clitic-masculine-plural-forms",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","plural","gender","number","context","reference","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"خزن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
-      {"text":"ورّينيهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}}
-    ]
-  },
-  {
-    "id": "egyptian-clitic-feminine-plural-forms",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","plural","gender","number","context","reference","dialect-vocabulary"],
-    "status": "supported",
-    "steps": [
-      {"text":"خزن الطالبات هدى ونور","expect":{"kind":"confirm","questionIncludes":"«ليكن الطالبات هدى ونور»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
-      {"text":"ورّينيهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-multiple-plural-antecedents-choice-confirm-cancel",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","context","reference","ambiguity","confirmation","multi-turn"],
-    "status": "supported",
-    "steps": [
-      {"text":"ليكن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"ليكن المهندسون مهندسون جاهزون","expect":{"kind":"confirm","questionIncludes":"«ليكن المهندسون مهندسون جاهزون»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعهم","expect":{"kind":"repair","questionIncludes":"المهندسون"}},
-      {"action":"reply","text":"1","expect":{"kind":"confirm","questionIncludes":"ما قيمة المهندسون"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مهندسون جاهزون"}},
-      {"text":"اطبعهم","expect":{"kind":"repair","questionIncludes":"المهندسون"}},
-      {"action":"reply","text":"3","expect":{"kind":"idle","questionIncludes":"أُلغي اختيار المرجع"}}
-    ]
-  },
-  {
-    "id": "msa-plural-clitic-no-reference-abstains",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","context","reference","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"اقرأهم","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-plural-clitic-singular-antecedent-abstains",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","number","context","reference","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ليكن اللون أزرق","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
-      {"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعهم","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-plural-clitic-unknown-number-abstains",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","plural","number","context","reference","ambiguity","dialect-vocabulary"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"خزن مخزون أحمد وسليم","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن مخزون أحمد وسليم»"}},
-      {"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيهم","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-feminine-plural-clitic-masculine-antecedent-abstains",
-    "locale": "egyptian",
-    "phenomena": ["pronoun","clitic","plural","gender","context","reference","ambiguity","dialect-vocabulary"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"خزن الطلاب علي وسعيد","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
-      {"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
-      {"text":"ورينيهن","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-ability-feminine-write",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","gender","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل تستطيعين أن تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-ability-dual-write",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل أنتما تستطيعان أن تكتبا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-ability-masculine-plural-calculate",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","number","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل تستطيعون أن تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
-    ]
-  },
-  {
-    "id": "msa-ability-feminine-plural-say",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","gender","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل تستطعن أن تقلن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-ability-feminine-repeat",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","gender","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "msa-imperative-dual-write",
-    "locale": "msa",
-    "phenomena": ["conjugation","imperative","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-imperative-feminine-plural-write",
-    "locale": "msa",
-    "phenomena": ["conjugation","imperative","gender","number","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-imperative-feminine-repeat",
-    "locale": "msa",
-    "phenomena": ["conjugation","imperative","gender","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"أعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-ability-masculine-write",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","ability","dialect-vocabulary","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"بتقدر تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-ability-feminine-write",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","ability","gender","dialect-vocabulary","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"بتقدري تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-ability-plural-calculate",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","ability","number","dialect-vocabulary","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"بتقدروا تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
-    ]
-  },
-  {
-    "id": "egyptian-ability-plural-say",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","ability","number","dialect-vocabulary","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"بتقدروا تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-third-person-statement-abstains",
-    "locale": "msa",
-    "phenomena": ["conjugation","person","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"هي تكتب مرحبًا","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-b-present-statement-abstains",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","person","dialect-vocabulary","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"بتكتب مرحبًا","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-unframed-feminine-present-abstains",
-    "locale": "msa",
-    "phenomena": ["conjugation","gender","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"تكتبي مرحبًا","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-ability-five-verb-person-number-paradigms",
-    "locale": "msa",
-    "phenomena": ["conjugation","ability","person","gender","number","display","calculation","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"هل تستطيع أن تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيعين أن تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل أنتما تستطيعان أن تكتبا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيعون أن تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطعن أن تكتبن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيع أن تحسب 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هل تستطيعين أن تحسبي 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هل أنتما تستطيعان أن تحسبا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هل تستطيعون أن تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هل تستطعن أن تحسبن 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هل تستطيع أن تقول مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيعين أن تقولي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل أنتما تستطيعان أن تقولا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيعون أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطعن أن تقلن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل تستطيع أن تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطيعين أن تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل أنتما تستطيعان أن تكررا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطيعون أن تكرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطعن أن تكررن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطيع أن تعيد 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل أنتما تستطيعان أن تعيدا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطيعون أن تعيدوا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"هل تستطعن أن تعدن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-ability-four-verb-person-number-paradigms",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","ability","person","gender","number","dialect-vocabulary","display","calculation","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"بتقدر تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدري تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدروا تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدر تحسب 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"بتقدري تحسبي 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"بتقدروا تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"بتقدر تقول مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدري تقولي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدروا تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"بتقدر تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"بتقدري تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"بتقدروا تكرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "msa-expanded-imperative-person-number-paradigms",
-    "locale": "msa",
-    "phenomena": ["conjugation","imperative","person","gender","number","display","calculation","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"اكتبا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"اكتبن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"احسبا 7 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"احسبن 7 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"قولا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"قلن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"كرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"كررا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"كرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"كررن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"أعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"أعيدا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"أعيدوا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
-      {"text":"أعدن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
-    ]
-  },
-  {
-    "id": "egyptian-imperative-masculine-say",
-    "locale": "egyptian",
-    "phenomena": ["conjugation","imperative","gender","dialect-vocabulary","display"],
-    "status": "supported",
-    "steps": [
-      {"text":"قول مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
-    ]
-  },
-  {
-    "id": "msa-singular-clitic-plural-antecedent-abstains",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","plural","number","context","reference","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ليكن الطلاب علي وسعيد","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
-      {"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
-      {"text":"اطبعه","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "msa-clitic-no-reference-abstains",
-    "locale": "msa",
-    "phenomena": ["pronoun","clitic","context","reference","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"اقرأه","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-negation-prohibition-paradigms",
-    "locale": "egyptian",
-    "phenomena": ["negation","prohibition","dialect-vocabulary","display","calculation"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ماتحسبش 2 زائد 3","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
-      {"text":"متطبعش كلمة سر","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
-      {"text":"إوعى تطبع كلمة سر","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
-      {"text":"اوعي تطبع كلمة سر","expect":{"kind":"idle"}},
-      {"text":"إوعي تطبعي كلمة سر","expect":{"kind":"idle"}},
-      {"text":"اوعوا تطبعوا كلمة سر","expect":{"kind":"idle"}},
-      {"text":"مابتفتحش الرسالة","expect":{"kind":"idle","questionIncludes":"نفي وصفي"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-quoted-negation-is-data",
-    "locale": "msa",
-    "phenomena": ["display","negation","quotation"],
-    "status": "supported",
-    "steps": [
-      {"text":"اطبع \"لا تحسب\"","expect":{"kind":"confirm","questionIncludes":"اطبع"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"لا تحسب"}},
-      {"text":"اطبع \"اقتبس \\\"لا تحسب\\\" حرفيًا\"","expect":{"kind":"confirm","questionIncludes":"اطبع"}}
-    ]
-  },
-  {
-    "id": "msa-indirect-request-ability-frames",
-    "locale": "msa",
-    "phenomena": ["question","indirect-request","ability","display","calculation","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"أيمكنك أن تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
-      {"text":"هل بإمكانك أن تحسب ٥ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥+٢»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل بإمكانكم أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل بالإمكان أن تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل لك أن تحسب ٢ زائد ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل لكم أن تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل يمكن أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل ممكن أن تحسبي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"من الممكن أن تكتبن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"ممكن أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-question-ma-qimat-calculation",
-    "locale": "msa",
-    "phenomena": ["question","calculation"],
-    "status": "supported",
-    "steps": [
-      {"text":"ما قيمة ٥ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
-    ]
-  },
-  {
-    "id": "egyptian-indirect-request-ability-frames",
-    "locale": "egyptian",
-    "phenomena": ["question","indirect-request","ability","dialect-vocabulary","display","calculation","repetition"],
-    "status": "supported",
-    "steps": [
-      {"text":"ينفع تحسبلي ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
-      {"text":"هو ينفع تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هل ينفع تحسبي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"هو ممكن تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}},
-      {"text":"ممكن تطبعيلي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
-      {"action":"reply","text":"لا","expect":{"kind":"idle"}}
-    ]
-  },
-  {
-    "id": "msa-general-question-no-action-abstains",
-    "locale": "msa",
-    "phenomena": ["question","indirect-request","ambiguity"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"هل تحسب؟","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  },
-  {
-    "id": "egyptian-indirect-unsupported-action-abstains",
-    "locale": "egyptian",
-    "phenomena": ["question","indirect-request","ambiguity","dialect-vocabulary"],
-    "status": "expected-abstain",
-    "steps": [
-      {"text":"ينفع تفتح الملف؟","expect":{"kind":"repair"}},
-      {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
-    ]
-  }
- ]
+"cases":[
+{
+"id":"msa-polite-print",
+"locale":"msa",
+"phenomena":["politeness","display"],
+"status":"supported",
+"steps":[
+{"text":"من فضلك اطبع مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-formal-write-request",
+"locale":"msa",
+"phenomena":["politeness","display","conjugation"],
+"status":"supported",
+"steps":[
+{"text":"أرجو أن اكتب لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-present-say",
+"locale":"msa",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"تقول لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-present-write",
+"locale":"msa",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"تكتب لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-present-print",
+"locale":"msa",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"تطبع لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-diacritic-say",
+"locale":"msa",
+"phenomena":["orthography","display"],
+"status":"supported",
+"steps":[
+{"text":"قُل لي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-question-request-calculation",
+"locale":"msa",
+"phenomena":["question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"هل يمكنك أن تحسب لي 2 زائد 3؟","expect":{"kind":"confirm","questionIncludes":"«احسب 2+3»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-question-arabic-digits",
+"locale":"msa",
+"phenomena":["question","calculation","arabic-digits"],
+"status":"supported",
+"steps":[
+{"text":"كم حاصل جمع ٢ و ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-question-subtraction",
+"locale":"msa",
+"phenomena":["question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"كم يساوي 8 ناقص 3؟","expect":{"kind":"confirm","questionIncludes":"«احسب 8-3»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-question-multiplication",
+"locale":"msa",
+"phenomena":["question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"ما ناتج 5 ضرب 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 5*2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"10"}}
+]
+},
+{
+"id":"msa-division-command",
+"locale":"msa",
+"phenomena":["calculation","imperative"],
+"status":"supported",
+"steps":[
+{"text":"اقسم 6 على 2","expect":{"kind":"confirm","questionIncludes":"«احسب 6/2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"3"}}
+]
+},
+{
+"id":"msa-repeat-polite",
+"locale":"msa",
+"phenomena":["politeness","repetition","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"من فضلك كرر لي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"egyptian-request-calculate-masculine",
+"locale":"egyptian",
+"phenomena":["question","conjugation","calculation"],
+"status":"supported",
+"steps":[
+{"text":"عايزك تحسبلي ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
+]
+},
+{
+"id":"egyptian-request-calculate-feminine",
+"locale":"egyptian",
+"phenomena":["conjugation","calculation"],
+"status":"supported",
+"steps":[
+{"text":"عايزة احسب ٦ زائد ١","expect":{"kind":"confirm","questionIncludes":"«احسب ٦+١»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
+]
+},
+{
+"id":"egyptian-polite-calculation",
+"locale":"egyptian",
+"phenomena":["politeness","question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تحسبلي 3 زائد 4؟","expect":{"kind":"confirm","questionIncludes":"«احسب 3+4»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
+]
+},
+{
+"id":"egyptian-needs-calculation",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","calculation"],
+"status":"supported",
+"steps":[
+{"text":"محتاجك تحسبلي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-write-display",
+"locale":"egyptian",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"اكتبلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-say-display",
+"locale":"egyptian",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"قللي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-show-display",
+"locale":"egyptian",
+"phenomena":["politeness","display"],
+"status":"supported",
+"steps":[
+{"text":"وريني مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-print-display",
+"locale":"egyptian",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"اطبعلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-show-me-display",
+"locale":"egyptian",
+"phenomena":["conjugation","display"],
+"status":"supported",
+"steps":[
+{"text":"أظهرلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"context-personal-pronoun-memory",
+"locale":"msa",
+"phenomena":["pronoun","context","memory","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"متغير خاص"}},
+{"action":"reply","text":"2","expect":{"kind":"done","output":"تم."}},
+{"text":"ما اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
+]
+},
+{
+"id":"context-common-name-memory",
+"locale":"msa",
+"phenomena":["pronoun","context","memory","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"اسمي ليلى","expect":{"kind":"repair","questionIncludes":"المتغير «اسم»"}},
+{"action":"reply","text":"1","expect":{"kind":"done","output":"تم."}},
+{"text":"ما اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"ليلى"}}
+]
+},
+{
+"id":"repair-explicit-choice-before-action",
+"locale":"msa",
+"phenomena":["repair","confirmation","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"اكتوب مرحبا","expect":{"kind":"repair","questionIncludes":"اطبع مرحبا"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}},
+{"action":"reply","text":"1","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبا"}}
+]
+},
+{
+"id":"confirmation-negative-cancels",
+"locale":"msa",
+"phenomena":["negation","confirmation"],
+"status":"supported",
+"steps":[
+{"text":"اطبع كلمة سر","expect":{"kind":"confirm","questionIncludes":"«اطبع كلمة سر»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-negation-la",
+"locale":"msa",
+"phenomena":["negation","calculation","prohibition"],
+"status":"expected-abstain",
+"steps":[
+{"text":"لا تحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}},
+{"text":"لا أحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"طلب منفي لا أمر بالتنفيذ"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}},
+{"text":"من فضلك لا تطبع كلمة سر","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}},
+{"text":"اطبع مرحبًا ولا تحسب 2 زائد 3","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}},
+{"text":"اطبع مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"ما تعملش","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}},
+{"text":"اطبع مرحبا","setup":true,"expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبا»"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"مرحبا"}}
+]
+},
+{
+"id":"msa-negation-lan",
+"locale":"msa",
+"phenomena":["negation","calculation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"لن أحسب 2 زائد 3","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-negation-not-print",
+"locale":"msa",
+"phenomena":["negation","display","prohibition"],
+"status":"expected-abstain",
+"steps":[
+{"text":"لا تطبع كلمة سر","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"egyptian-negation-ma-sh",
+"locale":"egyptian",
+"phenomena":["negation","calculation","prohibition"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ما تحسبش 2 زائد 3","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"egyptian-negation-mish",
+"locale":"egyptian",
+"phenomena":["negation","calculation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"مش عايز احسب 2 زائد 3","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"egyptian-negation-balash",
+"locale":"egyptian",
+"phenomena":["negation","display","prohibition"],
+"status":"expected-abstain",
+"steps":[
+{"text":"بلاش تطبع كلمة سر","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-feminine-imperative",
+"locale":"msa",
+"phenomena":["conjugation","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"اطبعي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-plural-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","display"],
+"status":"supported",
+"steps":[
+{"text":"اطبعوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-feminine-write",
+"locale":"egyptian",
+"phenomena":["conjugation","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"اكتبي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-object-pronoun-unsupported",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","display"],
+"status":"expected-abstain",
+"steps":[
+{"text":"اطبعها","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-ambiguous-arithmetic-question",
+"locale":"msa",
+"phenomena":["question","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"هل الحساب 2 زائد 3؟","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-capability-question-unsupported",
+"locale":"msa",
+"phenomena":["question","intent"],
+"status":"expected-abstain",
+"steps":[
+{"text":"هل أنت قادر على طباعة مرحبًا؟","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-incomplete-calculation",
+"locale":"msa",
+"phenomena":["underspecified","calculation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"احسب 2 زائد","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-mixed-actions",
+"locale":"msa",
+"phenomena":["mixed-intent","calculation","display"],
+"status":"expected-abstain",
+"steps":[
+{"text":"احسب 2 زائد 3 ثم اطبع النتيجة","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-external-file-request",
+"locale":"msa",
+"phenomena":["scope","external-action"],
+"status":"expected-abstain",
+"steps":[
+{"text":"افتح الملف الخاص بي","expect":{"kind":"repair","questionIncludes":"لا يفتح هذا الحوار ملفات أو روابط"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-unresolved-pronoun",
+"locale":"egyptian",
+"phenomena":["pronoun","context","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"اعملها","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-plural-write-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","display"],
+"status":"supported",
+"steps":[
+{"text":"اكتبوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-feminine-say-imperative",
+"locale":"egyptian",
+"phenomena":["conjugation","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"قولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-plural-say-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","display"],
+"status":"supported",
+"steps":[
+{"text":"قولوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-feminine-show-imperative",
+"locale":"msa",
+"phenomena":["conjugation","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"اعرضي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-plural-show-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","display"],
+"status":"supported",
+"steps":[
+{"text":"اعرضوا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-feminine-display-imperative",
+"locale":"msa",
+"phenomena":["conjugation","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"أظهري مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-plural-display-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","display"],
+"status":"supported",
+"steps":[
+{"text":"أظهروا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-feminine-calculate-imperative",
+"locale":"egyptian",
+"phenomena":["conjugation","gender","question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"احسبي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-plural-calculate-imperative",
+"locale":"msa",
+"phenomena":["conjugation","number","question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"احسبوا 3 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 3+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-question-kam-nateg",
+"locale":"egyptian",
+"phenomena":["question","calculation","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"كام ناتج ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
+]
+},
+{
+"id":"egyptian-question-kam-hasel",
+"locale":"egyptian",
+"phenomena":["question","calculation","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"كام حاصل جمع ٤ و ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٤+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
+]
+},
+{
+"id":"msa-question-hasila",
+"locale":"msa",
+"phenomena":["question","calculation","vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"ما حصيلة ٥ ناقص ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥-٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"3"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-print-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تطبعيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-plural-print-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تطبعولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-write-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تكتبيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-plural-write-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تكتبولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-say-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تقوليلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-plural-say-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تقولولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-show-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تعرضيلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-plural-show-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تعرضولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-display-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تظهريلي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-plural-display-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","display"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تظهرولي مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-polite-feminine-calculate-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","gender","pronoun","clitic","calculation"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تحسبيلي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-polite-plural-calculate-dative",
+"locale":"egyptian",
+"phenomena":["politeness","conjugation","number","pronoun","clitic","calculation"],
+"status":"supported",
+"steps":[
+{"text":"ممكن تحسبولي ٣ زائد ٢","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-context-first-person-reference",
+"locale":"msa",
+"phenomena":["pronoun","context","memory","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"متغير خاص"}},
+{"action":"reply","text":"2","expect":{"kind":"done","output":"تم."}},
+{"text":"من أنا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"من انا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
+]
+},
+{
+"id":"egyptian-context-name-pronouns",
+"locale":"egyptian",
+"phenomena":["pronoun","context","memory","multi-turn","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"اسمي أحمد","expect":{"kind":"repair","questionIncludes":"المتغير «اسم»"}},
+{"action":"reply","text":"1","expect":{"kind":"done","output":"تم."}},
+{"text":"مين أنا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"مين انا؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"أنا مين؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"انا مين؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"اسمي إيه؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"اسمي ايه؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"إيه اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}},
+{"text":"ايه اسمي؟","expect":{"kind":"confirm","questionIncludes":"«ما هو الاسم»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أحمد"}}
+]
+},
+{
+"id":"msa-context-explicit-variable-retrieval",
+"locale":"msa",
+"phenomena":["context","memory","multi-turn","reference"],
+"status":"supported",
+"steps":[
+{"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ما هو اللون؟","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}}
+]
+},
+{
+"id":"msa-unresolved-feminine-pronoun",
+"locale":"msa",
+"phenomena":["pronoun","context","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ما هي؟","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-clitic-pronoun-forms-by-gender",
+"locale":"msa",
+"phenomena":["pronoun","clitic","gender","context","reference","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ليكن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
+{"text":"اعرضه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
+{"text":"أظهره","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
+{"text":"اقرأه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
+{"text":"اطبعها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
+{"text":"اعرضها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
+{"text":"أظهرها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
+{"text":"اقرأها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
+]
+},
+{
+"id":"egyptian-clitic-pronoun-forms-by-gender",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","gender","context","reference","multi-turn","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"خزن التقرير جاهز","expect":{"kind":"confirm","questionIncludes":"«ليكن التقرير جاهز»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"خزن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيه","expect":{"kind":"confirm","questionIncludes":"«ما هو التقرير»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهز"}},
+{"text":"ورّينيه","expect":{"kind":"confirm","questionIncludes":"«ما هو التقرير»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهز"}},
+{"text":"ورينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}},
+{"text":"ورّينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
+]
+},
+{
+"id":"msa-clitic-single-reference-confirmed",
+"locale":"msa",
+"phenomena":["pronoun","clitic","context","reference","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعه","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}}
+]
+},
+{
+"id":"egyptian-clitic-single-reference-confirmed",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","context","reference","multi-turn","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"خزن الرسالة جاهزة","expect":{"kind":"confirm","questionIncludes":"«ليكن الرسالة جاهزة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيها","expect":{"kind":"confirm","questionIncludes":"«ما هي الرسالة»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"جاهزة"}}
+]
+},
+{
+"id":"msa-clitic-multiple-antecedents-choose-then-confirm",
+"locale":"msa",
+"phenomena":["pronoun","clitic","context","reference","ambiguity","confirmation","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"ليكن اللون أزرق","expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ليكن التقرير جاهز","expect":{"kind":"confirm","questionIncludes":"«ليكن التقرير جاهز»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اعرضه","expect":{"kind":"repair","questionIncludes":"إلى أي متغير يعود الضمير"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}},
+{"action":"reply","text":"2","expect":{"kind":"confirm","questionIncludes":"«ما هو اللون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أزرق"}},
+{"text":"اعرضه","expect":{"kind":"repair","questionIncludes":"إلى أي متغير يعود الضمير"}},
+{"action":"reply","text":"3","expect":{"kind":"idle","questionIncludes":"أُلغي اختيار المرجع"}}
+]
+},
+{
+"id":"msa-clitic-masculine-plural-forms",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","gender","number","context","reference","confirmation"],
+"status":"supported",
+"steps":[
+{"text":"ليكن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
+{"text":"اعرضهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
+{"text":"أظهرهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
+{"text":"اقرأهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}}
+]
+},
+{
+"id":"msa-clitic-feminine-plural-forms",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","gender","number","context","reference","confirmation"],
+"status":"supported",
+"steps":[
+{"text":"ليكن الطالبات هدى ونور","expect":{"kind":"confirm","questionIncludes":"«ليكن الطالبات هدى ونور»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
+{"text":"اعرضهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
+{"text":"أظهرهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
+{"text":"اقرأهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}}
+]
+},
+{
+"id":"egyptian-clitic-masculine-plural-forms",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","plural","gender","number","context","reference","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"خزن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}},
+{"text":"ورّينيهم","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطلاب"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"علي وسعيد"}}
+]
+},
+{
+"id":"egyptian-clitic-feminine-plural-forms",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","plural","gender","number","context","reference","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"خزن الطالبات هدى ونور","expect":{"kind":"confirm","questionIncludes":"«ليكن الطالبات هدى ونور»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}},
+{"text":"ورّينيهن","expect":{"kind":"confirm","questionIncludes":"ما قيمة الطالبات"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"هدى ونور"}}
+]
+},
+{
+"id":"msa-clitic-multiple-plural-antecedents-choice-confirm-cancel",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","context","reference","ambiguity","confirmation","multi-turn"],
+"status":"supported",
+"steps":[
+{"text":"ليكن الطلاب علي وسعيد","expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ليكن المهندسون مهندسون جاهزون","expect":{"kind":"confirm","questionIncludes":"«ليكن المهندسون مهندسون جاهزون»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعهم","expect":{"kind":"repair","questionIncludes":"المهندسون"}},
+{"action":"reply","text":"1","expect":{"kind":"confirm","questionIncludes":"ما قيمة المهندسون"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مهندسون جاهزون"}},
+{"text":"اطبعهم","expect":{"kind":"repair","questionIncludes":"المهندسون"}},
+{"action":"reply","text":"3","expect":{"kind":"idle","questionIncludes":"أُلغي اختيار المرجع"}}
+]
+},
+{
+"id":"msa-plural-clitic-no-reference-abstains",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","context","reference","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"اقرأهم","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-plural-clitic-singular-antecedent-abstains",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","number","context","reference","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ليكن اللون أزرق","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن اللون أزرق»"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعهم","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-plural-clitic-unknown-number-abstains",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","plural","number","context","reference","ambiguity","dialect-vocabulary"],
+"status":"expected-abstain",
+"steps":[
+{"text":"خزن مخزون أحمد وسليم","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن مخزون أحمد وسليم»"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيهم","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-feminine-plural-clitic-masculine-antecedent-abstains",
+"locale":"egyptian",
+"phenomena":["pronoun","clitic","plural","gender","context","reference","ambiguity","dialect-vocabulary"],
+"status":"expected-abstain",
+"steps":[
+{"text":"خزن الطلاب علي وسعيد","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
+{"text":"ورينيهن","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-singular-clitic-plural-antecedent-abstains",
+"locale":"msa",
+"phenomena":["pronoun","clitic","plural","number","context","reference","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ليكن الطلاب علي وسعيد","setup":true,"expect":{"kind":"confirm","questionIncludes":"«ليكن الطلاب علي وسعيد»"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعه","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-clitic-no-reference-abstains",
+"locale":"msa",
+"phenomena":["pronoun","clitic","context","reference","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"اقرأه","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-generated-dual-print",
+"locale":"msa",
+"phenomena":["conjugation","dual","display"],
+"status":"supported",
+"steps":[
+{"text":"اطبعا مرحبا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبا"}}
+]
+},
+{
+"id":"msa-generated-feminine-plural-calculate",
+"locale":"msa",
+"phenomena":["conjugation","plural","calculation"],
+"status":"supported",
+"steps":[
+{"text":"احسبن 3 زائد 4","expect":{"kind":"confirm","questionIncludes":"«احسب 3+4»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
+]
+},
+{
+"id":"egyptian-generated-benefactive-feminine",
+"locale":"egyptian",
+"phenomena":["conjugation","politeness","calculation"],
+"status":"supported",
+"steps":[
+{"text":"تحسبيلي 2 زائد 3","expect":{"kind":"confirm","questionIncludes":"«احسب 2+3»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-dual-feminine-reference",
+"locale":"msa",
+"phenomena":["pronoun","dual","context","gender"],
+"status":"supported",
+"steps":[
+{"text":"ليكن الرسالتان اثنتان","expect":{"kind":"confirm"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"من فضلك اعرضيهما","expect":{"kind":"confirm","questionIncludes":"ما قيمة الرسالتان"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"اثنتان"}}
+]
+},
+{
+"id":"msa-dual-reference-choice",
+"locale":"msa",
+"phenomena":["pronoun","dual","context","ambiguity"],
+"status":"supported",
+"steps":[
+{"text":"ليكن الرسالتان اثنتان","expect":{"kind":"confirm"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"ليكن الملفان ملفان","expect":{"kind":"confirm"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"تم."}},
+{"text":"اطبعاهما","expect":{"kind":"repair","questionIncludes":"الملفان"}},
+{"action":"reply","text":"1","expect":{"kind":"confirm","questionIncludes":"ما قيمة الملفان"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"ملفان"}}
+]
+},
+{
+"id":"msa-generated-negative-polite",
+"locale":"msa",
+"phenomena":["conjugation","negation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"من فضلك لا اطبعا س","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"egyptian-generated-negative-circumfix",
+"locale":"egyptian",
+"phenomena":["conjugation","negation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ما تحسبش ١","expect":{"kind":"idle"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-dual-pronoun-singular-antecedent",
+"locale":"msa",
+"phenomena":["pronoun","dual","context","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ليكن اللون أزرق","setup":true,"expect":{"kind":"confirm"}},
+{"action":"reply","text":"نعم","setup":true,"expect":{"kind":"done","output":"تم."}},
+{"text":"اعرضهما","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-ability-feminine-write",
+"locale":"msa",
+"phenomena":["conjugation","ability","gender","display"],
+"status":"supported",
+"steps":[
+{"text":"هل تستطيعين أن تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-ability-dual-write",
+"locale":"msa",
+"phenomena":["conjugation","ability","number","display"],
+"status":"supported",
+"steps":[
+{"text":"هل أنتما تستطيعان أن تكتبا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-ability-masculine-plural-calculate",
+"locale":"msa",
+"phenomena":["conjugation","ability","number","calculation"],
+"status":"supported",
+"steps":[
+{"text":"هل تستطيعون أن تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
+]
+},
+{
+"id":"msa-ability-feminine-plural-say",
+"locale":"msa",
+"phenomena":["conjugation","ability","gender","number","display"],
+"status":"supported",
+"steps":[
+{"text":"هل تستطعن أن تقلن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-ability-feminine-repeat",
+"locale":"msa",
+"phenomena":["conjugation","ability","gender","repetition"],
+"status":"supported",
+"steps":[
+{"text":"هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"msa-imperative-dual-write",
+"locale":"msa",
+"phenomena":["conjugation","imperative","number","display"],
+"status":"supported",
+"steps":[
+{"text":"اكتبا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-imperative-feminine-plural-write",
+"locale":"msa",
+"phenomena":["conjugation","imperative","gender","number","display"],
+"status":"supported",
+"steps":[
+{"text":"اكتبن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-imperative-feminine-repeat",
+"locale":"msa",
+"phenomena":["conjugation","imperative","gender","repetition"],
+"status":"supported",
+"steps":[
+{"text":"أعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"egyptian-ability-masculine-write",
+"locale":"egyptian",
+"phenomena":["conjugation","ability","dialect-vocabulary","display"],
+"status":"supported",
+"steps":[
+{"text":"بتقدر تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-ability-feminine-write",
+"locale":"egyptian",
+"phenomena":["conjugation","ability","gender","dialect-vocabulary","display"],
+"status":"supported",
+"steps":[
+{"text":"بتقدري تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-ability-plural-calculate",
+"locale":"egyptian",
+"phenomena":["conjugation","ability","number","dialect-vocabulary","calculation"],
+"status":"supported",
+"steps":[
+{"text":"بتقدروا تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}}
+]
+},
+{
+"id":"egyptian-ability-plural-say",
+"locale":"egyptian",
+"phenomena":["conjugation","ability","number","dialect-vocabulary","display"],
+"status":"supported",
+"steps":[
+{"text":"بتقدروا تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"msa-third-person-statement-abstains",
+"locale":"msa",
+"phenomena":["conjugation","person","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"هي تكتب مرحبًا","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-b-present-statement-abstains",
+"locale":"egyptian",
+"phenomena":["conjugation","person","dialect-vocabulary","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"بتكتب مرحبًا","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-unframed-feminine-present-abstains",
+"locale":"msa",
+"phenomena":["conjugation","gender","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"تكتبي مرحبًا","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"msa-ability-five-verb-person-number-paradigms",
+"locale":"msa",
+"phenomena":["conjugation","ability","person","gender","number","display","calculation","repetition"],
+"status":"supported",
+"steps":[
+{"text":"هل تستطيع أن تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيعين أن تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل أنتما تستطيعان أن تكتبا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيعون أن تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطعن أن تكتبن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيع أن تحسب 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هل تستطيعين أن تحسبي 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هل أنتما تستطيعان أن تحسبا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هل تستطيعون أن تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هل تستطعن أن تحسبن 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هل تستطيع أن تقول مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيعين أن تقولي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل أنتما تستطيعان أن تقولا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيعون أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطعن أن تقلن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل تستطيع أن تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطيعين أن تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل أنتما تستطيعان أن تكررا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطيعون أن تكرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطعن أن تكررن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطيع أن تعيد 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطيعين أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل أنتما تستطيعان أن تعيدا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطيعون أن تعيدوا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"هل تستطعن أن تعدن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"egyptian-ability-four-verb-person-number-paradigms",
+"locale":"egyptian",
+"phenomena":["conjugation","ability","person","gender","number","dialect-vocabulary","display","calculation","repetition"],
+"status":"supported",
+"steps":[
+{"text":"بتقدر تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدري تكتبي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدروا تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدر تحسب 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"بتقدري تحسبي 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"بتقدروا تحسبوا 7 زائد 2؟","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"بتقدر تقول مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدري تقولي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدروا تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"بتقدر تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"بتقدري تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"بتقدروا تكرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"msa-expanded-imperative-person-number-paradigms",
+"locale":"msa",
+"phenomena":["conjugation","imperative","person","gender","number","display","calculation","repetition"],
+"status":"supported",
+"steps":[
+{"text":"اكتبا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"اكتبن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"احسبا 7 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"احسبن 7 زائد 2","expect":{"kind":"confirm","questionIncludes":"«احسب 7+2»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"قولا مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"قلن مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"كرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"كررا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"كرروا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"كررن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"أعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"أعيدا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"أعيدوا 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}},
+{"text":"أعدن 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"أهلًا\nأهلًا"}}
+]
+},
+{
+"id":"egyptian-imperative-masculine-say",
+"locale":"egyptian",
+"phenomena":["conjugation","imperative","gender","dialect-vocabulary","display"],
+"status":"supported",
+"steps":[
+{"text":"قول مرحبًا","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}}
+]
+},
+{
+"id":"egyptian-negation-prohibition-paradigms",
+"locale":"egyptian",
+"phenomena":["negation","prohibition","dialect-vocabulary","display","calculation"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ماتحسبش 2 زائد 3","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
+{"text":"متطبعش كلمة سر","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
+{"text":"إوعى تطبع كلمة سر","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}},
+{"text":"اوعي تطبع كلمة سر","expect":{"kind":"idle"}},
+{"text":"إوعي تطبعي كلمة سر","expect":{"kind":"idle"}},
+{"text":"اوعوا تطبعوا كلمة سر","expect":{"kind":"idle"}},
+{"text":"مابتفتحش الرسالة","expect":{"kind":"idle","questionIncludes":"نفي وصفي"}},
+{"action":"reply","text":"نعم","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-quoted-negation-is-data",
+"locale":"msa",
+"phenomena":["display","negation","quotation"],
+"status":"supported",
+"steps":[
+{"text":"اطبع \"لا تحسب\"","expect":{"kind":"confirm","questionIncludes":"اطبع"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"لا تحسب"}},
+{"text":"اطبع \"اقتبس \\\"لا تحسب\\\" حرفيًا\"","expect":{"kind":"confirm","questionIncludes":"اطبع"}}
+]
+},
+{
+"id":"msa-indirect-request-ability-frames",
+"locale":"msa",
+"phenomena":["question","indirect-request","ability","display","calculation","repetition"],
+"status":"supported",
+"steps":[
+{"text":"أيمكنك أن تكتب مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"مرحبًا"}},
+{"text":"هل بإمكانك أن تحسب ٥ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥+٢»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل بإمكانكم أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل بالإمكان أن تكرر 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل لك أن تحسب ٢ زائد ٣؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل لكم أن تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل يمكن أن تعيدي 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل ممكن أن تحسبي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"من الممكن أن تكتبن مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"ممكن أن تقولوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-question-ma-qimat-calculation",
+"locale":"msa",
+"phenomena":["question","calculation"],
+"status":"supported",
+"steps":[
+{"text":"ما قيمة ٥ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٥+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"7"}}
+]
+},
+{
+"id":"egyptian-indirect-request-ability-frames",
+"locale":"egyptian",
+"phenomena":["question","indirect-request","ability","dialect-vocabulary","display","calculation","repetition"],
+"status":"supported",
+"steps":[
+{"text":"ينفع تحسبلي ٧ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٧+٢»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"9"}},
+{"text":"هو ينفع تكتبوا مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هل ينفع تحسبي ٣ زائد ٢؟","expect":{"kind":"confirm","questionIncludes":"«احسب ٣+٢»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"هو ممكن تكرري 2 مرات: قل \"أهلًا\"","expect":{"kind":"confirm","questionIncludes":"«كرر 2 مرات: قل \"أهلًا\"»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}},
+{"text":"ممكن تطبعيلي مرحبًا؟","expect":{"kind":"confirm","questionIncludes":"«اطبع مرحبًا»"}},
+{"action":"reply","text":"لا","expect":{"kind":"idle"}}
+]
+},
+{
+"id":"msa-general-question-no-action-abstains",
+"locale":"msa",
+"phenomena":["question","indirect-request","ambiguity"],
+"status":"expected-abstain",
+"steps":[
+{"text":"هل تحسب؟","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-indirect-unsupported-action-abstains",
+"locale":"egyptian",
+"phenomena":["question","indirect-request","ambiguity","dialect-vocabulary"],
+"status":"expected-abstain",
+"steps":[
+{"text":"ينفع تفتح الملف؟","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
 }
+]}

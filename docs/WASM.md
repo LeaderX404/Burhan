@@ -5,23 +5,42 @@
 انتقل العرض التاريخي ذو أمر الطباعة الواحد إلى [Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE/tree/main/wasm/poc). المثال التالي يختبر المترجم الأصلي نفسه:
 
 ```sh
-node wasm/build.mjs compile examples/wasm_hello.burhan /tmp/hello.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.burhan /tmp/hello.wasm
 od -An -tx1 -N8 /tmp/hello.wasm
 # 00 61 73 6d 01 00 00 00
 ```
 
-## الخلفية الأصلية وسلسلة البذور
+## السلسلة السيادية الحالية
 
-لم يتغير `compiler.burhan` أو `bootstrap_compiler.bin`: الملف الجذري مخصّص لتجميع المرحلة الأولى وتعليماتها المرتبطة بـx86. مصدر مترجم WASM يتكون من **نفس محلّل التطبيقات** `apps/compiler.burhan` الذي يستخدمه مسار x86 للتطبيقات، مع مُصدِر `wasm/compiler_wasm.burhan` بدل مخرج التجميع النصّي النهائي. يجمعهما `wasm/build.mjs` عبر استبدال نقطة الإخراج فقط. ليست هناك نسخة ثانية من محلّل العربية.
+```sh
+./tools/burhan verify-wasm-generations /tmp/wasm-proof
+./tools/burhan verify-runtime wasm /tmp/wasm-runtime
+```
 
-1. `node wasm/build.mjs bootstrap`: Rust Stage-0 يشغّل المترجم المكتوب ببرهان مرة واحدة بالمضيف القديم، ويفك تمثيل البايتات ويربط قسم الثوابت. ينتج `wasm/compiler.wasm`. لا يضيف Rust قواعد لغة أو مجمّعًا ثانيًا.
-2. `node wasm/build.mjs verify /tmp/burhan-wasm`: الجيل الأول يترجم المصدر المربوط للمترجم ويكتب `compiler_wasm_2.wasm`، والثاني يكتب `compiler_wasm_3.wasm`. يقارن الاختبار الملفين والجيل الأول بالكامل. لا يشغّل Cargo أو محاكي x86.
-3. `node wasm/build.mjs compile examples/wasm_hello.burhan /tmp/hello.wasm`: ترجمة مربوطة بواجهة تشغيل برهان `burhan.svc`. هذه الواجهة مختلفة عن `env.print` في العرض التاريخي.
+يشغّل برهان وحدات Wasm في مشغّله الأصلي، دون Node. هذا المشغّل تفسيري وقد تستغرق إعادة بناء مترجم كامل وقتًا طويلًا. انظر [P15](P15_NATIVE_TOOLCHAIN.md).
 
-يولّد مُصدِر برهان وحدات وفق [مواصفة WebAssembly الثنائية](https://webassembly.github.io/spec/core/binary/modules.html): الفروع أصلية عبر `br_table`، واستدعاء الدوال والرجوع تعليمات WASM أصلية، لا فكّ تعليمات x86. مضيف البناء المضمّن في `wasm/build.mjs` يوفّر القيم والنصوص والطباعة وحدود التنفيذ للخدمات؛ لا يترجم الشيفرة ولا يحاكي المعالج. تنتج البذرة بايتات الأقسام بصيغة hex مع ثوابتها النصية، ويحوّل مضيف الملفات صيغة النقل إلى ملف ثنائي ويرفق قسم `burhan.constants`؛ لا يختار تعليمات أو فروعًا.
+## البذرة التاريخية وواجهة burhan.svc
 
-يدعم مسار التطبيق الطباعة و`اجعل` والأعداد الصحيحة (بما فيها مجال i32) و`إن` و`طالما` والمقارنات والدوال. للقفز الصريح اكتب `اقفز إلى اسم` و`اسم:` في سطر مستقل في نفس نطاق الدالة، أو في المستوى الأعلى. تخزين القيم يستخدم واجهة التطبيق المشتركة، وليس كل متغير مخزنًا كـ i32 محلي في WASM. لا يدعم المشغّل الجديد BFS أو خدمة تجميع x86.
+لم يتغير `compiler.burhan` أو `bootstrap_compiler.bin`: الملف الجذري
+مخصّص لتجميع المرحلة الأولى. يبقى مُصدِر Wasm التاريخي
+`wasm/compiler_wasm.burhan` ومحلّل التطبيقات `apps/compiler.burhan`.
+يربطهما `tests/native/wasm-legacy/link.burhan` باستبدال نقطة الإخراج فقط.
 
-التحقق: `node --test tests/wasm_backend.test.mjs` و`sh run_tests.sh`.
+```sh
+env -i PATH=/not-present ./tools/burhan verify-legacy-wasm /tmp/legacy-proof
+env -i PATH=/not-present ./tools/burhan compile-legacy-wasm examples/hello.burhan /tmp/legacy.wasm /tmp/legacy-build
+```
 
-واجهة المتصفح ومضيفها المنفصلان في [LeaderX404/Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE). ملفّا المترجم هنا (`compiler_wasm.burhan` و`compiler.wasm`) ضروريان للبناء والتحقق دون استيراد أي ملف من مستودع الواجهة.
+يستخدم الإثبات مفسر Wasm الأصلي نفسه مع ملحق صغير خاص بالواجهة القديمة:
+يفك أقسام الوحدة القديمة والثوابت، ويستدعي محرك القيم الموجود في
+`linux/x86/runtime.burhan` داخل مجال ذاكرة خاص محدود لا يمكن لوحدات الواجهة القديمة الوصول إليه مباشرةً. تبقى الفروع والعداد
+والاستدعاءات من عمل مفسر Wasm. لا يعاد بناء محلّل اللغة ولا محرك القيم.
+يتحقق من مساواة خرج المُصدِر الأصلي بالبذرة المثبتة، ثم يترجم المترجم
+بنفسه عبر جيلين ويقارن البايتات. يختبر أيضًا التنفيذ الفعلي ومجال العلامات
+وتشخيص النص غير المغلق والوقود. لا يُتاح لهذا المسار الاختباري الوصول
+إلى خدمات الملفات أو الحزم أو العمليات من الوحدة القديمة.
+
+المشغّل العام `run-wasm` لا يزال مخصصًا للواجهة السيادية `burhan.syscall`.
+يُفحص النحو من خلال `verify-na7w-wasm-wire` الذي يقارن جميع جولات
+مجموعة الحوار على x64 وWasm، ويختبر عدم التنفيذ قبل الموافقة.
+أما مرجع Node التاريخي فقد أزيل من الشجرة الحالية؛ يبقى في سجل Git.

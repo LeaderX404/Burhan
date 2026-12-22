@@ -1,0 +1,29 @@
+# The standalone seed must neither launch helpers nor open extra project files.
+اجعل أسماء = []
+لكل سطر في قسم(اقرأ_الكل()، "\n")
+    اجعل س = تنظيف(سطر)
+    اجعل أجزاء = قسم(س، " ")
+    إن طول(أجزاء)<2 أو حاول_عد(أجزاء[0])==لاشيء
+        تابع
+    نهاية
+    اجعل س = تنظيف(جزء(س،طول(أجزاء[0])،طول(س)))
+    اجعل قطع = قسم(س، "(")
+    إن طول(قطع)<2
+        تابع
+    نهاية
+    اجعل اسم = قطع[0]
+    إن يحتوي(["execve"،"execveat"،"fork"،"clone"،"vfork"]،اسم)
+        ارفض("standalone seed launched a helper")
+    نهاية
+    إن اسم=="open" أو اسم=="openat"
+        اجعل اقتباس = قسم(س، "\"")
+        إن طول(اقتباس)<3
+            ارفض("standalone seed trace path")
+        نهاية
+        أضف(أسماء،اقتباس[1])
+    نهاية
+نهاية
+إن طول(أسماء)!=2 أو أسماء[0]!="foo.burhan" أو أسماء[1]!="foo.i386"
+    ارفض("standalone seed opened unexpected files")
+نهاية
+اطبع_سطر "PASS standalone i386 trace"

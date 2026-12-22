@@ -5,5 +5,4 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY . .
-ENV BURHAN_QEMU_HEADLESS=1
-ENTRYPOINT ["/bin/sh", "/workspace/build_and_run.sh"]
+ENTRYPOINT ["/workspace/tools/burhan", "boot-demo", "/workspace/examples/sovereign.burhan", "/workspace/burhan.img", "/usr/bin/qemu-system-i386", "--headless"]

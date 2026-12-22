@@ -38,8 +38,8 @@
 تجد [بيان البصمات](../stdlib/SHA256SUMS) و[فحص التوافق](../stdlib/compatibility.burhan) ضمن اللقطة الأولى. لإنشاء حزمة مستقلة قابلة لإعادة الإنتاج من جذر المستودع:
 
 ```sh
-sh scripts/stdlib_release.sh --verify
-sh scripts/stdlib_release.sh --package ../burhan-stdlib-0.1.0.tar.gz
+./tools/burhan verify-stdlib
+./tools/burhan stdlib-package ../burhan-stdlib-0.1.0.tar.gz
 ```
 
 ## عقد الاستيراد

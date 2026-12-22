@@ -7,10 +7,10 @@
 ## البناء
 
 ```sh
-sh x86/emulator/build.sh /tmp/burhan-x86
+./tools/burhan build-emulator /tmp/burhan-x86
 ```
 
-على Linux/x86-64 يمكن استخدام `BURHAN_TEST_X64=1 sh x86/emulator/build.sh /tmp/burhan-x64` وتشغيل `x86emu` مباشرة بلا QEMU user.
+على Linux/x86-64 يمكن استخدام `./tools/burhan build-emulator /tmp/burhan-x64` وتشغيل `x86emu` مباشرة بلا QEMU user.
 أما مسار ELF32 فيتطلب بذرة Linux الموجودة في المستودع وQEMU user (أو ضبط
 `BURHAN_NATIVE_I386=1` على Linux الذي يدعم i386). ينشئ المجلد الجديد
 ولا يستعمل مترجمًا أو مجمّعًا أو رابطًا خارجيًا. Shell يمرر المصادر والبايتات.
@@ -48,7 +48,7 @@ qemu-i386 "$e" check "$seed" examples/hello.burhan
 ## واجهة BXM1 والخدمة 57
 
 تشغيل `x86emu` دون معاملات يقرأ إطار P1 الثنائي من stdin ويكتب
-BXM1 إلى stdout، كما في `x86/run.mjs`. لا توجد نواة CPU ثانية.
+BXM1 إلى stdout، كما في بوابة `tools/burhan verify-stage1`. لا توجد نواة CPU ثانية.
 خدمة `بايتات_التجميع()` في Linux/x86-64 تستعمل آلة المحاكي ومدقق BRH1
 نفسيهما، عبر طفل بذاكرة خاصة وقناة ثنائية محدودة؛ لا تستدعي CLI.
 
@@ -86,8 +86,7 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
   وحالات تعليمات دقيقة، ولا تدّعي اجتياز كل اختبارات محاكي Rust القديم.
   يبقى [المرجع التاريخي](../../docs/LEGACY_RUST_REFERENCE.md) متاحًا.
 
-على x86-64 شغّل `BURHAN_TEST_X64=1 node --test tests/x86_emulator.test.mjs` (أو الأمر دون المتغير على مضيف i386/QEMU) لإعادة الإثبات؛ تتضمن
-الاختبارات أيضًا إنتاج WASM القديم من بذرة Linux وبناء صورة BIOS دون Cargo. يحدد `BURHAN_REQUIRE_BIOS=1` إلزام QEMU system للمقارنة المستقلة.
+على x86-64 شغّل `./tools/burhan verify-stage1 /tmp/stage1-proof` في مجلد إثبات جديد لإعادة الإثبات الأصلي، بما فيه بروتوكول BXM1 وبناء صورة BIOS. للمقارنة المستقلة الفعلية مع BIOS شغّل `./tools/burhan verify-bios-stage1 /usr/bin/qemu-system-i386 /tmp/bios-stage1-proof` باستخدام QEMU؛ لا يحل بناء الصورة وحده محل الإقلاع. يبقى اختبار إنتاج WASM التاريخي في مرجع WASM حتى تأهيل البديل الأصلي الكامل.
 
 ## CLI الأصلي على Linux/x86-64
 
@@ -99,6 +98,6 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
 ./tools/burhan verify-stage1 /tmp/stage1-qualification
 ```
 
-يفوّض مدخل `node x86/run.mjs` التاريخي هذه الأوامر إلى ELF الأصلي؛
+تقاعد مدخل JavaScript التاريخي في P25؛ تُشغّل هذه الأوامر مباشرة عبر `tools/burhan`؛
 تبقى دوال النقل BXM1 كمقارن مرجعي في الاختبارات. حالة الخرج النصي
 التشخيصي تتبع CLI الأصلي، لا نسخة Node السابقة.

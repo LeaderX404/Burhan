@@ -1,0 +1,23 @@
+{
+  "id": "future",
+  "repo": "example/future",
+  "revision": "1111111111111111111111111111111111111111",
+  "visibility": "private",
+  "kind": "library",
+  "status": "preview",
+  "provides": [
+    "new-capability"
+  ],
+  "requires": [
+    {
+      "provider": "app",
+      "capability": "app",
+      "relation": "build",
+      "revision": ""
+    }
+  ],
+  "proof": {
+    "path": "README.md",
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  }
+}

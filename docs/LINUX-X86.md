@@ -38,12 +38,16 @@ qemu-i386 ./burhan-cat.i386 ./مثال.txt
 ## الاختبار
 
 ```sh
-QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-host /tmp/i386-raw-host
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-target /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-raw-target
+env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-generations
 ```
 
 يتحقق الاختبار من بنية ELF ومن نقل ملف ثنائي على دفعات. يقارن سجل `qemu-i386 -strace` بتسلسل `open → read → write → read → exit` لملف صغير، ويتحقق من واصف الملف وعدد البايتات ونهاية الملف وحالة الخروج. ويحاكي اختبار مستقل المقاطعة بإرجاع `-EINTR` مرة واحدة لكل من الفتح والقراءة والكتابة قبل إعادة النداء الحقيقي.
 
-على نواة Linux تدعم i386 يمكنك تنفيذ الاختبارات مباشرة بأمر `BURHAN_NATIVE_I386=1 node --test tests/linux_*.test.mjs`. يتطلب فحص التتبّع QEMU. عند غياب مشغّل مناسب تبقى الفحوص البنائية متاحة وتُعلَّم اختبارات التنفيذ المتعذّرة بوضوح. تحديد `QEMU_I386` صراحة يجعل غياب المشغّل خطأً.
+أوامر المضيف لا تستلزم QEMU. أما بوابة الهدف فترفض غياب المسار الصريح
+للمشغّل ولا تستبدل التحقق الفعلي بتوليد متقاطع. اختبارات التتبّع والمقاطعة
+والعقود الأصلية موجودة في بوابات P27، وتظل النتائج التاريخية في سجل Git.
 
 المراجع: [جدول نداءات Linux/i386](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_32.tbl)، [اتفاقية النداء في Linux](https://man7.org/linux/man-pages/man2/syscall.2.html).
 
@@ -59,7 +63,7 @@ qemu-i386 ./files.i386 ./مدخل.txt ./نسخة.txt
 cmp ./مدخل.txt ./نسخة.txt
 ```
 
-يمكن استخدام `node linux/x86/compile.mjs` للتوافق مع البرامج القديمة التي تستدعي Node. يمرّر هذا الأمر المصدر للبذرة. يبقى `build.mjs` مسارًا اختياريًا لمقارنة خرج المجمّع الخام بنسخة WASM. اختبارات التطابق تغطي المسارين. يمكن إعادة بناء مترجم Linux وتشغيل الأمثلة أعلاه دون تثبيت Node أو WASM أو GCC أو GNU ld أو Rust.
+استخدم `./tools/burhan compile-target i386 /usr/bin/qemu-i386 linux/x86/seed1 SOURCE OUTPUT` للبناء دون Node. اختبار المجمّع الخام الأصلي `verify-i386-raw-host` يتحقق من بصمة ELF32 المرجعية المثبّتة ومن التشخيصات والصور المرفوضة؛ و`verify-i386-raw-target` يتطلب QEMU وينفذ اختبارات نداءات النواة دون Node. يمكن إعادة بناء مترجم Linux وتشغيل الأمثلة أعلاه دون تثبيت Node أو WASM أو GCC أو GNU ld أو Rust.
 
 دوال Linux الخاصة لا تغيّر دلالات BFS في الأهداف الأخرى:
 
@@ -72,7 +76,7 @@ cmp ./مدخل.txt ./نسخة.txt
 
 يُنهي خطأ الملف البرنامج بحالة 1 ورسالة عربية. تُغلق واصفات الملفات داخليًا. الملفات هنا تخضع لصلاحيات مستخدم Linux، وليست مساحة معزولة أو BFS. لا يزال دعم `.brh` وBFS خارج هذا الهدف؛ قراءة stdin والطباعة تستخدمان نداءات Linux العادية.
 
-`QEMU_I386=qemu-i386 node --test tests/linux_apps.test.mjs` يتحقق من قياس ومعادلات دون تعديل مصدرهما، وقراءة وكتابة ملف عربي متعدد الدفعات، ورفض UTF-8 غير صالح من دون تغيير المخرج، وحالة خروج مخصّصة.
+`env -i PATH=/not-present ./tools/burhan verify-linux-apps i386 /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-apps` يتحقق من قياس ومعادلات دون تعديل مصدرهما، وقراءة وكتابة ملف عربي متعدد الدفعات، ورفض UTF-8 غير صالح من دون تغيير المخرج، وحالة خروج مخصّصة.
 
 ## المترجم المستقل Seed1
 
@@ -119,18 +123,18 @@ cp linux/x86/seed1 "$d/"
 
 ### إعادة إنتاج الأجيال من ملفات المصدر
 
-من جذر المستودع على Linux مع QEMU user شغّل الأمر التالي. يمكن تحديد مسار المشغّل في `QEMU_I386` أو ضبط `BURHAN_NATIVE_I386=1` للتنفيذ المباشر. ترتّب صدفة POSIX خطوات التحقق وتستخدم أدوات الملفات و`sha256sum` و`cmp`. تعمل الملفات التنفيذية لبرهان مع `PATH=/not-present`.
+من جذر المستودع على Linux/x86-64 مع QEMU user شغّل الأمر التالي. مرّر مسارًا مطلقًا للمحاكي، أو `native` عند دعم النواة i386. يدير برهان العمليات ويحسب SHA-256 ويقارن البايتات دون Shell أو أدوات ملفات خارجية. المقارنات أدناه اختيارية ومستقلة.
 
 ```sh
-sh linux/x86/verify.sh ./linux-proof
-cmp ./seed1 ./linux-proof/seed2
-cmp ./linux-proof/seed2 ./linux-proof/seed3
-cmp ./linux-proof/second/runtime.hex ./linux-proof/third/runtime.hex
+env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 ./linux-proof
+cmp ./seed1 ./linux-proof/g2/seed
+cmp ./linux-proof/g2/seed ./linux-proof/g3/seed
+cmp ./linux-proof/g2/runtime.hex ./linux-proof/g3/runtime.hex
 ```
 
-يجب أن يكون المجلد جديدًا. عند حذف الوسيط يستخدم [سكربت التحقق](../linux/x86/verify.sh) مجلدًا مؤقتًا ينظفه بعد الانتهاء.
+يجب أن يكون المجلد جديدًا. يحتفظ [المتحقق الأصلي](../tools/native/target_tests.burhan) بآثار البناء للمراجعة.
 
-1. يتحقق من البصمة ثم يشغّل [إعادة البناء](../linux/x86/rebuild.sh) بالبذرة الأولى وبالجيل الثاني كلًّا على حدة.
+1. يتحقق من البصمة ثم يشغّل [إعادة البناء](../tools/native/target_tests.burhan) بالبذرة الأولى وبالجيل الثاني كلًّا على حدة.
 2. في كل مرة يترجم أدوات الربط ثم يولّد مترجم الكلمات ويترجم به `runtime.burhan` إلى `runtime.hex`. لا يوجد ملف مشغّل سداسي مثبت في المستودع.
 3. يترجم نسخة وسيطة تقرأ `runtime.hex` من مجلد البناء، وتستخدمها لتغليف المترجم الجديد. يتضمن مصدر هذا المترجم البايتات نفسها كثابت. يسمح ذلك بتغيير المشغّل النشط والمشغّل المستخدم لبناء التطبيقات في جولة واحدة.
 4. يقارن البذور ومخرجات المراحل الوسيطة، ثم يعيد الجيل الثالث بناء أداة الربط ومترجم الكلمات وترجمة المشغّل. يشترط نجاح كل مقارنة.
@@ -144,22 +148,38 @@ cmp ./linux-proof/second/runtime.hex ./linux-proof/third/runtime.hex
 git show 22724b498bb8c4b63d7dd10eb930702fe4527da3:linux/x86/seed1 > ./previous-seed
 echo "b351c9e4b97829ad1f913e439090bae2a348c0ae79ec451bd0c2bafa134535c6  ./previous-seed" | sha256sum -c -
 chmod 700 ./previous-seed
-sh linux/x86/rebuild.sh ./previous-seed ./from-previous
+./tools/burhan rebuild-target i386 ./previous-seed /usr/bin/qemu-i386 ./from-previous
 cmp ./from-previous/seed ./seed1
 ```
 
-هذا الإثبات خاص بمترجم Linux/i386 ومشغّله. تبقى لبيئات BIOS وRISC-V وWASM سلاسل بناء منفصلة. يُستخدم Node اختياريًا لتشغيل مجموعة اختبارات Linux.
+هذا الإثبات خاص بمترجم Linux/i386 ومشغّله. تبقى لبيئات BIOS وRISC-V وWASM سلاسل بناء منفصلة. تُنفَّذ الاختبارات الأصلية الآن ببرهان.
 
 ```sh
-QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-host /tmp/i386-raw-host
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-target /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-raw-target
+env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-generations
 ```
 
 ### تشغيل الأمر مباشرة داخل نواة Linux افتراضية
 
-يتيح [اختبار النواة](../linux/x86/verify-guest.sh) التحقق من تحميل ELF32 بواسطة Linux حتى إن تعذّر تشغيل i386 على المضيف. يحتاج إلى `qemu-system-x86_64` وGNU cpio و`timeout` ونواة x86_64 تدعم IA32 وinitramfs وdevtmpfs والمنفذ التسلسلي، مع ملف BusyBox مرتبط ساكنًا. مرّر مساري الملفين المحليين.
+يُنشئ برهان صورة initramfs حتمية بتنسيق CPIO newc، ويترجم برنامج PID 1
+أصليًا من [مصدر برهان](../tests/native/linux-guest-init.burhan). لا يحتاج
+البناء ولا الضيف إلى BusyBox أو Shell أو cpio أو timeout. يتطلب اختبار
+الإقلاع الحقيقي محاكي `qemu-system-x86_64` ونواة x86_64 تدعم IA32
+وinitramfs غير المضغوط وdevtmpfs وproc والمنفذ التسلسلي.
 
 ```sh
-sh linux/x86/verify-guest.sh /path/to/bzImage /path/to/busybox
+./tools/burhan build-linux-guest ./new-guest-image
+./tools/burhan verify-linux-guest /path/to/bzImage /usr/bin/qemu-system-x86_64 ./new-guest-proof
 ```
 
-يُقلع الاختبار بلا شبكة أو قرص وبلا مترجم مضيف داخل الضيف. ينفّذ `./seed1 foo.burhan` في مجلد يحتوي على هذين الملفين فقط، ويقارن خرج البرنامج العربي بالبايتات المتوقعة. ينتقل إلى مجلد آخر لبناء الجيلين الثاني والثالث من مصادر برهان، ويقارن البذور والبرنامج الناتج من الجيلين الأول والثالث. يفشل الاختبار عند غياب سطر النجاح حتى إذا خرج QEMU بالحالة صفر.
+يجب أن تكون مجلدات الإخراج جديدة. يفحص الاختبار بصمة البذرة، وينفّذ ELF32
+داخل النواة، ويبني الجيلين الثاني والثالث ويقارن البذور والمشغّل والبرنامج
+الناتج والخرج بالبايت. لا يعلن نجاح الإقلاع إلا عندما يخرج QEMU بحالة صفر
+ويحتوي سجل المنفذ التسلسلي على سطر `BURHAN_GUEST_PASS` مستقل. يحتفظ بالسجل
+وملف أخطاء QEMU للمراجعة.
+
+تم التحقق من بناء صورتين متطابقتين بايتًا ببايت ومن محتوى الأرشيف
+وفحص تخطيطه بواسطة برنامج init خارج وضع PID 1؛ هذا **ليس إثبات إقلاع**.
+يبقى [السكربت التاريخي](../tests/reference/linux/x86/verify-guest.sh) حتى
+اجتياز اختبار QEMU الفعلي. يحتاج السكربت القديم إلى نواة محلية وBusyBox ساكن.

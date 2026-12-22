@@ -1,0 +1,34 @@
+استورد "برهان/جيسون"
+# Independent test inputs and outputs retained from the previous Wasm tests.
+دالة اقرأ_حدث(مسار)
+    اجعل نتيجة = اقرأ_JSON(لينكس_اقرأ_ملف(مسار))
+    إن ليس نتيجة["نجاح"]
+        ارفض("legacy explicit invalid JSON")
+    نهاية
+    أرجع نتيجة["قيمة"]
+نهاية
+اجعل مدخلات = ["احسب 3 + 5"،"كرر 3 مرات: اطبع مرحبا"،"كل إنسان فان. سقراط إنسان."،"اطبع مرحبا \"س\" \\ هنا"]
+اجعل نتائج = ["8"،"مرحبا\nمرحبا\nمرحبا"،"سقراط فان"،"مرحبا \"س\" \\ هنا"]
+اجعل رقم = عدد(لينكس_وسيط(2))
+اجعل أمر = لينكس_وسيط(1)
+إن أمر=="start"
+    اطبع "@burhan-dialog-v1\ncommand\n\n"+مدخلات[رقم]+"\n"
+وإلا إن أمر=="confirm"
+    اجعل حدث = اقرأ_حدث(لينكس_وسيط(3))
+    إن حدث["kind"]!="confirm" أو حدث["output"]!="" أو حدث["explicit"]!=""
+        ارفض("legacy explicit action before confirmation")
+    نهاية
+    اطبع "@burhan-dialog-v1\nreply\n"+حدث["state"]+"\nنعم\n"
+وإلا إن أمر=="check"
+    اجعل حدث = اقرأ_حدث(لينكس_وسيط(3))
+    إن حدث["kind"]!="done" أو تنظيف(حدث["output"])!=نتائج[رقم] أو حدث["explicit"]==""
+        ارفض("legacy explicit approved result")
+    نهاية
+    اطبع حدث["explicit"]+"\n"
+وإلا إن أمر=="verify"
+    إن تنظيف(لينكس_اقرأ_ملف(لينكس_وسيط(3)))!=نتائج[رقم]
+        ارفض("legacy explicit execution differs")
+    نهاية
+وإلا
+    ارفض("legacy explicit unknown mode")
+نهاية
