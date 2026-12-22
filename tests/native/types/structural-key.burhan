@@ -1,0 +1,2 @@
+# The runtime stores textual keys; a contradictory key annotation must fail.
+اجعل س: قاموس[صحيح، صحيح] = {"س":2}

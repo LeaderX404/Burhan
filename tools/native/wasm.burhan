@@ -55,7 +55,7 @@
     اجعل تطبيق = أد_مسار(خ،"hello.wasm")
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("examples/wasm_hello.burhan")،تطبيق)
     # Independent Node WebAssembly reference digest, recorded from this source.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"1af6f4803339bf66f8f3f8b02287a7746bf15ef1c26fb46061d5d6cd9e75116c")،"Wasm emitted bytes differ from reference")
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"28a4843dd8f8dd8d23ab92b6f950b67f53650fdd0c90fcfecb8ef92084a89151")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"hello.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")
