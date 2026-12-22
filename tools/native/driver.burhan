@@ -387,7 +387,7 @@
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | verify-i386-seed-host NEW_DIR | verify-i386-seed-target QEMU GENERATION NEW_DIR | verify-i386-raw-host NEW_DIR | verify-i386-raw-target QEMU SEED NEW_DIR | verify-linux-apps TARGET RUNNER SEED NEW_DIR | verify-source-read NEW_DIR | verify-linux-cli TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
-    أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
+    أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
     أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
@@ -531,6 +531,21 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_POC_QEMU(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-rv32-app-emulator")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_تطبيق_محاكاة(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-rv32-wasm-apps")
+        إن ن!=3
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_واسم_تطبيقات(أ1،أد_مطلق(أ2)،أد_مطلق(أ3))
+    وإلا إن أد_مساوي(أمره،"verify-rv32-legacy-host")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_RV_مرجع_قديم(أد_مطلق(أ1))
     وإلا إن أد_مساوي(أمره،"verify-rv32-emulator")
         إن ن!=1
             أد_خطأ_وسائط()
