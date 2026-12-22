@@ -1,0 +1,20 @@
+{
+  "schema": "nasij.declaration.v1",
+  "id": "burhan",
+  "kind": "compiler",
+  "status": "preview",
+  "provides": [
+    "compiler-linux-x64",
+    "compiler-linux-i386",
+    "compiler-wasm-legacy",
+    "compiler-wasm-sovereign",
+    "stdlib-0-1",
+    "json",
+    "diagnostic-write",
+    "socket-ipv4",
+    "bios-builder",
+    "compiler-check"
+  ],
+  "requires": [],
+  "proof_path": "README.md"
+}
