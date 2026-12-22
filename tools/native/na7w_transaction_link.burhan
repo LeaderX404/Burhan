@@ -1,0 +1,8 @@
+# Keep the BIOS-sized v1 core separate from the host transaction adapter.
+اجعل أصل = لينكس_اقرأ_ملف(لينكس_وسيط(1))
+اجعل امتداد = لينكس_اقرأ_ملف(لينكس_وسيط(2))
+اجعل أقسام = قسم(أصل، "\nاجعل مدخل = اقرأ()\n")
+إن طول(أقسام)!=2
+    ارفض("na7w entry boundary")
+نهاية
+اطبع أقسام[0]+"\n"+امتداد+"\nاجعل مدخل = اقرأ()\nإن يحتوي([\"@burhan-transaction-preview-v2\"،\"@burhan-transaction-v2\"]،مدخل)\n    حو_بوابة_معاملة(مدخل)\nوإلا "+أقسام[1]

@@ -1,0 +1,505 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "msa-composite-length",
+      "locale": "msa",
+      "phenomena": [
+        "conjugation",
+        "length"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "احصي الحروف في \"سلام\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-count-words",
+      "locale": "msa",
+      "phenomena": [
+        "conjugation",
+        "words"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "احص الكلمات في \"واحد  اثنان\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-concat",
+      "locale": "msa",
+      "phenomena": [
+        "conjugation",
+        "coordination"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "ادمجا \"أ\" و \"ب\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-reverse",
+      "locale": "msa",
+      "phenomena": [
+        "conjugation",
+        "reverse"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "اعكسن \"برهان\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "ناهرب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-comparison",
+      "locale": "msa",
+      "phenomena": [
+        "conjugation",
+        "comparison"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "قارني 2 لا يساوي 3",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "حق"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-conditional",
+      "locale": "msa",
+      "phenomena": [
+        "condition",
+        "logic"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "إذا كان 1 أكبر من 2 فاطبع \"نعم\" وإلا اطبع \"لا\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "لا"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-exception",
+      "locale": "msa",
+      "phenomena": [
+        "exception",
+        "coordination"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "اطبع \"أ\" و \"ب\" إلا \"ب\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-sequence",
+      "locale": "msa",
+      "phenomena": [
+        "coordination",
+        "sequence"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "اطبع \"أ\" ثم ادمج \"ب\" و \"ج\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أ\nبج"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-composite-benefactive",
+      "locale": "egyptian",
+      "phenomena": [
+        "conjugation",
+        "coordination"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "تدمجيلي \"أ\" و \"ب\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-composite-reverse",
+      "locale": "egyptian",
+      "phenomena": [
+        "conjugation",
+        "reverse"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "تعكسولي \"برهان\"",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "ناهرب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-present-reference-dual",
+      "locale": "msa",
+      "phenomena": [
+        "pronoun",
+        "context",
+        "conjugation"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "ليكن الملفان وثيقتان",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "تم."
+          }
+        },
+        {
+          "action": "command",
+          "text": "أرجو أن تسترجعاهما",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "وثيقتان"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-present-reference-plural",
+      "locale": "egyptian",
+      "phenomena": [
+        "pronoun",
+        "context",
+        "conjugation"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "action": "command",
+          "text": "خزن الطالبات هدى ونور",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "تم."
+          }
+        },
+        {
+          "action": "command",
+          "text": "لو سمحت تعرضوهن",
+          "expect": {
+            "kind": "confirm",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "هدى ونور"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-negative",
+      "locale": "msa",
+      "phenomena": [
+        "negation",
+        "ambiguity",
+        "coordination"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "action": "command",
+          "text": "لا ادمج \"أ\" و \"ب\"",
+          "expect": {
+            "kind": "idle",
+            "output": "",
+            "questionIncludes": "طلب منفي لا أمر بالتنفيذ"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "idle",
+            "output": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-forbidden-tail",
+      "locale": "msa",
+      "phenomena": [
+        "negation",
+        "ambiguity",
+        "coordination"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "action": "command",
+          "text": "اطبع \"أ\" ثم احذف ملف",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-composite-missing-alternative",
+      "locale": "msa",
+      "phenomena": [
+        "negation",
+        "ambiguity",
+        "coordination"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "action": "command",
+          "text": "إذا كان 1 أكبر من 2 فاطبع \"أ\"",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-composite-negative",
+      "locale": "egyptian",
+      "phenomena": [
+        "negation",
+        "ambiguity",
+        "coordination"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "action": "command",
+          "text": "بلاش تدمجيلي \"أ\" و \"ب\"",
+          "expect": {
+            "kind": "idle",
+            "output": "",
+            "questionIncludes": "أُلغي النهي"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "idle",
+            "output": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-exception-incomplete",
+      "locale": "msa",
+      "phenomena": [
+        "negation",
+        "ambiguity",
+        "coordination"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "action": "command",
+          "text": "اطبع \"أ\" إلا \"ب\"",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "repair",
+            "output": ""
+          }
+        }
+      ]
+    }
+  ]
+}
