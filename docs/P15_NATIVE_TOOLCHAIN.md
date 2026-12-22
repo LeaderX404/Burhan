@@ -39,27 +39,20 @@ Node أو Shell أو Rust أو C. RV32I يشترط QEMU مع `-cpu rv32i`،
 
 ## Wasm: المحرك الأصلي والمقارنة المستقلة
 
-- **تشغيل أصلي:** `verify-runtime wasm` ينفذ 12 حالة بواسطة
-  مشغّل Wasm المكتوب ببرهان. يدعم ABI السيادي، لا Wasm العام.
-- **إعادة الاستضافة بالمفسر الأصلي (تجريبي):** الأمران الآتيان
-  يعيدان بناء المترجم والمشغّل من المصادر دون نسخ البذرة.
-  كلفة التفسير كبيرة؛ رفعنا مهلة خطوة بناء موثوقة إلى 3600 ثانية
-  (مع بقاء الوقود المحدود). لا يُحسب بدء السلسلة إثباتًا كاملًا.
-- **مرجع مستقل:** يستخدم التنفيذ الحقيقي لوحدات Wasm عبر محرك
-  WebAssembly في Node المُحدّد صراحة. كل الربط والبناء والمقارنة
-  يديرها برهان؛ Node هنا ناقل ABI ومحرك تنفيذ مستقل، لا مُترجم برهان.
+المرجع التاريخي في P15 أدناه استخدم محرك WebAssembly في Node لإثبات
+ثلاثة أجيال وإعادة بناء x64. منذ P30 حُلّت البوابات الأصلية محل المسار
+القديم؛ تُشغّل إلزاميًا في CI، ولا يوجد رجوع ضمني إلى Node. كلفة التفسير
+كبيرة، ولا يُحسب بدء السلسلة إثباتًا كاملًا.
 
 ```sh
-./tools/burhan verify-wasm-generations /tmp/wasm-native
-./tools/burhan rebuild-x64-wasm wasm/sovereign/seed1.wasm /tmp/x64-wasm-native
-./tools/burhan verify-wasm-reference /usr/bin/node /tmp/wasm-reference
-./tools/burhan rebuild-x64-wasm-reference /usr/bin/node wasm/sovereign/seed1.wasm /tmp/x64-wasm-reference
-cmp linux/x86_64/seed1 /tmp/x64-wasm-reference/seed
+env -i PATH=/not-present ./tools/burhan verify-wasm-generations /tmp/wasm-native
+env -i PATH=/not-present ./tools/burhan rebuild-x64-wasm wasm/sovereign/seed1.wasm /tmp/x64-wasm-native
+cmp linux/x86_64/seed1 /tmp/x64-wasm-native/seed
+env -i PATH=/not-present ./tools/burhan verify-legacy-wasm /tmp/legacy-wasm
 ```
 
-لا تجعل بوابة CI التجريبية البطيئة إثباتًا أخضر تلقائيًا؛
-تُشغّل يدويًا فقط. أما بوابة CI العادية فتحتفظ بتأهيل
-محرك WebAssembly المستقل وبتشغيل البرامج على المشغّل الأصلي.
+تبقى بصمات البذور التاريخية مرجعًا مستقلًا عن جيل التنفيذ الجاري.
+لا يُسمى اختبار التوليد المتقاطع وحده استضافة ذاتية.
 
 ## الجرد الحقيقي
 

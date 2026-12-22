@@ -17,9 +17,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: "22"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
       - name: Burhan-only Linux generation proofs (no shell script)
         run: |
@@ -27,8 +24,6 @@ jobs:
           env -i PATH=/not-present ./tools/burhan verify-target rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32"
           env -i PATH=/not-present ./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32i"
           env -i PATH=/not-present ./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 "$RUNNER_TEMP/arm64"
-      - name: Wasm generation proof using independent WebAssembly engine
-        run: env -i PATH=/not-present ./tools/burhan verify-wasm-reference "$(command -v node)" "$RUNNER_TEMP/wasm"
       - name: Independent numerical oracle, no skipped target cases
         run: env -i PATH=/not-present ./tools/burhan verify-rv32-float "$RUNNER_TEMP/rv32i/g3" /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32-float"
       - name: Actual native BIOS boot, VGA/A20/BFS and BRHAPP1
@@ -60,17 +55,23 @@ jobs:
           env -i PATH=/not-present ./tools/burhan verify-logic-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/logic-i386"
           env -i PATH=/not-present ./tools/burhan verify-logic-target rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32"
           env -i PATH=/not-present ./tools/burhan verify-logic-target rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32i"
-  native-wasm-experimental:
-    if: github.event_name == 'workflow_dispatch'
+  native-wasm-generations:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Experimental complete generation proof with Burhan interpreter
+      - name: Required complete generation proof with Burhan interpreter
         run: env -i PATH=/not-present ./tools/burhan verify-wasm-generations "$RUNNER_TEMP/wasm-native"
-      - name: Experimental cross generation with Burhan interpreter
+  native-wasm-cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Required cross generation with Burhan interpreter
         run: |
           env -i PATH=/not-present ./tools/burhan rebuild-x64-wasm wasm/sovereign/seed1.wasm "$RUNNER_TEMP/wasm-x64-native"
           cmp linux/x86_64/seed1 "$RUNNER_TEMP/wasm-x64-native/seed"

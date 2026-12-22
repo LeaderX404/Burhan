@@ -38,12 +38,16 @@ qemu-i386 ./burhan-cat.i386 ./مثال.txt
 ## الاختبار
 
 ```sh
-QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-host /tmp/i386-raw-host
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-target /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-raw-target
+env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-generations
 ```
 
 يتحقق الاختبار من بنية ELF ومن نقل ملف ثنائي على دفعات. يقارن سجل `qemu-i386 -strace` بتسلسل `open → read → write → read → exit` لملف صغير، ويتحقق من واصف الملف وعدد البايتات ونهاية الملف وحالة الخروج. ويحاكي اختبار مستقل المقاطعة بإرجاع `-EINTR` مرة واحدة لكل من الفتح والقراءة والكتابة قبل إعادة النداء الحقيقي.
 
-على نواة Linux تدعم i386 يمكنك تنفيذ الاختبارات مباشرة بأمر `BURHAN_NATIVE_I386=1 node --test tests/linux_*.test.mjs`. يتطلب فحص التتبّع QEMU. عند غياب مشغّل مناسب تبقى الفحوص البنائية متاحة وتُعلَّم اختبارات التنفيذ المتعذّرة بوضوح. تحديد `QEMU_I386` صراحة يجعل غياب المشغّل خطأً.
+أوامر المضيف لا تستلزم QEMU. أما بوابة الهدف فترفض غياب المسار الصريح
+للمشغّل ولا تستبدل التحقق الفعلي بتوليد متقاطع. اختبارات التتبّع والمقاطعة
+والعقود الأصلية موجودة في بوابات P27، وتظل النتائج التاريخية في سجل Git.
 
 المراجع: [جدول نداءات Linux/i386](https://github.com/torvalds/linux/blob/master/arch/x86/entry/syscalls/syscall_32.tbl)، [اتفاقية النداء في Linux](https://man7.org/linux/man-pages/man2/syscall.2.html).
 
@@ -72,7 +76,7 @@ cmp ./مدخل.txt ./نسخة.txt
 
 يُنهي خطأ الملف البرنامج بحالة 1 ورسالة عربية. تُغلق واصفات الملفات داخليًا. الملفات هنا تخضع لصلاحيات مستخدم Linux، وليست مساحة معزولة أو BFS. لا يزال دعم `.brh` وBFS خارج هذا الهدف؛ قراءة stdin والطباعة تستخدمان نداءات Linux العادية.
 
-`QEMU_I386=qemu-i386 node --test tests/linux_apps.test.mjs` يتحقق من قياس ومعادلات دون تعديل مصدرهما، وقراءة وكتابة ملف عربي متعدد الدفعات، ورفض UTF-8 غير صالح من دون تغيير المخرج، وحالة خروج مخصّصة.
+`env -i PATH=/not-present ./tools/burhan verify-linux-apps i386 /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-apps` يتحقق من قياس ومعادلات دون تعديل مصدرهما، وقراءة وكتابة ملف عربي متعدد الدفعات، ورفض UTF-8 غير صالح من دون تغيير المخرج، وحالة خروج مخصّصة.
 
 ## المترجم المستقل Seed1
 
@@ -148,10 +152,12 @@ chmod 700 ./previous-seed
 cmp ./from-previous/seed ./seed1
 ```
 
-هذا الإثبات خاص بمترجم Linux/i386 ومشغّله. تبقى لبيئات BIOS وRISC-V وWASM سلاسل بناء منفصلة. يُستخدم Node اختياريًا لتشغيل مجموعة اختبارات Linux.
+هذا الإثبات خاص بمترجم Linux/i386 ومشغّله. تبقى لبيئات BIOS وRISC-V وWASM سلاسل بناء منفصلة. تُنفَّذ الاختبارات الأصلية الآن ببرهان.
 
 ```sh
-QEMU_I386=qemu-i386 node --test tests/linux_*.test.mjs
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-host /tmp/i386-raw-host
+env -i PATH=/not-present ./tools/burhan verify-i386-raw-target /usr/bin/qemu-i386 linux/x86/seed1 /tmp/i386-raw-target
+env -i PATH=/not-present ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-generations
 ```
 
 ### تشغيل الأمر مباشرة داخل نواة Linux افتراضية
