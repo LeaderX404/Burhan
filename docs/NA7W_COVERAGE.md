@@ -26,6 +26,8 @@
 
 في corpus، تعني خطوة بلا `action` أنها `command` افتراضيًا، وتُذكر خطوات `reply` صراحة. تُحذف قيمة `expect.output` الفارغة للدلالة على عدم وجود خرج تنفيذي.
 
+`./tools/burhan run apps/na7w.burhan` يشغّل التطبيق نفسه ويقرأ الإدخال من `stdin`؛ وإذا بقي الإدخال مفتوحًا بلا سطر، ينتظر التطبيق كما هو متوقع. إضافة ملفات الاختبار كوسيطات إلى `run` لا تشغّلها، لذلك هذا الانتظار ليس فشلًا للاختبار. استخدم `./tools/burhan verify-na7w NEW_DIR` للاختبار الداخلي، أو أوامر `verify-na7w-wire` و`verify-na7w-wasm-wire` أدناه للتحقق عبر البروتوكول والمحركين.
+
 ```sh
 ./tools/burhan verify-na7w-wire ./new-na7w-wire-proof
 ```
