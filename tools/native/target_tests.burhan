@@ -196,10 +196,6 @@
     وإلا إن أد_مساوي(هدف،"wasm")
         ضع(ع+8،"--build-fuel")
         اجعل ي = 2
-    وإلا إن أد_مساوي(هدف،"wasm-reference")
-        # Independent reference only: explicit Node executable + byte-I/O adapter.
-        ضع(ع+8،أد_من_جذر("tests/reference/wasm/sovereign/run.mjs"))
-        اجعل ي = 2
     نهاية
     اجعل ج = 0
     طالما كلمة(حجج+8*ج)!=0
@@ -216,7 +212,7 @@
 دالة أد_نفذ_هدف(هدف،مشغل،حجج،دخل،خرج،عمل)
     اجعل ح = أد_وسائط_هدف(هدف،مشغل،حجج)
     إن أد_مساوي(هدف،"wasm")
-        # The interpreter is slower than the independent JIT reference.
+        # The bounded native interpreter may require a long build.
         أد_يلزم(أد_تشغيل_قنوات_حد(ح،دخل،خرج،0،عمل،3600)==0،"native Wasm build step failed or timed out")
     وإلا
         أد_نفذ(ح،دخل،خرج،عمل)
@@ -236,7 +232,7 @@
     أد_مجلد_جديد(خ)
     اجعل مج = أد_من_جذر(أد_اسم_هدف(هدف))
     اجعل لاحقة = ""
-    إن أد_مساوي(مضيف،"wasm") أو أد_مساوي(مضيف،"wasm-reference")
+    إن أد_مساوي(مضيف،"wasm")
         اجعل لاحقة = ".wasm"
     نهاية
     اجعل رابط = أد_مسار(خ،أد_وصل("link-core"،لاحقة))

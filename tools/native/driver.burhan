@@ -382,7 +382,7 @@
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
     أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-na7w-wire NEW_DIR | verify-na7w-wasm-wire NEW_DIR | verify-retirement NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-tls-openssl OPENSSL NEW_DIR | verify-elf NEW_DIR")
     أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
-    أد_سطر(1،"verify-wasm-reference NODE NEW_DIR | rebuild-x64-wasm-reference NODE SEED NEW_DIR (independent oracle)")
+    أد_سطر(1،"verify-legacy-wasm NEW_DIR | compile-legacy-wasm SOURCE OUTPUT NEW_DIR")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | verify-i386-seed-host NEW_DIR | verify-i386-seed-target QEMU GENERATION NEW_DIR | verify-i386-raw-host NEW_DIR | verify-i386-raw-target QEMU SEED NEW_DIR | verify-linux-apps TARGET RUNNER SEED NEW_DIR | verify-source-read NEW_DIR | verify-linux-cli TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
@@ -792,16 +792,16 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_هدف(أ1،أ2،أ3)
-    وإلا إن أد_مساوي(أمره،"verify-wasm-reference")
-        إن ن!=2
-            أد_خطأ_وسائط()
-        نهاية
-        أد_تحقق_واسم_مسار("wasm-reference"،أ1،أ2)
-    وإلا إن أد_مساوي(أمره،"rebuild-x64-wasm-reference")
+    وإلا إن أد_مساوي(أمره،"compile-legacy-wasm")
         إن ن!=3
             أد_خطأ_وسائط()
         نهاية
-        أد_إعادة_هدف("x64"،"wasm-reference"،أ1،أ2،أ3)
+        أد_أمر_قديم_واسم(أ1،أ2،أ3)
+    وإلا إن أد_مساوي(أمره،"verify-legacy-wasm")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_قديم_واسم(أ1)
     وإلا إن أد_مساوي(أمره،"rebuild-x64-wasm")
         إن ن!=2
             أد_خطأ_وسائط()

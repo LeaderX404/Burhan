@@ -25,7 +25,7 @@
 
 ```sh
 env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check
-./tools/burhan rebuild-x64-wasm-reference /usr/bin/node wasm/sovereign/seed1.wasm /tmp/burhan-cross
+./tools/burhan rebuild-x64-wasm wasm/sovereign/seed1.wasm /tmp/burhan-cross
 cmp linux/x86_64/seed1 /tmp/burhan-cross/seed
 ./tools/burhan verify-elf /tmp/burhan-elf
 ./tools/burhan verify-files /tmp/burhan-files
