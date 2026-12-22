@@ -1,0 +1,15 @@
+# Only exercises the host process framing; never a BIOS or VGA oracle.
+اطبع_سطر "{\"QMP\":{}}"
+إن اقرأ()!="{\"execute\":\"qmp_capabilities\"}"
+    ارفض("capabilities command")
+نهاية
+اطبع_سطر "{\"event\":\"TEST\"}"
+اطبع_سطر "{\"return\":{}}"
+إن اقرأ()!="{\"execute\":\"human-monitor-command\",\"arguments\":{\"command-line\":\"xp /wx 0x1af004\"}}"
+    ارفض("monitor command")
+نهاية
+اطبع_سطر "{\"return\":\"42524942\"}"
+إن اقرأ()!="{\"execute\":\"quit\"}"
+    ارفض("quit command")
+نهاية
+اطبع_سطر "{\"return\":{}}"

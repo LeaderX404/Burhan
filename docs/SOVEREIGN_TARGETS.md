@@ -36,7 +36,7 @@ Stage-1 الخام لنمط BIOS في نتائج 19 ديسمبر. **تحديث 2
 ./tools/burhan verify-target rv32 /usr/bin/qemu-riscv32 /tmp/rv32-proof
 ./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
 ./tools/burhan verify-wasm-generations /tmp/wasm-proof
-node --test tests/bios_sovereign.test.mjs
+./tools/burhan verify-bios-native-stage1 /usr/bin/qemu-system-i386 /tmp/bios-stage1-native
 ```
 
 أدوات الاستضافة: QEMU أو معالج متوافق لتنفيذ البذور؛ محرك Wasm لتنفيذ Wasm؛
@@ -121,7 +121,7 @@ mode. لا يستنسخ قطاع إقلاع Rust ولا يستخدم NASM. يس�
 المترجم والمشغّل داخل BIOS. راجع [إثبات التطبيقات والعتاد](../bios/i386/apps/README.md).
 يدعم المسار أيضًا `احفظ` و`افتح` و`موجود` بسجلات BFS1 الفعلية على
 قرص بيانات منفصل، ويعيد فتح ملفات عربية بعد الإقلاع من جديد. التحقق
-المستقل: `node --test tests/bios_apps.test.mjs`. يترجم ويشغّل أيضًا حزم
+المستقل: `./tools/burhan verify-bios-native-apps /usr/bin/qemu-system-i386 /tmp/bios-apps-native`. يترجم ويشغّل أيضًا حزم
 BRHAPP1 الثنائية دون المصدر، بخدمات التطبيق نفسها والمكتبات المضمنة.
 لا تُحذف المسارات
 القديمة قبل اختبار بدائلها.
@@ -154,7 +154,8 @@ VGA وIRQ1 وATA/PIO في نطاق الاختبارات، ويُبنى الآن 
 ./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
 ./tools/burhan verify-target arm64 /usr/bin/qemu-aarch64 /tmp/arm64-proof
 ./tools/burhan verify-bios-cross /tmp/bios-cross
-BURHAN_TEST_X64=1 node --test tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs
+./tools/burhan verify-bios-native-stage1 /usr/bin/qemu-system-i386 /tmp/bios-stage1-native
+./tools/burhan verify-bios-native-apps /usr/bin/qemu-system-i386 /tmp/bios-apps-native
 ```
 
 تطلب الأوامر الأصلية تشغيل المترجمات في معمارية الهدف، وتفشل عند اختلاف البايتات أو غياب المشغّل. يظل مرجع إقلاع BIOS النظامي منفصلًا؛ تشترط بوابة CI أن تنجح كل اختباراته دون تخطٍّ. لا يعد توليد صورة القرص وحده إثباتًا للإقلاع.

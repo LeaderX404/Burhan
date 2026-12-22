@@ -75,7 +75,8 @@ HTTP وBRHAPP1 وBFS وخدمة Stage-1 57 لم تُنقل إليه. QEMU user
 ./tools/burhan build-bios-apps /tmp/burhan-bios
 ./tools/burhan verify-bios-cross /tmp/burhan-bios-cross
 # يحتاج QEMU النظامي؛ لا يعتمد على محاكي user/i386 في هذا المسار.
-BURHAN_TEST_X64=1 node --test tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs
+./tools/burhan verify-bios-native-stage1 /usr/bin/qemu-system-i386 /tmp/bios-stage1-native
+./tools/burhan verify-bios-native-apps /usr/bin/qemu-system-i386 /tmp/bios-apps-native
 ```
 
 تغطي بوابة x86-64 الجديدة النقل الصحيح لبذرة BIOS ذات 71180 بايت والمشغّل ذي 50203 بايت. لا تضيف UEFI أو long mode للضيف أو جدولة عمليات أو تعريفات AHCI، ولا تُسمّي صورة الإقلاع نظام تشغيل عامًّا.
