@@ -287,5 +287,6 @@
     اجعل خرج_قديم = أد_مسار(خ،"legacy-entry.stdout")
     أد_نفذ(أد_حجج(قديم،0،0،0،0،0)،0،خرج_قديم،خ)
     أد_توقع(خرج_قديم،أد_أضف_سطر("امتداد"))
+    أد_تحقق_هوية_المصدر(0،بذ،خ)
     أد_سطر(1،"PASS release-linux-x64: deterministic starter, both source suffixes, mixed imports, refusal cases")
 نهاية

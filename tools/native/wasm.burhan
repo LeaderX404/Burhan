@@ -86,6 +86,7 @@
     أد_توقع(خرج_عربي،أد_أضف_سطر("12"))
     أد_توقع(خرج_قديم،أد_أضف_سطر("امتداد"))
     أد_سطر(1،"PASS sovereign Wasm accepts mixed Arabic and Latin source imports")
+    أد_تحقق_هوية_المصدر(مشغل،بذ،خ)
     اجعل تطبيق = أد_مسار(خ،"qiyas.wasm")
     # Independent native cross output is compared with actual Wasm seed output.
     # The larger app needs the bounded build-fuel allowance.
