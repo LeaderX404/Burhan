@@ -1527,41 +1527,41 @@
 ]
 },
 {
-"id":"msa-compound-condition-negation-cause-concession",
+"id":"msa-nested-condition-negation-cause-concession",
 "locale":"msa",
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"supported",
 "steps":[
-{"text":"إذا أمكن، احسب لي ٢ زائد ٣. لا تشرح الحل لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"text":"إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تعرض خطوات الحساب لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
 {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
 ]
 },
 {
-"id":"egyptian-compound-condition-negation-cause-concession",
+"id":"egyptian-nested-condition-negation-cause-concession",
 "locale":"egyptian",
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"supported",
 "steps":[
-{"text":"لو ينفع، احسبلي ٢ زائد ٣. ما تشرحش الحل عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"text":"لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تعرضش خطوات الحساب عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
 {"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
 ]
 },
 {
-"id":"msa-compound-negated-output-abstains",
+"id":"msa-nested-negated-output-abstains",
 "locale":"msa",
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"expected-abstain",
 "steps":[
-{"text":"إذا أمكن، احسب لي ٢ زائد ٣. لا تطبع الناتج لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}}
+{"text":"إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تطبع الناتج لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}}
 ]
 },
 {
-"id":"egyptian-compound-negated-output-abstains",
+"id":"egyptian-nested-negated-output-abstains",
 "locale":"egyptian",
 "phenomena":["conditional","negation","causality","concession","compound-clause"],
 "status":"expected-abstain",
 "steps":[
-{"text":"لو ينفع، احسبلي ٢ زائد ٣. ما تطبعش الناتج عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}}
+{"text":"لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تطبعش الناتج عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}}
 ]
 }
 ]}
