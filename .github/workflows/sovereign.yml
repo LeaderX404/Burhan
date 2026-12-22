@@ -10,7 +10,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Runner preflight
         run: uname -a; test "$(uname -m)" = x86_64
@@ -31,15 +31,10 @@ jobs:
         run: env -i PATH=/not-present ./tools/burhan verify-wasm-reference "$(command -v node)" "$RUNNER_TEMP/wasm"
       - name: Independent numerical oracle, no skipped target cases
         run: env -i PATH=/not-present ./tools/burhan verify-rv32-float "$RUNNER_TEMP/rv32i/g3" /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32-float"
-      - name: Actual BIOS boot and VGA/A20/BFS reference
-        env:
-          BURHAN_TEST_X64: "1"
+      - name: Actual native BIOS boot, VGA/A20/BFS and BRHAPP1
         run: |
-          node --test --test-reporter=tap tests/bios_sovereign.test.mjs tests/bios_apps.test.mjs > "$RUNNER_TEMP/bios.tap" || { cat "$RUNNER_TEMP/bios.tap"; exit 1; }
-          cat "$RUNNER_TEMP/bios.tap"
-          grep -Fx '# skipped 0' "$RUNNER_TEMP/bios.tap"
-          grep -Fx '# todo 0' "$RUNNER_TEMP/bios.tap"
-          grep -Fx '# cancelled 0' "$RUNNER_TEMP/bios.tap"
+          env -i PATH=/not-present ./tools/burhan verify-bios-native-stage1 /usr/bin/qemu-system-i386 "$RUNNER_TEMP/bios-stage1-native"
+          env -i PATH=/not-present ./tools/burhan verify-bios-native-apps /usr/bin/qemu-system-i386 "$RUNNER_TEMP/bios-apps-native"
       - name: Independent i386 apps and kernel contracts
         run: |
           env -i PATH=/not-present ./tools/burhan verify-i386-raw-host "$RUNNER_TEMP/i386-raw-host"

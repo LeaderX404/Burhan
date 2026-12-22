@@ -389,7 +389,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
 نهاية
 دالة أد_خطأ_وسائط()
     أد_استعمال()
@@ -576,6 +576,32 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_روابط_بيوس(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-bios-native-apps")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_أمر(أد_مطلق(أ1)،"--version"،0،0)
+        أد_BIOS_أساس(أ1،أد_مطلق(أ2))
+        أد_BIOS_رسوم_تطبيق(أ1،أد_مطلق(أ2))
+        أد_BIOS_حمولة_تحقق(أد_مطلق(أ2)،أد_مسار(أد_مطلق(أ2)،"hello.hex"))
+        أد_BIOS_BFS(أ1،أد_مطلق(أ2))
+        أد_BIOS_حزمة_تحقق(أ1،أد_مطلق(أ2))
+    وإلا إن أد_مساوي(أمره،"verify-bios-native-stage1")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_أمر(أد_مطلق(أ1)،"--version"،0،0)
+        أد_BIOS_مرحلة1(أ1،أد_مطلق(أ2))
+    وإلا إن أد_مساوي(أمره،"verify-bios-fixtures")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_BIOS_مضيف_تحقق(أد_مطلق(أ1))
+    وإلا إن أد_مساوي(أمره،"verify-bios-channel")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_BIOS_اختبار_قناة(أد_مطلق(أ1))
     وإلا إن أد_مساوي(أمره،"verify-bios-stage1")
         إن ن!=2
             أد_خطأ_وسائط()
