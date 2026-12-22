@@ -36,7 +36,7 @@
 
 | الهدف | ملف البذرة | الحجم بالبايت | SHA-256 |
 |---|---|---:|---|
-| Linux/x86-64 | `linux/x86_64/seed1` | 633601 | `3d42c649c685b665a6466a6ae1f3ab677fb834ebadd72eb94284e9e5762e6a47` |
+| Linux/x86-64 | `linux/x86_64/seed1` | 635909 | `7dc38bf20fc03f77329c28151b9d3265522bd84c534e804d134fe143e634f393` |
 | Linux/i386 | `linux/x86/seed1` | 241071 | `1e618a65e627a02123bf15e149894c44831c5edba30379338375f723fea93e3a` |
 | WASM sovereign | `wasm/sovereign/seed1.wasm` | 260637 | `639e419949314e66b6e5d5ef551c28e9436badc6692a60ce2efff47b593f504d` |
 | RISC-V RV32 | `riscv/rv32/seed1` | 476940 | `0b6d83efc9b6c54d26b8c6a85d1f1206a14666fbc4db39f1f431568931f8de29` |
