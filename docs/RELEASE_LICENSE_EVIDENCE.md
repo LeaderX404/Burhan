@@ -84,5 +84,10 @@ SHA-256 was `14159c607ad9762133db41e479dafecde1d6a5fe715a8d65d292a3262e4b6bed`.
   framebuffer bytes. Stage-1 binary SHA-256 was
   `51579067576d3dac2bd56b26af93d371ac822bc6a1dcd02a6c8381090e321f9f`.
 
+- `verify-bios-native-apps` exited 0, with three compiler generations, twelve
+  runtime cases, qiyas/muadalat/sales, live COM1, persistent BFS, and native
+  BRHAPP1 execution rejecting 23 malformed binaries. This was a real second
+  QEMU-system BIOS job, not a static fixture.
+
 These measurements qualify only the tested virtual machines. They do not
 certify physical hardware or complete native Wasm generation parity.
