@@ -1525,5 +1525,43 @@
 {"text":"ينفع تفتح الملف؟","expect":{"kind":"repair"}},
 {"action":"reply","text":"نعم","expect":{"kind":"repair"}}
 ]
+},
+{
+"id":"msa-nested-condition-negation-cause-concession",
+"locale":"msa",
+"phenomena":["conditional","negation","causality","concession","compound-clause"],
+"status":"supported",
+"steps":[
+{"text":"إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تعرض خطوات الحساب لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-nested-condition-negation-cause-concession",
+"locale":"egyptian",
+"phenomena":["conditional","negation","causality","concession","compound-clause"],
+"status":"supported",
+"steps":[
+{"text":"لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تعرضش خطوات الحساب عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-nested-negated-output-abstains",
+"locale":"msa",
+"phenomena":["conditional","negation","causality","concession","compound-clause"],
+"status":"expected-abstain",
+"steps":[
+{"text":"إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تطبع الناتج لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"قد تكون نهيًا أو نفيًا خبريًا"}}
+]
+},
+{
+"id":"egyptian-nested-negated-output-abstains",
+"locale":"egyptian",
+"phenomena":["conditional","negation","causality","concession","compound-clause"],
+"status":"expected-abstain",
+"steps":[
+{"text":"لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تطبعش الناتج عشان أعرف الناتج، مع إن العدد أصغر من ٣.","expect":{"kind":"idle","questionIncludes":"أُلغي النهي"}}
+]
 }
 ]}
