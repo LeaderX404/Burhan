@@ -36,6 +36,7 @@ executed both following compiler generations, which matched byte for byte.
 | x86-64 | `c60749a53cf25b9ff7a0a896bc3cf45d859c98ee6f6454cfa89d0baa9542abbd` | verify-x64, exit 0 |
 | i386 | `b305c9262653f029e7bc0510fc0f05f6f9b951a0f8528201fc6d16023419cb80` | verify-target, 12 runtime cases, exit 0 |
 | ARM64 | `4125b170872f22fbf234e9fb85112014fc5c78458f02f090e8246e17a2871884` | verify-target, 12 runtime cases, apps and libraries, exit 0 |
+| RV32I (strict `-cpu rv32i`) | `aec8d24c2cdfa3ce59e040699032b684c7a45283dced987c64b40ceca6c19d38` | verify-target, 12 runtime cases, exit 0 |
 
 Merged P27 native gates verify-source-read, verify-linux-apps i386,
 verify-i386-raw-target and verify-i386-seed-target all passed locally on
