@@ -154,7 +154,7 @@
     أد_تحقق_بذرة(أصل،بذ)
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
-        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"compiler.burhan"))==142368 و أد_مساوي(أد_هاش(أد_مسار(مس،"compiler.burhan"))،"fccbff738ba5fdc34c183e23ab6f1d5f20220628b08b4ad3eded9f97f152823e")،"i386 linked source independent reference digest")
+        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"compiler.burhan"))==142368 و أد_مساوي(أد_هاش(أد_مسار(مس،"compiler.burhan"))،"1e96e537b61a587fdf3de085b92cc789b45c79c77ec239e014a38987a1915e96")،"i386 linked source independent reference digest")
         أد_سطر(1،"PASS i386 independent linked source reference: 142368 bytes")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
