@@ -957,6 +957,95 @@
         {"action": "command", "text": "اقرأه", "expect": {"kind": "repair", "output": ""}},
         {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
       ]
+    },
+    {
+      "id": "msa-generated-dual-print",
+      "locale": "msa",
+      "phenomena": ["conjugation", "dual", "display"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "اطبعا مرحبا", "expect": {"kind": "confirm", "output": "", "questionIncludes": "«اطبع مرحبا»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "مرحبا"}}
+      ]
+    },
+    {
+      "id": "msa-generated-feminine-plural-calculate",
+      "locale": "msa",
+      "phenomena": ["conjugation", "plural", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "احسبن 3 زائد 4", "expect": {"kind": "confirm", "output": "", "questionIncludes": "«احسب 3+4»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "7"}}
+      ]
+    },
+    {
+      "id": "egyptian-generated-benefactive-feminine",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "politeness", "calculation"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "تحسبيلي 2 زائد 3", "expect": {"kind": "confirm", "output": "", "questionIncludes": "«احسب 2+3»"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "5"}}
+      ]
+    },
+    {
+      "id": "msa-dual-feminine-reference",
+      "locale": "msa",
+      "phenomena": ["pronoun", "dual", "context", "gender"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن الرسالتان اثنتان", "expect": {"kind": "confirm", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "من فضلك اعرضيهما", "expect": {"kind": "confirm", "output": "", "questionIncludes": "ما قيمة الرسالتان"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "اثنتان"}}
+      ]
+    },
+    {
+      "id": "msa-dual-reference-choice",
+      "locale": "msa",
+      "phenomena": ["pronoun", "dual", "context", "ambiguity"],
+      "status": "supported",
+      "steps": [
+        {"action": "command", "text": "ليكن الرسالتان اثنتان", "expect": {"kind": "confirm", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "ليكن الملفان ملفان", "expect": {"kind": "confirm", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اطبعاهما", "expect": {"kind": "repair", "output": "", "questionIncludes": "الملفان"}},
+        {"action": "reply", "text": "1", "expect": {"kind": "confirm", "output": "", "questionIncludes": "ما قيمة الملفان"}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "done", "output": "ملفان"}}
+      ]
+    },
+    {
+      "id": "msa-generated-negative-polite",
+      "locale": "msa",
+      "phenomena": ["conjugation", "negation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "من فضلك لا اطبعا س", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "egyptian-generated-negative-circumfix",
+      "locale": "egyptian",
+      "phenomena": ["conjugation", "negation"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ما تحسبش ١", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
+    },
+    {
+      "id": "msa-dual-pronoun-singular-antecedent",
+      "locale": "msa",
+      "phenomena": ["pronoun", "dual", "context", "ambiguity"],
+      "status": "expected-abstain",
+      "steps": [
+        {"action": "command", "text": "ليكن اللون أزرق", "setup": true, "expect": {"kind": "confirm", "output": ""}},
+        {"action": "reply", "text": "نعم", "setup": true, "expect": {"kind": "done", "output": "تم."}},
+        {"action": "command", "text": "اعرضهما", "expect": {"kind": "repair", "output": ""}},
+        {"action": "reply", "text": "نعم", "expect": {"kind": "repair", "output": ""}}
+      ]
     }
   ]
 }
