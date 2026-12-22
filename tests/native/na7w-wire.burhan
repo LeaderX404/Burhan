@@ -29,7 +29,7 @@
         نهاية
         أضف(شرائح، حالة["locale"] + "/" + حالة["status"])
     نهاية
-    لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"]
+    لكل ظاهرة في ["question"، "indirect-request"، "negation"، "prohibition"، "conjugation"، "pronoun"، "context"، "plural"، "conditional"، "causality"، "concession"]
         سلك_يلزم(يحتوي(ظواهر، ظاهرة)، "missing benchmark slice " + ظاهرة)
     نهاية
     لكل شريحة في ["msa/supported"، "msa/expected-abstain"، "egyptian/supported"، "egyptian/expected-abstain"]

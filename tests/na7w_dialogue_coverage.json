@@ -1427,6 +1427,86 @@
 ]
 },
 {
+"id":"msa-conditional-feasible-frame",
+"locale":"msa",
+"phenomena":["conditional","calculation","indirect-request"],
+"status":"supported",
+"steps":[
+{"text":"إذا أمكن، احسب لي ٢ زائد ٣","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-conditional-feasible-frame",
+"locale":"egyptian",
+"phenomena":["conditional","calculation","indirect-request","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"لو ينفع، احسبلي ٢ زائد ٣","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-causal-reason-frame",
+"locale":"msa",
+"phenomena":["causality","calculation","indirect-request"],
+"status":"supported",
+"steps":[
+{"text":"احسب لي ٢ زائد ٣ لأنني أحتاج الناتج","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-causal-purpose-frame",
+"locale":"egyptian",
+"phenomena":["causality","calculation","indirect-request","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"احسبلي ٢ زائد ٣ عشان أعرف الناتج","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-concessive-frame",
+"locale":"msa",
+"phenomena":["concession","calculation","indirect-request"],
+"status":"supported",
+"steps":[
+{"text":"رغم أن العدد أصغر من ٣، احسب لي ٢ زائد ٣","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"egyptian-concessive-frame",
+"locale":"egyptian",
+"phenomena":["concession","calculation","indirect-request","dialect-vocabulary"],
+"status":"supported",
+"steps":[
+{"text":"مع إن العدد أصغر من ٣، احسبلي ٢ زائد ٣","expect":{"kind":"confirm","questionIncludes":"«احسب ٢+٣»"}},
+{"action":"reply","text":"نعم","expect":{"kind":"done","output":"5"}}
+]
+},
+{
+"id":"msa-operational-conditional-abstains",
+"locale":"msa",
+"phenomena":["conditional","ambiguity","display"],
+"status":"expected-abstain",
+"steps":[
+{"text":"إذا كان العدد أكبر من ٣ فاطبع كبير","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
+"id":"egyptian-operational-conditional-abstains",
+"locale":"egyptian",
+"phenomena":["conditional","ambiguity","display","dialect-vocabulary"],
+"status":"expected-abstain",
+"steps":[
+{"text":"لو العدد أكبر من ٣ اطبع كبير","expect":{"kind":"repair"}},
+{"action":"reply","text":"نعم","expect":{"kind":"repair"}}
+]
+},
+{
 "id":"msa-general-question-no-action-abstains",
 "locale":"msa",
 "phenomena":["question","indirect-request","ambiguity"],
