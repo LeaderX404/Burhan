@@ -1,0 +1,48 @@
+# Nasij immutable release candidate identity. Visibility is not source identity.
+استورد "core.burhan"
+
+دالة ن_هوية_إصدار(سجل)
+    إن ن_تحقق(سجل)!="" أو طول(سجل["components"])==0
+        أرجع لاشيء
+    نهاية
+    اجعل ف = ن_فهرس(سجل)
+    اجعل مكونات = []
+    اجعل روابط = []
+    لكل اسم في ن_ترتيب(ف)
+        اجعل ع = ف[اسم]
+        # Keep the declared historical provenance; never replace it with HEAD.
+        أضف(مكونات،{"id":اسم،"repo":ع["repo"]،"revision":ع["revision"]،"kind":ع["kind"]،"status":ع["status"]،"provides":ع["provides"]،"proof":ع["proof"]})
+        لكل حافة في ع["requires"]
+            اجعل فعلي = ف[حافة["provider"]]["revision"]
+            اجعل سابق = حافة["revision"]
+            اجعل حالة = "same-revision"
+            إن سابق==""
+                اجعل حالة = "unpinned"
+            وإلا إن سابق!=فعلي
+                اجعل حالة = "historical-revision"
+            نهاية
+            أضف(روابط،{"consumer":اسم،"provider":حافة["provider"]،"capability":حافة["capability"]،"relation":حافة["relation"]،"declared_revision":سابق،"candidate_revision":فعلي،"pin_status":حالة})
+        نهاية
+    نهاية
+    اجعل هوية = {"components":مكونات،"edges":روابط}
+    اجعل كتابة = اكتب_JSON(هوية)
+    إن ليس كتابة["نجاح"]
+        أرجع لاشيء
+    نهاية
+    اجعل بصمة = ن_بصمة(كتابة["نص"])
+    إن بصمة==لاشيء
+        أرجع لاشيء
+    نهاية
+    # No automatic publication, new pin assertion or test claim.
+    أرجع {"schema":"nasij.release-lock.v1"،"candidate_sha256":بصمة،"components":مكونات،"edges":روابط،"qualification_required":حق،"publication_authorized":باطل}
+نهاية
+
+دالة ن_تحقق_قفل(سجل،قفل)
+    اجعل منتظر = ن_هوية_إصدار(سجل)
+    إن منتظر==لاشيء أو نوع(قفل)!="قاموس"
+        أرجع باطل
+    نهاية
+    اجعل أ = اكتب_JSON(منتظر)
+    اجعل ب = اكتب_JSON(قفل)
+    أرجع أ["نجاح"] و ب["نجاح"] و أ["نص"]==ب["نص"]
+نهاية
