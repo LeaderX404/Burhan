@@ -500,6 +500,277 @@
           }
         }
       ]
+    },
+    {
+      "id": "msa-comparison-question-boundary",
+      "locale": "msa",
+      "phenomena": [
+        "question",
+        "comparison",
+        "confirmation"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "هل صحيح أن ٧ أكبر من أو يساوي ٣؟",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "«قارن ٧ أكبر من أو يساوي ٣»"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "حق"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-comparison-question-boundary",
+      "locale": "egyptian",
+      "phenomena": [
+        "question",
+        "comparison",
+        "confirmation",
+        "dialect-vocabulary"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "هو صحيح إن ٤ لا يزيد عن ٣؟",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "«قارن ٤ لا يزيد عن ٣»"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "باطل"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-quoted-conditional-branches",
+      "locale": "msa",
+      "phenomena": [
+        "conditional",
+        "comparison",
+        "quoted-output"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "إن كان العدد ٧ أكبر من ٣ ساعتها اطبع \"كبير\" وإلا اطبع \"صغير\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "ساعتها اطبع \"كبير\""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "كبير"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-quoted-conditional-branches",
+      "locale": "egyptian",
+      "phenomena": [
+        "conditional",
+        "comparison",
+        "quoted-output",
+        "dialect-vocabulary"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "لو العدد ٢ أصغر من ٣ فقل \"صغير\" وإلا قل \"كبير\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "فقل \"صغير\""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "صغير"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-character-count-natural-request",
+      "locale": "msa",
+      "phenomena": [
+        "text-operation",
+        "question",
+        "quoted-data"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "أظهر عدد الحروف في \"أب\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "احص الحروف في \"أب\""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-text-reversal-natural-request",
+      "locale": "egyptian",
+      "phenomena": [
+        "text-operation",
+        "quoted-data",
+        "dialect-vocabulary"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "اقلب النص \"مرحبا\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "اعكس \"مرحبا\""
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "ابحرم"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-sequence-then-after-that",
+      "locale": "msa",
+      "phenomena": [
+        "sequence",
+        "linker",
+        "quoted-data"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "اطبع \"أ\" ثم بعد ذلك اطبع \"ب\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "ثم بعد ذلك"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أ\nب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-sequence-baad-keda",
+      "locale": "egyptian",
+      "phenomena": [
+        "sequence",
+        "linker",
+        "quoted-data",
+        "dialect-vocabulary"
+      ],
+      "status": "supported",
+      "steps": [
+        {
+          "text": "اطبع \"أ\" وبعد كده اطبع \"ب\"",
+          "expect": {
+            "kind": "confirm",
+            "questionIncludes": "وبعد كده"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "done",
+            "output": "أ\nب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "msa-unquoted-conditional-abstains",
+      "locale": "msa",
+      "phenomena": [
+        "conditional",
+        "safe-abstention",
+        "quoted-output"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "text": "إن كان العدد ٧ أكبر من ٣ فاطبع كبير وإلا اطبع صغير",
+          "expect": {
+            "kind": "repair"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "repair"
+          }
+        }
+      ]
+    },
+    {
+      "id": "egyptian-negated-conditional-output-abstains",
+      "locale": "egyptian",
+      "phenomena": [
+        "conditional",
+        "negation",
+        "safe-abstention",
+        "dialect-vocabulary"
+      ],
+      "status": "expected-abstain",
+      "steps": [
+        {
+          "text": "لو العدد ٢ أصغر من ٣ فاطبع \"صغير\" وإلا اطبع \"كبير\" ما تطبعش الناتج",
+          "expect": {
+            "kind": "idle",
+            "questionIncludes": "أُلغي النهي"
+          }
+        },
+        {
+          "action": "reply",
+          "text": "نعم",
+          "expect": {
+            "kind": "idle"
+          }
+        }
+      ]
     }
   ]
 }
