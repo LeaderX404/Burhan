@@ -182,7 +182,7 @@
 دالة أد_وسائط_هدف(هدف،مشغل،حجج)
     إن أد_مساوي(مشغل،"native")
         إن أد_مساوي(هدف،"rv32i")
-            أد_فشل("strict RV32I requires explicit QEMU -cpu rv32i")
+            أد_فشل("strict RV32I requires an explicit QEMU runner")
         نهاية
         أرجع حجج
     نهاية
@@ -191,7 +191,10 @@
     اجعل ي = 1
     إن أد_مساوي(هدف،"rv32i")
         ضع(ع+8،"-cpu")
-        ضع(ع+16،"rv32i")
+        # QEMU 8.2 has no rv32i model. Explicitly disable all enabled
+        # optional user ISA extensions (including bit manipulation and FP).
+        # This profile also works on QEMU 10; never fall back to generic rv32.
+        ضع(ع+16،"rv32,m=false,a=false,f=false,d=false,c=false,v=false,h=false,zifencei=false,zicsr=false,zihintntl=false,zihintpause=false,zawrs=false,zfa=false,zba=false,zbb=false,zbc=false,zbs=false,zicntr=false,zihpm=false,zicbom=false,zicboz=false,sstc=false,svadu=false")
         اجعل ي = 3
     وإلا إن أد_مساوي(هدف،"wasm")
         ضع(ع+8،"--build-fuel")

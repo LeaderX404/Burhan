@@ -473,7 +473,13 @@
         أد_يلزم(حالة==0 و نجاح،"Burhan/OpenSSL server interop failed")
         أد_TLS_نجاح(خرج)
         أد_يلزم(أد_يحتوي_ملف(خرج،"83، 76، 84، 32، 111، 108، 108، 101، 104، 10")،"OpenSSL reverse echo differed")
-        أد_يلزم((أد_يحتوي_ملف(س،"TLSv1.3") أو أد_يحتوي_ملف(ط،"TLSv1.3")) و (أد_يحتوي_ملف(س،"X25519") أو أد_يحتوي_ملف(ط،"X25519"))،"TLS 1.3/X25519 independent peer proof missing")
+        # OpenSSL 3.0 prints Supported groups: x25519 (lowercase),
+        # while newer releases also print Peer Temp Key: X25519.
+        # The peer is restricted to X25519 and the one TLS 1.3 suite above.
+        اجعل إصدار = أد_يحتوي_ملف(س،"Protocol version: TLSv1.3") أو أد_يحتوي_ملف(ط،"Protocol version: TLSv1.3")
+        اجعل تشفير = أد_يحتوي_ملف(س،"Ciphersuite: TLS_AES_128_GCM_SHA256") أو أد_يحتوي_ملف(ط،"Ciphersuite: TLS_AES_128_GCM_SHA256")
+        اجعل مجموعة = أد_يحتوي_ملف(س،"Supported groups: x25519") أو أد_يحتوي_ملف(ط،"Supported groups: x25519") أو أد_يحتوي_ملف(س،"Supported groups: X25519") أو أد_يحتوي_ملف(ط،"Supported groups: X25519") أو أد_يحتوي_ملف(س،"Peer Temp Key: X25519") أو أد_يحتوي_ملف(ط،"Peer Temp Key: X25519")
+        أد_يلزم(إصدار و تشفير و مجموعة،"TLS 1.3/X25519 independent peer proof missing")
     وإلا
         أد_يلزم(حالة!=0 و حالة!=124 و ليس أد_يحتوي_ملف(خرج،"AUTHENTICATED")،"invalid pinned certificate accepted")
     نهاية
