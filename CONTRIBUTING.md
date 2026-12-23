@@ -10,4 +10,4 @@ Arabic and English reports are welcome. Include the Burhan revision or release, 
 
 Keep changes focused. Write new compiler and library logic and their tests in Burhan. Test through the user-facing entry point and state what you could not verify. Identify the origin and license of third-party material.
 
-Start with the [English quick start](docs/GETTING_STARTED_EN.md), [Arabic quick start](docs/QUICKSTART_LINUX_X64.md), and [licensing policy](LICENSING.md).
+Start with the [English quick start](توثيق/بدء_بدء_إنجليزي.md), [Arabic quick start](توثيق/بدء_سريع_لينكس_إكس64.md), and [licensing policy](تراخيص.md).
