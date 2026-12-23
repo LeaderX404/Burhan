@@ -75,6 +75,18 @@
     أد_توقع_رفض(أد_حجج(مشغل،بذ،رئيسي،تطبيق،0،0))
     أد_يلزم(أد_مساوي(هاش،أد_هاش(تطبيق))،"existing Wasm module overwritten")
     أد_سطر(1،"PASS real Wasm emission, run, import, exclusive output and malformed module rejection")
+    اجعل عربي = أد_مسار(خ،"imtidad-arabic.wasm")
+    اجعل قديم = أد_مسار(خ،"imtidad-legacy.wasm")
+    أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("examples/امتداد/رئيسي.برهان")،عربي)
+    أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("examples/امتداد/قديم.burhan")،قديم)
+    اجعل خرج_عربي = أد_مسار(خ،"imtidad-arabic.stdout")
+    اجعل خرج_قديم = أد_مسار(خ،"imtidad-legacy.stdout")
+    أد_خرج_أمر(مشغل،عربي،0،0،خرج_عربي)
+    أد_خرج_أمر(مشغل،قديم،0،0،خرج_قديم)
+    أد_توقع(خرج_عربي،أد_أضف_سطر("12"))
+    أد_توقع(خرج_قديم،أد_أضف_سطر("امتداد"))
+    أد_سطر(1،"PASS sovereign Wasm accepts mixed Arabic and Latin source imports")
+    أد_تحقق_هوية_المصدر(مشغل،بذ،خ)
     اجعل تطبيق = أد_مسار(خ،"qiyas.wasm")
     # Independent native cross output is compared with actual Wasm seed output.
     # The larger app needs the bounded build-fuel allowance.

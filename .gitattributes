@@ -1,5 +1,8 @@
 *.burhan linguist-language=Burhan
 *.burhan linguist-detectable=true
+*.برهان text eol=lf linguist-language=Burhan linguist-detectable=true
+*.نص text eol=lf
+*.فقرة text eol=lf
 *.stage1 text eol=lf linguist-generated=true
 
 # Keep the mixed-line-ending test fixture byte exact.

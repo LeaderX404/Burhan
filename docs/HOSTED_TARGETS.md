@@ -36,9 +36,9 @@
 
 | الهدف | ملف البذرة | الحجم بالبايت | SHA-256 |
 |---|---|---:|---|
-| Linux/x86-64 | `linux/x86_64/seed1` | 633601 | `3d42c649c685b665a6466a6ae1f3ab677fb834ebadd72eb94284e9e5762e6a47` |
+| Linux/x86-64 | `linux/x86_64/seed1` | 635909 | `7dc38bf20fc03f77329c28151b9d3265522bd84c534e804d134fe143e634f393` |
 | Linux/i386 | `linux/x86/seed1` | 241071 | `1e618a65e627a02123bf15e149894c44831c5edba30379338375f723fea93e3a` |
-| WASM sovereign | `wasm/sovereign/seed1.wasm` | 260637 | `639e419949314e66b6e5d5ef551c28e9436badc6692a60ce2efff47b593f504d` |
+| WASM sovereign | `wasm/sovereign/seed1.wasm` | 262713 | `9c6c6deb967d9695c1bdadf5a3a3a0e515ee6249655654bab7e16af6bbe8e7d2` |
 | RISC-V RV32 | `riscv/rv32/seed1` | 476940 | `0b6d83efc9b6c54d26b8c6a85d1f1206a14666fbc4db39f1f431568931f8de29` |
 | RISC-V RV32I | `riscv/rv32i/seed1` | 587161 | `558bec74944014d61de8054a75c0fb8cfe0cc413f757a4702b2f024cb457f0b2` |
 | BIOS/i386 | `bios/i386/apps/seed1.bin` | 97309 | `23cd2db3e90c94ce902e16816dcfdfb337c565f07eadf25e8d2e7f88846f7272` |
