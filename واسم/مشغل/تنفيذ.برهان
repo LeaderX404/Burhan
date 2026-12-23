@@ -372,7 +372,7 @@
     ضع(536870912،536936448)
     ضع(536870916،أ)
     إن أد_عدد_وس()<2
-        أد_سطر(2،"usage: wasm-run [--build-fuel|--isolated] MODULE.wasm [ARGS...]")
+        أد_سطر(2،"usage: wasm-run [--build-fuel|--cross-build-fuel|--isolated] MODULE.wasm [ARGS...]")
         نداء(60،2،0،0)
     نهاية
     اجعل من = 1
@@ -380,6 +380,11 @@
         وس_أكد(أد_عدد_وس()>=3،"missing Wasm module")
         اجعل من = 2
         وس_ث(8،7)
+    وإلا إن أد_مساوي(أد_وس(1)،"--cross-build-fuel")
+        # Trusted cross-bootstrap only; independently bounded at 40 billion.
+        وس_أكد(أد_عدد_وس()>=3،"missing Wasm module")
+        اجعل من = 2
+        وس_ث(8،19)
     وإلا إن أد_مساوي(أد_وس(1)،"--isolated")
         وس_أكد(أد_عدد_وس()>=3،"missing Wasm module")
         اجعل من = 2
