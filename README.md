@@ -1,5 +1,11 @@
 # برهان | Burhan
 
+[English quick start](docs/GETTING_STARTED_EN.md) · [المساهمة / Contributing](CONTRIBUTING.md)
+
+**برهان لغة برمجة تبدأ من العربية.** اكتب أول برنامج بكلمات عربية، وترجمه على جهازك دون خدمة سحابية. البدء الموثّق لهذا الإطلاق هو **Linux x86‑64**، بما فيه WSL على x86‑64؛ ولا يتطلب Rust أو Node.
+
+**Burhan is an Arabic-first, self-hosting programming language.** Start on Linux x86‑64 with an offline compiler and examples in Arabic. WebAssembly, BIOS and the other architectures have separate verification paths; this starter is not a support claim for them.
+
 لغة برمجة عربية ذاتية الاستضافة، مع مترجمات أصلية لـLinux وWebAssembly ومسار BIOS مستقل ورسوم VGA.
 
 **البداية على Linux x86‑64:** [دليل الحزمة المستقلة](docs/QUICKSTART_LINUX_X64.md). ينتجها `./tools/burhan release-linux-x64 /tmp/burhan-starter`، وتتحقق منها `./tools/burhan verify-release-linux-x64 /tmp/burhan-starter-proof`. لا يشمل هذا النطاق تأهيل Wasm أو BIOS.
