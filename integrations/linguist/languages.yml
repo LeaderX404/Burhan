@@ -1,0 +1,10 @@
+# Proposed upstream entry; Linguist assigns language_id using script/update-ids.
+Burhan:
+  type: programming
+  color: "#136F63"
+  extensions:
+  - ".برهان"
+  tm_scope: source.burhan
+  ace_mode: text
+  aliases:
+  - برهان

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Burhan",
+  "scopeName": "source.burhan",
+  "fileTypes": [
+    "برهان",
+    "burhan"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#definitions"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#punctuation"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.burhan",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.burhan",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.burhan",
+              "match": "\\\\[nrt\"\\\\]"
+            },
+            {
+              "name": "invalid.illegal.escape.burhan",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "definitions": {
+      "patterns": [
+        {
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])(دالة)[ \\t]+([\\p{L}_][\\p{L}\\p{M}\\p{Nd}_]*)(?=[ \\t]*\\()",
+          "captures": {
+            "1": {
+              "name": "keyword.control.burhan"
+            },
+            "2": {
+              "name": "entity.name.function.burhan"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.burhan",
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])(?:استورد|نهاية|طالما|دالة|أرجع|وإلا|توقف|تابع|اقفز|لكل|إلى|إن|في)(?![\\p{L}\\p{M}\\p{Nd}_])"
+        },
+        {
+          "name": "keyword.declaration.burhan",
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])(?:اطبع_سطر|اجعل|اطبع)(?![\\p{L}\\p{M}\\p{Nd}_])"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.burhan",
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])(?:لاشيء|باطل|حق)(?![\\p{L}\\p{M}\\p{Nd}_])"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.word.burhan",
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])(?:ليس|أو|و)(?![\\p{L}\\p{M}\\p{Nd}_])"
+        },
+        {
+          "name": "keyword.operator.burhan",
+          "match": "==|!=|<=|>=|//|[=<>+*/%!-]"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.burhan",
+          "match": "(?<![\\p{L}\\p{M}\\p{Nd}_])\\p{Nd}+(?:[.٫]\\p{Nd}+)?(?![\\p{L}\\p{M}\\p{Nd}_])"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.separator.burhan",
+          "match": "[,،:]"
+        },
+        {
+          "name": "punctuation.section.burhan",
+          "match": "[()\\[\\]{}]"
+        }
+      ]
+    }
+  }
+}

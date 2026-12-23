@@ -18,3 +18,8 @@ tests/native/bios/*.out -text -diff
 
 # Logic golden traces preserve trailing spaces in padded proposition labels.
 tests/native/logic-golden.expected.txt whitespace=-blank-at-eol
+
+# RSA-PSS approval vectors are hexadecimal signature data, not SML signature source.
+tests/native/approvals/boundary.sig linguist-detectable=false
+tests/native/approvals/sovereign.sig linguist-detectable=false
+tests/native/approvals/technical.sig linguist-detectable=false
