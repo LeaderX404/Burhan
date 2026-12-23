@@ -12,7 +12,9 @@
 إن وضع=="compiler"
     اجعل مرمّز = يمين(لينكس_اقرأ_ملف(جذر+"riscv/encoder.برهان"))
     اجعل خلف = يمين(لينكس_اقرأ_ملف(جذر+"riscv/compiler_riscv.برهان"))
-    اجعل أمام = يمين(لينكس_اقرأ_ملف(جذر+"apps/compiler.برهان"))
+    # Frozen pre-type-annotation frontend: preserve the independent P0 oracle.
+    # Production frontends must be qualified by the current-target gates.
+    اجعل أمام = يمين(لينكس_اقرأ_ملف(جذر+"tests/native/targets/legacy-rv-frontend.برهان"))
     اجعل عقد = "اطبع صل(شيفرة, \"\\n\") + \"\\n\""
     اجعل ن = طول(أمام)-طول(عقد)
     إن ن<0 أو جزء(أمام،ن،طول(أمام))!=عقد
