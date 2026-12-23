@@ -1,6 +1,6 @@
 # برهان | Burhan
 
-[English quick start](docs/GETTING_STARTED_EN.md) · [المساهمة / Contributing](CONTRIBUTING.md) · [حزم البداية / Starter downloads (repository)](release-preview/2026-12-23-global/README.md)
+[English quick start](docs/GETTING_STARTED_EN.md) · [المساهمة / Contributing](CONTRIBUTING.md) · [حزم البداية / Starter downloads (repository)](release-preview/2026-12-23-arabic-tree/README.md)
 
 **برهان لغة برمجة تبدأ من العربية.** اكتب أول برنامج بكلمات عربية، وترجمه على جهازك دون خدمة سحابية. البدء الموثّق لهذا الإطلاق هو **Linux x86‑64**؛ ولا يتطلب Rust أو Node. يمكن تجربة WSL على Windows x86‑64، لكن لم يُختبر على Windows فعلي في هذا التأهيل.
 
