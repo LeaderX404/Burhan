@@ -1,0 +1,12 @@
+# A native argv observer, not QEMU. Verifies the old container's launch contract.
+إن لينكس_وسيط(1) != "-drive" أو لينكس_وسيط(3) != "-boot" أو لينكس_وسيط(4) != "c" أو لينكس_وسيط(5) != "-m" أو لينكس_وسيط(6) != "64M" أو لينكس_وسيط(7) != "-no-reboot" أو لينكس_وسيط(8) != "-no-shutdown"
+    ارفض("unexpected boot arguments")
+نهاية
+اجعل قرص = قسم(لينكس_وسيط(2)، ",")
+إن طول(قرص) != 4 أو قرص[0] != "format=raw" أو جزء(قرص[1]،0،5) != "file=" أو قرص[2] != "if=ide" أو قرص[3] != "index=0"
+    ارفض("unexpected drive specification")
+نهاية
+إن لينكس_وسيط(9) != "-display" أو لينكس_وسيط(10) != "none" أو لينكس_وسيط(11) != "-vnc" أو لينكس_وسيط(12) != "127.0.0.1:1" أو لينكس_وسيط(13) != لاشيء
+    ارفض("unexpected VNC arguments")
+نهاية
+اطبع_سطر "PASS boot-demo headless argv (observer, not QEMU)"

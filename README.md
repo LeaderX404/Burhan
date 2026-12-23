@@ -244,21 +244,25 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.برهان
 ./tools/burhan bios-image examples/sovereign.برهان /tmp/burhan.img --vga
 ```
 
-## التشغيل عبر Docker
+## عرض الإقلاع الأصلي دون Docker
 
-ابنِ الحاوية:
-
-```sh
-docker build -t burhan-os .
-```
-
-ثم شغّلها مع VNC:
+بعد تثبيت QEMU من مدير حزم نظامك، شغّل المسار الأصلي الذي يبني صورة جديدة
+ويفتح VNC على الجهاز المحلي فقط، دون حاوية أو Shell داخل سلسلة البناء:
 
 ```sh
-docker run --rm -it -p 127.0.0.1:5901:5901 burhan-os
+./tools/burhan boot-demo-default /tmp/burhan.img /usr/bin/qemu-system-i386
 ```
 
-اتصل بعميل VNC على `127.0.0.1:5901`. الحاوية تبني `burhan.img` ببذرة برهان ثم تبدأ QEMU عبر VNC محليًا؛ لا تشغّل فحوص Rust.
+اتصل بعميل VNC على `127.0.0.1:5901`. هذا يستبدل وصف تشغيل Docker
+بالمدير الموجود المكتوب ببرهان؛ لا يقوم بتثبيت النظام أو العزل بالحاويات.
+لقطاع العرض التاريخي المستقل (512 بايت):
+
+```sh
+./tools/burhan run src/boot/boot.برهان /tmp/boot.bin
+```
+
+انتقل محرّر برهان إلى [مستودعه المستقل](https://github.com/LeaderX404/Burhan-IDE).
+يمكن عرض رابطه من الطرفية باستخدام `./tools/burhan ide`؛ لم تعد هناك صفحة HTML في هذا المستودع.
 
 ## التحقق اليدوي
 
@@ -305,3 +309,5 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/
 راجع [إثبات الأهداف وحدود الاستقلال](docs/SOVEREIGN_TARGETS.md) لتشغيل Linux/i386 وLinux/RV32I وLinux/RV32IMFD وWebAssembly وإقلاع Stage-1 عبر BIOS دون Rust أو GCC في مسار التحقق الجديد.
 
 دليل ترحيل شجرة المصادر: [امتداد](docs/IMTIDAD.md).
+
+تعريف اللغة المقترح لـ GitHub Linguist: [ملفات التهيئة والتأهيل](integrations/linguist/README.md).

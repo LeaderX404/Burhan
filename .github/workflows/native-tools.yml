@@ -42,6 +42,11 @@ jobs:
         run: |
           (cd release-preview/2026-12-22 && sha256sum -c SHA256SUMS)
           env -i PATH=/not-present ./tools/burhan verify-release-linux-x64 "$RUNNER_TEMP/linux-x64-starter"
+      - name: Native legacy component replacements and source classification
+        run: |
+          test -z "$(git ls-files -- '*.asm' '*.s' '*.S' '*.html' '*.htm' '*Dockerfile*')"
+          test "$(git check-attr linguist-detectable -- tests/native/approvals/*.sig | grep -c ': false$')" -eq 3
+          env -i PATH=/not-present ./tools/burhan verify-legacy-components "$RUNNER_TEMP/legacy-components"
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
       - run: command -v qemu-i386 && command -v qemu-aarch64 && command -v qemu-system-i386
       - run: env -i PATH=/not-present ./tools/burhan verify-source-read "$RUNNER_TEMP/source-read"

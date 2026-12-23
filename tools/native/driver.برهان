@@ -347,6 +347,7 @@
     أد_سطر(1،"PASS JSON, statistics, logging, package assertions")
     أد_اختبار_تشغيل(أد_مسار(خ،"runtime-x64")،"x64")
     أد_تحقق_تقاعد(أد_مسار(خ،"retirement"))
+    أد_تحقق_بدائل(أد_مسار(خ،"legacy-components"))
     أد_تحقق_ملفات(أد_مسار(خ،"files"))
     أد_تحقق_قراءة_المصدر(أد_مسار(خ،"source-read"))
     أد_خام_i386_بروف(أد_مسار(خ،"i386-raw-host")،"x64"،"native"،أد_بذرة())
@@ -402,6 +403,7 @@
     أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
     أد_سطر(1،"verify-legacy-wasm NEW_DIR | compile-legacy-wasm SOURCE OUTPUT NEW_DIR")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
+    أد_سطر(1،"boot-demo-default IMAGE QEMU | ide | verify-legacy-components NEW_DIR")
     أد_سطر(1،"verify-target-runtime TARGET RUNNER SEED NEW_DIR | verify-i386-seed-host NEW_DIR | verify-i386-seed-target QEMU GENERATION NEW_DIR | verify-i386-raw-host NEW_DIR | verify-i386-raw-target QEMU SEED NEW_DIR | verify-linux-apps TARGET RUNNER SEED NEW_DIR | verify-source-read NEW_DIR | verify-linux-cli TARGET RUNNER SEED NEW_DIR | build-emulator-i386 RUNNER NEW_DIR | build-bios-apps-i386 RUNNER NEW_DIR")
     أد_سطر(1،"build-linux-guest NEW_DIR | verify-linux-guest BZIMAGE QEMU NEW_DIR | verify-logic-target TARGET RUNNER NEW_DIR")
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
@@ -799,6 +801,21 @@
             أد_خطأ_وسائط()
         نهاية
         أد_ترجمة_هدف(أ1،أ2،أ3،أد_وس(من+4)،أد_وس(من+5))
+    وإلا إن أد_مساوي(أمره،"ide")
+        إن ن!=0
+            أد_خطأ_وسائط()
+        نهاية
+        أد_سطر(1،"https://github.com/LeaderX404/Burhan-IDE")
+    وإلا إن أد_مساوي(أمره،"boot-demo-default")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_إقلاع_تجربة(أد_من_جذر("examples/sovereign.برهان")،أ1،أ2،1)
+    وإلا إن أد_مساوي(أمره،"verify-legacy-components")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_بدائل(أ1)
     وإلا إن أد_مساوي(أمره،"boot-demo")
         إن ن<3 أو ن>4
             أد_خطأ_وسائط()
