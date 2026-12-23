@@ -6,20 +6,20 @@
 *.stage1 text eol=lf linguist-generated=true
 
 # Keep the mixed-line-ending test fixture byte exact.
-tests/native/runtime-06.input.txt -text -diff
+اختبارات/أصلي/تشغيل-06.دخل.txt -text -diff
 
 # Byte-exact emulator transport, including empty final output stream lines.
-tests/native/rv32-emulator/*.in -text -diff
-tests/native/rv32-emulator/*.out -text -diff
+اختبارات/أصلي/ريسك32-محاكي/*.in -text -diff
+اختبارات/أصلي/ريسك32-محاكي/*.out -text -diff
 
 # Raw BIOS serial and disk fixtures: CRLF, empty output and final LF are data.
-tests/native/bios/*.in -text -diff
-tests/native/bios/*.out -text -diff
+اختبارات/أصلي/بيوس/*.in -text -diff
+اختبارات/أصلي/بيوس/*.out -text -diff
 
 # Logic golden traces preserve trailing spaces in padded proposition labels.
-tests/native/logic-golden.expected.txt whitespace=-blank-at-eol
+اختبارات/أصلي/منطق-مرجعي.متوقع.txt whitespace=-blank-at-eol
 
 # RSA-PSS approval vectors are hexadecimal signature data, not SML signature source.
-tests/native/approvals/boundary.sig linguist-detectable=false
-tests/native/approvals/sovereign.sig linguist-detectable=false
-tests/native/approvals/technical.sig linguist-detectable=false
+اختبارات/أصلي/موافقات/حدود.sig linguist-detectable=false
+اختبارات/أصلي/موافقات/سيادي.sig linguist-detectable=false
+اختبارات/أصلي/موافقات/تقني.sig linguist-detectable=false

@@ -35,6 +35,6 @@ sha256sum -c SHA256SUMS
 
 ## نطاق الاعتماد
 
-هذا تأهيل محلي لحزمة Linux x86-64 ولقطة المصدر، وليس إثباتًا لتشغيل WSL أو العتاد الفعلي أو إعادة بناء Wasm عبر المفسر الأصلي أو نجاح CI لجميع الأهداف. [محرّر برهان](../../docs/IDE.md) مشروع مستقل لم يُتح للعامة حتى تاريخ التحقق؛ تشغيل اللغة من الطرفية متاح.
+هذا تأهيل محلي لحزمة Linux x86-64 ولقطة المصدر، وليس إثباتًا لتشغيل WSL أو العتاد الفعلي أو إعادة بناء Wasm عبر المفسر الأصلي أو نجاح CI لجميع الأهداف. [محرّر برهان](../../توثيق/محرر.md) مشروع مستقل لم يُتح للعامة حتى تاريخ التحقق؛ تشغيل اللغة من الطرفية متاح.
 
 **English:** The Linux x86-64 starter was downloaded and tested without authentication. It was reproduced byte-for-byte from the public source checkout. Compare the SHA-256 digests before extraction. The separate IDE and other targets have distinct availability and qualification gates.

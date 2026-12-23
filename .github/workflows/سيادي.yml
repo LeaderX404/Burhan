@@ -1,0 +1,80 @@
+name: Burhan sovereign compiler paths
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Runner preflight
+        run: uname -a; test "$(uname -m)" = x86_64
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - name: Burhan-only Linux generation proofs (no shell script)
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/i386"
+          env -i PATH=/not-present ./أدوات/برهان verify-target rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32"
+          env -i PATH=/not-present ./أدوات/برهان verify-target rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32i"
+          env -i PATH=/not-present ./أدوات/برهان verify-target arm64 /usr/bin/qemu-aarch64 "$RUNNER_TEMP/arm64"
+      - name: Independent numerical oracle, no skipped target cases
+        run: env -i PATH=/not-present ./أدوات/برهان verify-rv32-float "$RUNNER_TEMP/rv32i/g3" /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32-float"
+      - name: Actual native BIOS boot, VGA/A20/BFS and BRHAPP1
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-bios-native-stage1 /usr/bin/qemu-system-i386 "$RUNNER_TEMP/bios-stage1-native"
+          env -i PATH=/not-present ./أدوات/برهان verify-bios-native-apps /usr/bin/qemu-system-i386 "$RUNNER_TEMP/bios-apps-native"
+      - name: Independent i386 apps and kernel contracts
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-i386-raw-host "$RUNNER_TEMP/i386-raw-host"
+          env -i PATH=/not-present ./أدوات/برهان verify-i386-raw-target /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3/seed" "$RUNNER_TEMP/i386-raw"
+          env -i PATH=/not-present ./أدوات/برهان verify-linux-apps i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3/seed" "$RUNNER_TEMP/i386-apps"
+          env -i PATH=/not-present ./أدوات/برهان verify-i386-seed-host "$RUNNER_TEMP/i386-seed-host"
+          env -i PATH=/not-present ./أدوات/برهان verify-i386-seed-target /usr/bin/qemu-i386 "$RUNNER_TEMP/i386/g3" "$RUNNER_TEMP/i386-seed-target"
+      - name: Native RV32 app, file, CLI and strict cross-target contracts
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-rv32-legacy-host "$RUNNER_TEMP/rv32-legacy"
+          env -i PATH=/not-present ./أدوات/برهان verify-rv32-app-emulator "$RUNNER_TEMP/rv32-emulator-app"
+          env -i PATH=/not-present ./أدوات/برهان verify-linux-apps rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32/g3/seed" "$RUNNER_TEMP/rv32-apps"
+          env -i PATH=/not-present ./أدوات/برهان verify-linux-cli rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32/g3/seed" "$RUNNER_TEMP/rv32-cli"
+          env -i PATH=/not-present ./أدوات/برهان verify-linux-apps rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32i/g3/seed" "$RUNNER_TEMP/rv32i-apps"
+          env -i PATH=/not-present ./أدوات/برهان verify-linux-cli rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32i/g3/seed" "$RUNNER_TEMP/rv32i-cli"
+          env -i PATH=/not-present ./أدوات/برهان verify-rv32-wasm-apps /usr/bin/qemu-riscv32 "$RUNNER_TEMP/rv32i/g3/seed" "$RUNNER_TEMP/rv32-wasm-apps"
+      - name: Native Wasm and language logic (no skipped targets)
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-runtime wasm "$RUNNER_TEMP/wasm-runtime"
+          env -i PATH=/not-present ./أدوات/برهان verify-wasm "$RUNNER_TEMP/wasm-execution"
+          env -i PATH=/not-present ./أدوات/برهان verify-logic-target x64 native "$RUNNER_TEMP/logic-x64"
+          env -i PATH=/not-present ./أدوات/برهان verify-logic-target wasm native "$RUNNER_TEMP/logic-wasm"
+          env -i PATH=/not-present ./أدوات/برهان verify-logic-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/logic-i386"
+          env -i PATH=/not-present ./أدوات/برهان verify-logic-target rv32 /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32"
+          env -i PATH=/not-present ./أدوات/برهان verify-logic-target rv32i /usr/bin/qemu-riscv32 "$RUNNER_TEMP/logic-rv32i"
+  native-wasm-generations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Required complete generation proof with Burhan interpreter
+        run: env -i PATH=/not-present ./أدوات/برهان verify-wasm-generations "$RUNNER_TEMP/wasm-native"
+  native-wasm-cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Required cross generation with Burhan interpreter
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان rebuild-x64-wasm واسم/سيادي/بذرة1.wasm "$RUNNER_TEMP/wasm-x64-native"
+          cmp لينكس/إكس86_64/بذرة1 "$RUNNER_TEMP/wasm-x64-native/seed"

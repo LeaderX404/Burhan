@@ -1,2 +1,0 @@
-# Retained historical entry point. The production linker includes the transport.
-ارفض("خدمات الشبكة مدمجة في بذرة Linux/x86-64؛ استخدم tools/burhan rebuild SEED NEW_DIRECTORY دون محضّر منفصل")

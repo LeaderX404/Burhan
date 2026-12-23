@@ -1,0 +1,76 @@
+# Minimal x86-64 Linux PID 1 for the i386 seed proof. Built by Burhan.
+# This program runs only the fixture's compiled programs, with empty env.
+دالة أد_يلزم(شرط،وصف)
+    إن ليس شرط
+        أد_فشل(وصف)
+    نهاية
+نهاية
+دالة ضيف_تخطيط(جذر)
+    اجعل وحيد = أد_مسار(جذر،"alone")
+    أد_تحقق_بذرة(وحيد،"بذرة1")
+    اجعل ف = أد_فتح(أد_مسار(وحيد،"foo.برهان"))
+    أد_أغلق(ف)
+    أد_توقع(أد_مسار(وحيد،"expected")،أد_أضف_سطر("برهان 🌍"))
+    اجعل ف = أد_فتح(أد_مسار(جذر،"proof/تطبيقات/مترجم.برهان"))
+    أد_أغلق(ف)
+    اجعل ف = أد_فتح(أد_مسار(جذر،"proof/لينكس/إكس86/تشغيل.برهان"))
+    أد_أغلق(ف)
+نهاية
+دالة مدخل(أ)
+    ضع(536870912،536936448)
+    ضع(536870916،أ)
+    # A non-PID-1 process cannot mount filesystems or power off.
+    إن نداء(39،0،0،0)!=1
+        إن أد_عدد_وس()==3 و أد_مساوي(أد_وس(1)،"--verify-layout")
+            ضيف_تخطيط(أد_مطلق(أد_وس(2)))
+            أد_سطر(1،"PASS guest init fixture layout (not a boot)")
+            نداء(60،0،0،0)
+        نهاية
+        أد_فشل("guest init must be PID 1")
+    نهاية
+    أد_يلزم(نداء_خمسة(165،"devtmpfs"،"/dev"،"devtmpfs"،0،0)==0،"guest devtmpfs mount failed")
+    أد_يلزم(نداء_خمسة(165،"proc"،"/proc"،"proc"،0،0)==0،"guest proc mount failed")
+    اجعل هوية = أد_حجز(512)
+    أد_يلزم(نداء(63،هوية،0،0)==0،"guest uname failed")
+    أد_سطر(1،أد_وصل("guest kernel: "،هوية))
+    أد_سطر(1،أد_وصل("guest machine: "،هوية+260))
+    ضيف_تخطيط("")
+    # Linux's actual ELF32 loader must execute each child.
+    أد_يلزم(نداء(80،"/alone"،0،0)==0،"guest chdir /alone")
+    أد_أمر("/alone/بذرة1"،"foo.برهان"،0،0)
+    أد_خرج_أمر("/alone/foo.i386"،0،0،0،"/actual")
+    أد_قارن("/actual"،"/alone/expected")
+    أد_سطر(1،"برهان 🌍")
+    أد_يلزم(نداء(80،"/proof"،0،0)==0،"guest chdir /proof")
+    أد_أمر("/alone/بذرة1"،"لينكس/إكس86/ربط_بذرة.برهان"،"link"،0)
+    أد_أمر("/alone/بذرة1"،"لينكس/إكس86/ربط_نواة.برهان"،"link-core"،0)
+    أد_خرج_أمر("/proof/link-core"،"."،0،0،"نواة.برهان")
+    أد_أمر("/alone/بذرة1"،"نواة.برهان"،"core"،0)
+    أد_نفذ(أد_حجج("/proof/core"،0،0،0،0،0)،"لينكس/إكس86/تشغيل.برهان"،"runtime.hex"،0)
+    أد_خرج_أمر("/proof/link"،"."،"runtime.hex"،0،"مترجم.برهان")
+    أد_أمر("/alone/بذرة1"،"مترجم.برهان"،"seed2"،0)
+    أد_أمر("/proof/seed2"،"نواة.برهان"،"core2"،0)
+    أد_نفذ(أد_حجج("/proof/core2"،0،0،0،0،0)،"لينكس/إكس86/تشغيل.برهان"،"runtime2.hex"،0)
+    أد_قارن("runtime.hex"،"runtime2.hex")
+    أد_خرج_أمر("/proof/link"،"."،"runtime2.hex"،0،"compiler2.برهان")
+    أد_أمر("/proof/seed2"،"compiler2.برهان"،"seed3"،0)
+    أد_قارن("/alone/بذرة1"،"seed2")
+    أد_قارن("seed2"،"seed3")
+    أد_سطر(1،أد_وصل("بذرة1 SHA256: "،أد_هاش("/alone/بذرة1")))
+    أد_سطر(1،أد_وصل("seed2 SHA256: "،أد_هاش("seed2")))
+    أد_سطر(1،أد_وصل("seed3 SHA256: "،أد_هاش("seed3")))
+    أد_نفذ(أد_حجج("/proof/seed3"،"/alone/foo.برهان"،"-o"،"third"،0،0)،0،0،0)
+    أد_قارن("/alone/foo.i386"،"third")
+    أد_خرج_أمر("/proof/third"،0،0،0،"third.out")
+    أد_قارن("third.out"،"/alone/expected")
+    أد_سطر(1،"برهان 🌍")
+    أد_سطر(1،"BURHAN_GUEST_PASS")
+    نداء(162،0،0،0)
+    # Linux reboot magic constants and LINUX_REBOOT_CMD_POWER_OFF.
+    نداء_أربعة(169،-18751827،672274793،1126301404،0)
+    أد_فشل("guest poweroff failed")
+    أرجع 0
+نهاية
+دالة خدمة_آلة(ر)
+    أرجع 0
+نهاية
