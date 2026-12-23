@@ -12,9 +12,9 @@
 env -i PATH=/not-present ./tools/burhan verify-x64 /tmp/burhan-x64-check
 out="$(mktemp -d)"
 seed="$PWD/linux/x86_64/seed1"
-PATH=/not-present "$seed" tests/json.burhan -o "$out/json"
-PATH=/not-present "$seed" tests/stats.burhan -o "$out/stats"
-PATH=/not-present "$seed" stdlib/compatibility.burhan -o "$out/compatibility"
+PATH=/not-present "$seed" tests/json.برهان -o "$out/json"
+PATH=/not-present "$seed" tests/stats.برهان -o "$out/stats"
+PATH=/not-present "$seed" stdlib/compatibility.برهان -o "$out/compatibility"
 PATH=/not-present "$out/json"
 PATH=/not-present "$out/stats"
 PATH=/not-present "$out/compatibility"
@@ -26,8 +26,8 @@ PATH=/not-present "$out/compatibility"
 باستخدام المتغيرات `D` و`P` و`S` نفسها في الدليل:
 
 ```sh
-PATH=/not-present "$S" "$P/grades-server.burhan" -o "$D/grades-server"
-PATH=/not-present "$S" "$P/grades-client.burhan" -o "$D/grades-client"
+PATH=/not-present "$S" "$P/grades-server.برهان" -o "$D/grades-server"
+PATH=/not-present "$S" "$P/grades-client.برهان" -o "$D/grades-client"
 PATH=/not-present "$D/grades-server" 30818
 ```
 

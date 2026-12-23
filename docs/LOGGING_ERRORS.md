@@ -49,9 +49,9 @@
 
 ```sh
 out="$(mktemp -d)"
-PATH=/not-present ./linux/x86_64/seed1 tests/logging.burhan -o "$out/اختبار"
+PATH=/not-present ./linux/x86_64/seed1 tests/logging.برهان -o "$out/اختبار"
 PATH=/not-present "$out/اختبار"
-PATH=/not-present ./linux/x86_64/seed1 examples/logging.burhan -o "$out/المثال"
+PATH=/not-present ./linux/x86_64/seed1 examples/logging.برهان -o "$out/المثال"
 printf '%s\n' 'عطل' | PATH=/not-present "$out/المثال" >"$out/بيانات.json" 2>"$out/تشخيص"
 cat "$out/بيانات.json" "$out/تشخيص"
 ```

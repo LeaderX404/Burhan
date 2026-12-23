@@ -5,4 +5,4 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY . .
-ENTRYPOINT ["/workspace/tools/burhan", "boot-demo", "/workspace/examples/sovereign.burhan", "/workspace/burhan.img", "/usr/bin/qemu-system-i386", "--headless"]
+ENTRYPOINT ["/workspace/tools/burhan", "boot-demo", "/workspace/examples/sovereign.برهان", "/workspace/burhan.img", "/usr/bin/qemu-system-i386", "--headless"]

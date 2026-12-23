@@ -2,7 +2,7 @@
 
 يدعم برهان هدفين أصليين مستقلين: **Linux/RV32I** الصرف، وLinux/RV32IMFD
 للعتاد ذي امتدادات الضرب والقسمة والأعداد العشرية. يقرأ كلا المترجمين ملف
-`.burhan`، ويولدان ELF32 ثابت الربط مباشرة. لا يحتاج أي منهما إلى Rust أو C أو
+`.برهان`، ويولدان ELF32 ثابت الربط مباشرة. لا يحتاج أي منهما إلى Rust أو C أو
 GCC أو libgcc أو Python أو Node لإتمام الترجمة وتنفيذ البرنامج الأصلي.
 
 ## الاستخدام
@@ -10,9 +10,9 @@ GCC أو libgcc أو Python أو Node لإتمام الترجمة وتنفيذ �
 من جذر المستودع، على مضيف x86 مزوّد بـQEMU (اختبرنا QEMU 10.0.13):
 
 ```sh
-qemu-riscv32 -cpu rv32i riscv/rv32i/seed1 apps/qiyas.burhan /tmp/qiyas.riscv
+qemu-riscv32 -cpu rv32i riscv/rv32i/seed1 apps/qiyas.برهان /tmp/qiyas.riscv
 printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | qemu-riscv32 -cpu rv32i /tmp/qiyas.riscv
-qemu-riscv32 -cpu rv32i riscv/rv32i/seed1 examples/hello.burhan /tmp/hello.riscv
+qemu-riscv32 -cpu rv32i riscv/rv32i/seed1 examples/hello.برهان /tmp/hello.riscv
 qemu-riscv32 -cpu rv32i /tmp/hello.riscv
 ```
 
@@ -32,12 +32,12 @@ cmp riscv/rv32i/seed1 /tmp/rv32i-stage1/seed
 ./tools/burhan verify-target rv32i /usr/bin/qemu-riscv32 /tmp/rv32i-proof
 ```
 
-- `link_core.burhan` يربط المحلل المشترك ومرمّز RV32 مع مولّد
-  `word.burhan`، الذي يستبدل أوامر M بضرب وقسمة برمجيين.
-- `link_runtime.burhan` يربط مشغّل التطبيقات المشترك مع `soft_float.burhan`
+- `link_core.برهان` يربط المحلل المشترك ومرمّز RV32 مع مولّد
+  `word.برهان`، الذي يستبدل أوامر M بضرب وقسمة برمجيين.
+- `link_runtime.برهان` يربط مشغّل التطبيقات المشترك مع `soft_float.برهان`
   (IEEE-754 binary64، بما فيه الأعداد شبه الطبيعية، والتقريب ties-to-even).
   لا تُستخدم تعليمات F أو D.
-- `link_seed.burhan` يربط المحلل والمولّد وCLI ومغلف ELF والمشغّل الناتج.
+- `link_seed.برهان` يربط المحلل والمولّد وCLI ومغلف ELF والمشغّل الناتج.
 - `rebuild.sh` يستخدم البذرة الأصلية لإعادة بناء المصادر المرتبطة والنواة
   والمترجم. لا يكتفي بنسخ المشغّل المضمّن من البذرة.
 
@@ -61,7 +61,7 @@ cmp riscv/rv32i/seed1 /tmp/rv32i-stage1/seed
 التطبيقات الأصلية المدعومة. الأمر المكافئ الاختياري:
 
 ```sh
-./tools/burhan compile-target rv32i /usr/bin/qemu-riscv32 riscv/rv32i/seed1 apps/qiyas.burhan /tmp/qiyas.riscv
+./tools/burhan compile-target rv32i /usr/bin/qemu-riscv32 riscv/rv32i/seed1 apps/qiyas.برهان /tmp/qiyas.riscv
 ```
 
 بوابتا `verify-rv32-legacy-host` و`verify-rv32-app-emulator`

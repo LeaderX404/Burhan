@@ -2,7 +2,7 @@
 
 These are test-only RSA-2048 public moduli and PSS signatures generated
 using Node's independent cryptographic implementation with the protocol
-message in packages/control/approvals.burhan and the pinned Agent.md.
+message in packages/control/approvals.برهان and the pinned Agent.md.
 No private keys were saved. These values do not confer any real approval.
 The native suite uses the fixed vectors to test exact intent, role ordering,
 distinct keys, expiry and tamper rejection with no external signing runtime.

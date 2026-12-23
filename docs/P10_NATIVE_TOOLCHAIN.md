@@ -2,7 +2,7 @@
 
 الأساس: main بعد PR #57. لم نُعد بناء خدمات P9 أو نغيّر البذور.
 `tools/burhan` أصبح ELF64 ثابتًا (x86-64/Linux) بدل الغلاف POSIX Shell.
-مصدره `tools/native/{host,hash,tests,release,driver}.burhan`. يعاد توليده باستخدام
+مصدره `tools/native/{host,hash,tests,release,driver}.برهان`. يعاد توليده باستخدام
 مولّد نواة الكلمات ورابط ELF اللذين كانا موجودين قبل P10.
 
 ## التنفيذ

@@ -15,7 +15,7 @@ sha256sum -c stdlib/SHA256SUMS
 لتشغيل فحص التوافق، استخدم تنفيذية برهان التي تتضمن المكتبة 0.1.0:
 
 ```sh
-burhan_logic_engine run stdlib/compatibility.burhan
+burhan_logic_engine run stdlib/compatibility.برهان
 ```
 
 الخرج المنتظر:

@@ -64,7 +64,7 @@ jobs:
           env -i PATH=/not-present ./tools/burhan verify-rv32-legacy-host "$RUNNER_TEMP/rv32-legacy"
           env -i PATH=/not-present ./tools/burhan verify-rv32-app-emulator "$RUNNER_TEMP/rv32-emulator-app"
       - name: Original image geometry (no shell script)
-        run: env -i PATH=/not-present ./tools/burhan bios-image examples/sovereign.burhan "$RUNNER_TEMP/burhan.img" --vga
+        run: env -i PATH=/not-present ./tools/burhan bios-image examples/sovereign.برهان "$RUNNER_TEMP/burhan.img" --vga
   legacy-wasm:
     runs-on: ubuntu-24.04
     timeout-minutes: 180

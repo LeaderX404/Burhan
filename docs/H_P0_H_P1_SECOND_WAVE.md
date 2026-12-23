@@ -6,7 +6,7 @@
 ## التنفيذ
 
 - توسع صرف المخاطب في المضارع المرفوع والمنصوب ولواصق المفعول والإحالة.
-  اختبار مستقل في `tests/na7w_morphology_wide.burhan` يثبت 1040 حزمة
+  اختبار مستقل في `tests/na7w_morphology_wide.برهان` يثبت 1040 حزمة
   متميزة في 16 مجموعة معزولة (65 حالة لكل مجموعة). هذا توسع كثيف في
   الإحالة خصوصًا، وليس إثبات انتشار الألف شكل على عشر عائلات مستقلة.
 - ثماني عائلات تركيب دلالي إضافية: طول النص، عد الكلمات، الدمج، العكس،
@@ -59,9 +59,9 @@
 رفض ساكن وديناميكي. اختبار مستقل للبروتوكول المصنف:
 
 ```sh
-./tools/burhan compile tests/na7w_test_link.burhan /tmp/link-typed
-/tmp/link-typed apps/na7w.burhan tests/na7w_typed_dialog.burhan > /tmp/typed-test.burhan
-./tools/burhan compile /tmp/typed-test.burhan /tmp/typed-test
+./tools/burhan compile tests/na7w_test_link.برهان /tmp/link-typed
+/tmp/link-typed apps/na7w.برهان tests/na7w_typed_dialog.برهان > /tmp/typed-test.برهان
+./tools/burhan compile /tmp/typed-test.برهان /tmp/typed-test
 /tmp/typed-test
 ```
 
@@ -93,9 +93,9 @@ KiB. القياس تحت حمل اختبارات متزامنة، لذلك لا 
 المُربِط نفسه، في عشر عمليات مستقلة بحد 50 حالة:
 
 ```sh
-./tools/burhan compile tests/na7w_test_link.burhan /tmp/link-evaluation
-/tmp/link-evaluation apps/na7w.burhan tests/na7w_synthetic_eval.burhan > /tmp/evaluation.burhan
-./tools/burhan compile /tmp/evaluation.burhan /tmp/evaluation
+./tools/burhan compile tests/na7w_test_link.برهان /tmp/link-evaluation
+/tmp/link-evaluation apps/na7w.برهان tests/na7w_synthetic_eval.برهان > /tmp/evaluation.برهان
+./tools/burhan compile /tmp/evaluation.برهان /tmp/evaluation
 /tmp/evaluation tests/na7w_synthetic_evaluation.json 0
 ```
 
@@ -155,8 +155,8 @@ KiB. القياس تحت حمل اختبارات متزامنة، لذلك لا 
 IR 113 و356 بايت على الترتيب. ليس هذا إثبات تحسين عام أو تعميمًا
 للأنواع أو سلامة أثر خارجي.
 
-أضيفت طبقة المعاملة الأصلية `apps/na7w_transaction.burhan`،
-يولّد `tools/native/na7w_transaction_link.burhan` التطبيق الموسّع
+أضيفت طبقة المعاملة الأصلية `apps/na7w_transaction.برهان`،
+يولّد `tools/native/na7w_transaction_link.برهان` التطبيق الموسّع
 من النواة نفسها، دون رفع حد BIOS البالغ 192 KiB. يدعم
 `@burhan-transaction-preview-v2` فرق الحالة ورمز موافقة مطابقًا
 للمقصد والحالة والأثر، و`@burhan-transaction-v2` الرفض عند اختلاف
@@ -207,5 +207,5 @@ IR 113 و356 بايت على الترتيب. ليس هذا إثبات تحسين
 
 ### إصلاح بوابة Wasm → x86-64
 
-كشف المرجع المستقل التاريخي أن بناء رابط x64 ومشغله وملف المترجم يطابق نواتج البناء الأصلية، لكن ترجمة مصدر bootstrap توقفت عند عدم تعريف `رمز_محرف`. هذا عطل في ربط واجهة الهدف، لا في منطق Unicode نفسه. يربط Wasm الآن خدمتي scalar 69 و66 من الملف القائم `linux/x86_64/unicode.burhan`؛ لا يُضاف نظام ملفات أو شبكة أو تنفيذ تشفير أو محوّل محارف جديد. لا تغيّر لبذرة x86-64. يمنع اختبار `wasm-main.burhan` الانحدار ويختبر ASCII وC1 والمحارف العربية وخارج BMP، مع رفض surrogate والقيم خارج المجال. طابق المرجع التاريخي المستقل انبعاث hello من المترجم العابر ببصمة `28a4843dd8f8dd8d23ab92b6f950b67f53650fdd0c90fcfecb8ef92084a89151`؛ حُدثت البصمة المثبتة ولم يُحذف الفحص.
+كشف المرجع المستقل التاريخي أن بناء رابط x64 ومشغله وملف المترجم يطابق نواتج البناء الأصلية، لكن ترجمة مصدر bootstrap توقفت عند عدم تعريف `رمز_محرف`. هذا عطل في ربط واجهة الهدف، لا في منطق Unicode نفسه. يربط Wasm الآن خدمتي scalar 69 و66 من الملف القائم `linux/x86_64/unicode.برهان`؛ لا يُضاف نظام ملفات أو شبكة أو تنفيذ تشفير أو محوّل محارف جديد. لا تغيّر لبذرة x86-64. يمنع اختبار `wasm-main.برهان` الانحدار ويختبر ASCII وC1 والمحارف العربية وخارج BMP، مع رفض surrogate والقيم خارج المجال. طابق المرجع التاريخي المستقل انبعاث hello من المترجم العابر ببصمة `28a4843dd8f8dd8d23ab92b6f950b67f53650fdd0c90fcfecb8ef92084a89151`؛ حُدثت البصمة المثبتة ولم يُحذف الفحص.
 قورنت وحدة hello الجديدة كذلك بانبعاث بذرة Wasm المنفذة بالمفسر السيادي، فطابقت المرجعين. طابقت نسختا مدير البناء المعاد توليده البصمة `61821334255d5a1c15082bf120c2821d46591866d45e528645d3b1a68686f03e`. اجتازت البذرة السابقة لإصلاح Unicode إعادة الإنتاج عبر الجيلين التاليين في المضيف التاريخي المستقل (وليست بوابة المفسر السيادي). أعيد إطلاق بوابتي الاستضافة الذاتية والبناء العابر بالمفسر السيادي بالبذرة المصححة؛ لا تُعدان ناجحتين قبل نهاية مقارنة الأثر.

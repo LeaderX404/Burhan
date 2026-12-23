@@ -14,26 +14,26 @@
 أما مسار ELF32 فيتطلب بذرة Linux الموجودة في المستودع وQEMU user (أو ضبط
 `BURHAN_NATIVE_I386=1` على Linux الذي يدعم i386). ينشئ المجلد الجديد
 ولا يستعمل مترجمًا أو مجمّعًا أو رابطًا خارجيًا. Shell يمرر المصادر والبايتات.
-`link.burhan` يربط نواة الكلمات الخام الموجودة، ويضيف عمليات بتية عامة؛
-`machine.burhan` يفك ترميز تعليمات الضيف؛ `devices.burhan` ينفّذ الأجهزة
-الافتراضية؛ `host.burhan` يقرأ الملف وينقل البيانات إلى الضيف ويتحقق من
-الخرج عبر `brh1.burhan`؛ `wrap.burhan` يولّد ترويسة ELF32 مستقلة؛ يستخدم هدف x64 رابط ELF64 الموجود في P1 وطبقة نداءات نظام صغيرة في `system_x64.burhan`. جميعها مصادر برهان.
+`link.برهان` يربط نواة الكلمات الخام الموجودة، ويضيف عمليات بتية عامة؛
+`machine.برهان` يفك ترميز تعليمات الضيف؛ `devices.برهان` ينفّذ الأجهزة
+الافتراضية؛ `host.برهان` يقرأ الملف وينقل البيانات إلى الضيف ويتحقق من
+الخرج عبر `brh1.برهان`؛ `wrap.برهان` يولّد ترويسة ELF32 مستقلة؛ يستخدم هدف x64 رابط ELF64 الموجود في P1 وطبقة نداءات نظام صغيرة في `system_x64.برهان`. جميعها مصادر برهان.
 
 ## تشغيل
 
 ```sh
 e=/tmp/burhan-x86/x86emu
 seed=src/bin/bootstrap_compiler.bin
-qemu-i386 "$e" compile "$seed" compiler.burhan /tmp/seed2.bin
-qemu-i386 "$e" compile /tmp/seed2.bin compiler.burhan /tmp/seed3.bin
+qemu-i386 "$e" compile "$seed" compiler.برهان /tmp/seed2.bin
+qemu-i386 "$e" compile /tmp/seed2.bin compiler.برهان /tmp/seed3.bin
 cmp "$seed" /tmp/seed2.bin
 cmp /tmp/seed2.bin /tmp/seed3.bin
 sha256sum "$seed" /tmp/seed2.bin /tmp/seed3.bin
-qemu-i386 "$e" compile /tmp/seed3.bin examples/sovereign.burhan /tmp/sovereign.bin
+qemu-i386 "$e" compile /tmp/seed3.bin examples/sovereign.برهان /tmp/sovereign.bin
 qemu-i386 "$e" run /tmp/sovereign.bin
-qemu-i386 "$e" asm "$seed" examples/hello.burhan > /tmp/hello.bin
-qemu-i386 "$e" asm-text "$seed" examples/hello.burhan
-qemu-i386 "$e" check "$seed" examples/hello.burhan
+qemu-i386 "$e" asm "$seed" examples/hello.برهان > /tmp/hello.bin
+qemu-i386 "$e" asm-text "$seed" examples/hello.برهان
+qemu-i386 "$e" check "$seed" examples/hello.برهان
 ```
 
 كل جيل خام حجمه 13420 بايت، وبصمته المثبتة:
@@ -79,7 +79,7 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
 - يعمل موزع INT 31h لحزم BRHAPP1 في مشغّل Linux/x86-64 فقط
   ([P3](../../docs/P3_RUST_MIGRATION.md))؛ لا يتيح المضيف الخام هذه المقاطعة. خدمة
   `بايتات_التجميع()` (57) متاحة الآن داخل تطبيقات Linux/x86-64 الأصلية،
-  بما فيها `apps/asm.burhan`؛ لم تُنقل إلى كل الأهداف الأخرى.
+  بما فيها `apps/asm.برهان`؛ لم تُنقل إلى كل الأهداف الأخرى.
 - لا تُنفّذ الحزم BRHN المشفّرة أو INT 99h. حزم BRHAPP1 تعمل في
   [BIOS التطبيقات](../../bios/i386/apps/README.md) ومشغّل Linux/x86-64.
 - اختبارات التكافؤ الحالية تقارن بذورًا مثبتة ومخرجات QEMU المستقلة
@@ -93,7 +93,7 @@ x86emu state PAYLOAD [SOURCE|-] [LIMIT] [SCAN|-] [DISK]
 يستخدم `./tools/burhan` محاكي برهان القائم مباشرة (لا Node ولا Shell):
 
 ```sh
-./tools/burhan --run-stage1 examples/sovereign.burhan
+./tools/burhan --run-stage1 examples/sovereign.برهان
 ./tools/burhan --self-host /tmp/stage1.bin
 ./tools/burhan verify-stage1 /tmp/stage1-qualification
 ```

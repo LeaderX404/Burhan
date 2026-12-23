@@ -36,9 +36,9 @@
 
 ```sh
 out="$(mktemp -d)"
-PATH=/not-present ./linux/x86_64/seed1 tests/json.burhan -o "$out/اختبار"
+PATH=/not-present ./linux/x86_64/seed1 tests/json.برهان -o "$out/اختبار"
 PATH=/not-present "$out/اختبار"
-PATH=/not-present ./linux/x86_64/seed1 examples/json.burhan -o "$out/مثال"
+PATH=/not-present ./linux/x86_64/seed1 examples/json.برهان -o "$out/مثال"
 printf '%s\n' '{"اسم":"ليلى","قيم":[null,true,12]}' | PATH=/not-present "$out/مثال"
 ```
 

@@ -6,26 +6,26 @@
 
 ## ما كان موجودًا قبل هذه المرحلة
 
-- `riscv/emulator.burhan`: محاكي RV32I مكتوب أصلًا ببرهان؛ لم نعد تنفيذه.
-- `bios/i386/build.burhan` و`bios/i386/apps/`: مولّدات BIOS مستقلة؛ يُستدعى المولّد الموجود بدل تكراره.
+- `riscv/emulator.برهان`: محاكي RV32I مكتوب أصلًا ببرهان؛ لم نعد تنفيذه.
+- `bios/i386/build.برهان` و`bios/i386/apps/`: مولّدات BIOS مستقلة؛ يُستدعى المولّد الموجود بدل تكراره.
 - `linux/x86_64/seed1` وخلفيته: مترجم ومشغّل أصليان ببرهان. يُعاد استعمال مولّد نواة الكلمات وELF64 لبناء مشغّل الضيف.
-- `compiler.burhan` وبذرة Stage-1 الموجودة في `src/bin/bootstrap_compiler.bin`: بقيا دون تغيير.
+- `compiler.برهان` وبذرة Stage-1 الموجودة في `src/bin/bootstrap_compiler.bin`: بقيا دون تغيير.
 
 ## مسار التشغيل الجديد
 
-`x86/emulator.burhan` نموذج CPU مسطّح للحمولة x86-32. يحمّل البذرة إلى 0x100000، والمصدر إلى 0x40000، ويستخرج سجل BRH1 والخرج من 0x70000. تتولى برهان فك التعليمات والسجلات ومعاملات ModRM/SIB والمكدس والأعلام والانتقالات والذاكرة وإخراج INT 30h. لا ينفّذ المعالج المضيف شيفرة الضيف مباشرة. يستخدم مشغّلًا أصليًا تولّده برهان، وحدود RAM (2 MiB) والوقود والخرج، ويرفض تعليمات غير مدعومة ومقاطعات غير INT 20h/30h. لا يُدّعى دعم ISA x86-32 كاملة.
+`x86/emulator.برهان` نموذج CPU مسطّح للحمولة x86-32. يحمّل البذرة إلى 0x100000، والمصدر إلى 0x40000، ويستخرج سجل BRH1 والخرج من 0x70000. تتولى برهان فك التعليمات والسجلات ومعاملات ModRM/SIB والمكدس والأعلام والانتقالات والذاكرة وإخراج INT 30h. لا ينفّذ المعالج المضيف شيفرة الضيف مباشرة. يستخدم مشغّلًا أصليًا تولّده برهان، وحدود RAM (2 MiB) والوقود والخرج، ويرفض تعليمات غير مدعومة ومقاطعات غير INT 20h/30h. لا يُدّعى دعم ISA x86-32 كاملة.
 
 ملف `x86/run.mjs` ينقل الإطارات الثنائية ويفحص سجل BRH1؛ لا يحاكي أي تعليمة ولا يترجم المصدر. يرفض المصدر المحتوي على NUL والخرج المتناقض ولا يستبدل مخرجًا موجودًا. كانت `tools/burhan.mjs` نقطة دخول واحدة للأدوات المنقولة، تعيد استخدام مترجم التطبيقات الحالي. يحتاج Linux/x86-64 وNode للتنسيق، ولا يحتاج Rust أو Cargo أو GCC أو QEMU. تقاعد ذلك الغلاف في P11 ويُستدعى `tools/burhan` مباشرة الآن. مدخل CLI التاريخي `x86/run.mjs` يفوّض أوامر Stage-1 إلى ELF الأصلي، وتبقى دوال BXM1 فيه مرجعًا مستقلاً للاختبارات.
 
 ```sh
-./tools/burhan check examples/programs/grades.burhan
-./tools/burhan compile apps/qiyas.burhan /tmp/qiyas
-./tools/burhan run apps/qiyas.burhan
-./tools/burhan --run-stage1 examples/sovereign.burhan
-./tools/burhan --emit-stage1 examples/sovereign.burhan /tmp/sovereign.bin
-printf 'احمل 5 في المسجل_الأول\n' | ./tools/burhan run apps/asm.burhan
+./tools/burhan check examples/programs/grades.برهان
+./tools/burhan compile apps/qiyas.برهان /tmp/qiyas
+./tools/burhan run apps/qiyas.برهان
+./tools/burhan --run-stage1 examples/sovereign.برهان
+./tools/burhan --emit-stage1 examples/sovereign.برهان /tmp/sovereign.bin
+printf 'احمل 5 في المسجل_الأول\n' | ./tools/burhan run apps/asm.برهان
 ./tools/burhan --self-host
-./tools/burhan --bios-image examples/sovereign.burhan /tmp/sovereign.img --run
+./tools/burhan --bios-image examples/sovereign.برهان /tmp/sovereign.img --run
 sh scripts/verify_p1.sh
 ```
 
@@ -37,7 +37,7 @@ sh scripts/verify_p1.sh
 - اختبار ميزانية التعليمات وحدود الذاكرة ورفض المقاطعات والتعليمة غير المدعومة.
 - رفض BRH1 المزيّف، واختبار المصدر غير الصالح، وتحقق البايتات والخرج العربي.
 - أربعة أمثلة القبول القديمة بقيمة العداد الفعلية، لا مجرد رمز خروج.
-- إعادة ترجمة `compiler.burhan` ثلاث مرات: Seed-1 == Seed-2 == Seed-3 == Seed-4.
+- إعادة ترجمة `compiler.برهان` ثلاث مرات: Seed-1 == Seed-2 == Seed-3 == Seed-4.
 - صورتا BIOS متطابقتان بايتًا، توقيع 55AA، وحمولة البذرة الفعلية.
 - `run_tests.sh` و`scripts/verify.sh` يشغّلان البوابات ذاتية الاستضافة افتراضيًا. تبقى `--legacy-rust` صريحة لاختبارات المرجع القديمة؛ لا تُحذف تغطية الأجهزة قبل نقلها.
 
@@ -47,7 +47,7 @@ sh scripts/verify_p1.sh
 
 ## امتداد دعم الأجهزة (دمج #48)
 
-كان `x86/emulator.burhan` المسار المسطح الخفيف للأوامر القائمة؛ حل محرك الأجهزة محله في P2 مع الحفاظ على بروتوكول BXM1.
+كان `x86/emulator.برهان` المسار المسطح الخفيف للأوامر القائمة؛ حل محرك الأجهزة محله في P2 مع الحفاظ على بروتوكول BXM1.
 يضيف [مسار الأجهزة](../x86/emulator/README.md) حالة VGA وIRQ1 وATA/PIO
 وعقد snapshot مستقلًا. يُبنى على Linux/x86-64 أيضًا بالنواة الأصلية نفسها،
 وتبقى صيغة i386 متاحة. يُشغّل اختبار الأجهزة ضمن P1؛ اختبار الإقلاع

@@ -29,9 +29,9 @@
 
 ```sh
 out="$(mktemp -d)"
-PATH=/not-present ./linux/x86_64/seed1 tests/stats.burhan -o "$out/اختبار"
+PATH=/not-present ./linux/x86_64/seed1 tests/stats.برهان -o "$out/اختبار"
 PATH=/not-present "$out/اختبار"
-PATH=/not-present ./linux/x86_64/seed1 examples/stats.burhan -o "$out/مثال"
+PATH=/not-present ./linux/x86_64/seed1 examples/stats.برهان -o "$out/مثال"
 PATH=/not-present "$out/مثال"
 ```
 

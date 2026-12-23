@@ -58,12 +58,12 @@ cargo test --all-targets --features unit-tests
 
 | الوحدة القديمة | المستدعي والعقد المتبقي | البديل الحالي / شرط الحذف |
 |---|---|---|
-| mmu.rs | baremetal_compat.rs يستدعي build_page_fault_entry وbuild_page_fault_resolver ويستعمل حدود الصفحات ومخزون الإطارات؛ نموذج AbjadPageFaultHandler عام، وليس كل مساراته جزءًا من تشغيل التطبيقات الحالي | ذاكرة القيم في linux/x86/runtime.burhan وذاكرة محاكي x86 لا تثبت paging أو سياسة الاستبدال. يلزم اختبار مستقل لحدود الصفحات، الحماية، استنفاد الإطارات، عدم اختلاق البيانات، وتكافؤ معالج الخلل الحقيقي قبل تقاعد المسار. |
+| mmu.rs | baremetal_compat.rs يستدعي build_page_fault_entry وbuild_page_fault_resolver ويستعمل حدود الصفحات ومخزون الإطارات؛ نموذج AbjadPageFaultHandler عام، وليس كل مساراته جزءًا من تشغيل التطبيقات الحالي | ذاكرة القيم في linux/x86/runtime.برهان وذاكرة محاكي x86 لا تثبت paging أو سياسة الاستبدال. يلزم اختبار مستقل لحدود الصفحات، الحماية، استنفاد الإطارات، عدم اختلاق البيانات، وتكافؤ معالج الخلل الحقيقي قبل تقاعد المسار. |
 | baremetal_compat.rs | mujammi.rs، ومترجم ELF/القطاع التاريخي؛ AbjadMMU وAbjadPageTable وتخطيط المتغيرات والجذور والأوزان | مولدات ELF الأصلية لا تعيد تلقائيًا إنتاج خريطة Abjad التاريخية. قارن العناوين، الأذونات، حدود BSS والتصادمات وفق العقد أو اعتمد تقاعد هذا العقد صراحة. |
-| encoder.rs | baremetal_compat.rs (Resolver وencode_to_bytes)، bfs.rs وshell.rs (calculate_abjad)، emulator.rs (is_cipher_payload وseal_payload وunseal_payload) | ترميز التعليمات في apps/asm.burhan وخلفيات المعماريات؛ أبجد في bios/i386/apps/bfs.burhan وخدمات Linux/x64. يلزم مقارنة البايتات للترميز التاريخي والرموز المتكررة والنطاقات المرفوضة. |
+| encoder.rs | baremetal_compat.rs (Resolver وencode_to_bytes)، bfs.rs وshell.rs (calculate_abjad)، emulator.rs (is_cipher_payload وseal_payload وunseal_payload) | ترميز التعليمات في apps/asm.برهان وخلفيات المعماريات؛ أبجد في bios/i386/apps/bfs.برهان وخدمات Linux/x64. يلزم مقارنة البايتات للترميز التاريخي والرموز المتكررة والنطاقات المرفوضة. |
 | morphology.rs | encoder.rs يستدعي الاشتقاق الصرفي والتحقق من الجذور والأوزان | وجود patterns أو نحو لا يثبت نفس نواتج الاشتقاق؛ يلزم متجهات اختبار لجميع الأوزان والحالات غير الصالحة. |
 | chemistry.rs / fission.rs | fission.rs يستعمل ChemicalSystem؛ mmu.rs يستدعي مسار تجزئة المهمة، وbaremetal_compat.rs يترجم صيغة fission | واجهات عامة وتجارب تاريخية مترابطة؛ ليست شرطًا لبناء تطبيقات برهان الأصلية. تعامل معها كعقود مستقلة أو تقاعد رسمي، لا باعتبارها بديلًا مثبتًا من القوائم والدوال. |
-| boot_sector.rs / font.rs / keyboard.rs / shell.rs | main.rs وburhan_bootstrap، محاكي الأجهزة، baremetal_compat؛ صدفة IRQ1 وحفظ الصورة القديمة | bios/i386/build.burhan وbios/i386/apps وx86/emulator/؛ اختبر الصورة القديمة وreal-mode والصدفة كاملة، لا VGA وATA وحدهما. |
+| boot_sector.rs / font.rs / keyboard.rs / shell.rs | main.rs وburhan_bootstrap، محاكي الأجهزة، baremetal_compat؛ صدفة IRQ1 وحفظ الصورة القديمة | bios/i386/build.برهان وbios/i386/apps وx86/emulator/؛ اختبر الصورة القديمة وreal-mode والصدفة كاملة، لا VGA وATA وحدهما. |
 | bfs.rs | main.rs وboot_sector.rs وshell.rs وemulator.rs وbaremetal_compat.rs | BFS1 على BIOS وLinux/x64؛ قارن القطاعات وحالات الخطأ والعقد القديم للقرص. |
 | emulator.rs / guest.rs | main.rs وburhan_bootstrap، app/package.rs، boot_sector.rs وshell.rs | x86/emulator/ وStage-1 service وBRHAPP1 على x64؛ لا تكافؤ كامل للواجهات أو التعليمات والأجهزة التاريخية. |
 | mujammi.rs / elf_builder.rs | burhan_bootstrap ومترجم/محاكي المسار التاريخي | الخلفيات الأصلية تعيد توليد البذور؛ لا تثبت كل صيغة تاريخية. |
@@ -77,7 +77,7 @@ BRHN غلاف تاريخي مختلف عن حزمة التطبيقات BRHAPP1؛
 يستخدم اشتقاقًا صرفيًا وجذرًا ثلاثيًا وبصمات checksum غير مُفتاحية.
 النجاح في اختبار الاستعادة أو رفض تلف عشوائي لا يثبت التوثيق التشفيري
 أو السرية. لا يُستخدم هذا الغلاف لحماية أسرار أو طبقة التحكم، ولا يُعلن
-تكافؤه مع تشفير موثق. المحرك الأصلي x86/emulator/host.burhan يرفض BRHN
+تكافؤه مع تشفير موثق. المحرك الأصلي x86/emulator/host.برهان يرفض BRHN
 صراحة، وذلك حد صحيح وليس عطلًا ينبغي تجاوزه. لا يؤدي دعم BRHAPP1 إلى
 فتح BRHN أو تفعيل INT 99h. لا تُعدّل Agent.md أو طبقة التحكم في هذه المرحلة.
 
@@ -117,7 +117,7 @@ BIOS. تشمل التغطية: ALU، حدود الذاكرة وModRM/SIB، ال�
   مصدر Rust أو Cargo أو workflow يعتمد عليه.
 - اختبار Seed-4 من Seed-3 ومصدر منقول، ورفض المصدر المفقود والبذرة
   التالفة دون fallback. تلميحات Stage-1 المخصصة حسب نوع الأمر
-  في `x86/emulator/host.burhan` مع خمس حالات رفض.
+  في `x86/emulator/host.برهان` مع خمس حالات رفض.
 - إصلاح تقطع آخر بايت COM1 قبل debug-exit في محمّل BIOS؛ تفريغ
   UART قبل إنهاء التنفيذ أو إعلان جاهزية VGA، واختبار تكرار الخرج.
 - فصل QEMU_AARCH64 عن اختبار الترجمة المتقاطعة الذي ينفّذ بذرة x64،

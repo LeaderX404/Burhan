@@ -10,8 +10,8 @@
 من جذر برهان على Linux x86-64، استخدم مسارات خرج جديدة غير موجودة:
 
 ```text
-env -i PATH=/not-present ./linux/x86_64/seed1 ecosystem/nasij/main.burhan -o /tmp/nasij
-env -i PATH=/not-present ./linux/x86_64/seed1 ecosystem/nasij/tests.burhan -o /tmp/nasij-tests
+env -i PATH=/not-present ./linux/x86_64/seed1 ecosystem/nasij/main.برهان -o /tmp/nasij
+env -i PATH=/not-present ./linux/x86_64/seed1 ecosystem/nasij/tests.برهان -o /tmp/nasij-tests
 env -i PATH=/not-present /tmp/nasij-tests
 /tmp/nasij validate ecosystem/nasij/fixtures/catalog.json
 /tmp/nasij plan ecosystem/nasij/fixtures/catalog.json app

@@ -7,7 +7,7 @@
 
 ```sh
 ./tools/burhan build-wasm-runner /tmp/burhan-wasm-host
-./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.burhan /tmp/hello.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.برهان /tmp/hello.wasm
 ./tools/burhan run-wasm /tmp/hello.wasm
 ./tools/burhan verify-wasm /tmp/burhan-wasm-verification
 ./tools/burhan verify-runtime wasm /tmp/burhan-wasm-runtime

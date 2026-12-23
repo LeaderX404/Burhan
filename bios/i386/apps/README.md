@@ -43,9 +43,9 @@ Seed-3 مولّد الشيفرة الخام، ويعيد هذا المولّد �
 ```sh
 ./tools/burhan build-bios-apps /tmp/burhan-bios
 cd /tmp/burhan-bios
-printf '%s\n' 'اطبع_سطر "سيادة"' > hello.burhan
+printf '%s\n' 'اطبع_سطر "سيادة"' > hello.برهان
 # بناء قرص يشغّل المترجم الأصلي؛ مصدر التطبيق هو مدخله.
-qemu-i386 ./build runtime.hex seed1.hex hello.burhan compile.img --file
+qemu-i386 ./build runtime.hex seed1.hex hello.برهان compile.img --file
 qemu-system-i386 -machine pc,accel=tcg -m 128M -display none -monitor none \
   -net none -vga none -no-reboot -drive format=raw,file=compile.img \
   -serial stdio -device isa-debug-exit,iobase=0xf4,iosize=4 > hello.hex
@@ -61,7 +61,7 @@ qemu-system-i386 -machine pc,accel=tcg -m 128M -display none -monitor none \
 `--file` لتغذية تطبيق من COM1 مباشرة: الملف في هذه الحالة فارغ،
 وينهي Ctrl-D التدفق. لا تتوفر لوحة مفاتيح PS/2 في هذا المسار.
 يقبل الباني مسار خط إضافيًا اختياريًا، هو ناتج ترجمة
-`bios/i386/font.burhan` و`bios/i386/vga.burhan` معًا بالمولّد الخام.
+`bios/i386/font.برهان` و`bios/i386/vga.برهان` معًا بالمولّد الخام.
 يشغّل حينئذٍ VGA Mode 13h ويرسم المحارف المدعومة من GNU Unifont عند
 انتهاء التطبيق. اختبارات QMP تقارن 64000 بايت من ذاكرة VGA، لا رمز
 الخروج فقط: تطبيق `اطبع_سطر "سيادة"` أعطى 60 بكسلًا مضيئًا بالضبط.
@@ -69,7 +69,7 @@ qemu-system-i386 -machine pc,accel=tcg -m 128M -display none -monitor none \
 
 ## BFS1: ملفات دائمة على ATA/PIO
 
-ينفّذ `bfs.burhan` عمليات `احفظ(اسم،نص)`، `افتح(اسم)` و`موجود(اسم)`
+ينفّذ `bfs.برهان` عمليات `احفظ(اسم،نص)`، `افتح(اسم)` و`موجود(اسم)`
 مباشرةً في BIOS. لا يستدعي Linux ولا ينقل ملفات إلى مضيف الاختبار. اسم
 الملف عربي ذو قيمة أبجدية، من 1 إلى 32 محرفًا. مجموع طول الاسم والنص
 لا يزيد على 123 قيمة Unicode. الاسم الكامل يمنع الكتابة فوق اسم
@@ -114,18 +114,18 @@ qemu-system-i386 -machine pc,accel=tcg -m 128M -display none -monitor none \
 يُنشئ truncate قرصًا فارغًا فقط، وليس سجلات BFS. التطبيقات والمشغّل
 وحدها تكتب السجلات. يختبر الاختبار البايتات الكاملة للقرص وقرص
 الإقلاع، والإقلاع البارد أكثر من مرة، والتوافق مع سجل BFS1 مولّد
-بمرجع مستقل، وتطبيق `apps/daftar.burhan`.
+بمرجع مستقل، وتطبيق `apps/daftar.برهان`.
 
 ## حزم التطبيقات الثنائية `.brh` (BRHAPP1)
 
-ينتج `package_emit.burhan` صيغة التطبيقات القديمة `BRHAPP1\n`، وليس
-صيغة التشفير المنفصلة BRHN. يربط `link.burhan` الواجهة المشتركة مع
-مولّد الحزم في `package.burhan`. يترجم Seed-3 هذا المصدر إلى مترجم
+ينتج `package_emit.برهان` صيغة التطبيقات القديمة `BRHAPP1\n`، وليس
+صيغة التشفير المنفصلة BRHN. يربط `link.برهان` الواجهة المشتركة مع
+مولّد الحزم في `package.برهان`. يترجم Seed-3 هذا المصدر إلى مترجم
 BRL1 أصلي حجمه 81653 بايت وبصمته
 `0c51bc4de9ee9c3d58729b8d71637221b677c8ee93ad36fb86ff0addb33713e1`.
 يدعم المترجم الدوال والعودية والقوائم والقواميس والحلقات والثوابت
 المعنونة والاستيراد المضمن وBFS1، ويخرج تمثيل hex عبر COM1.
-الأداة `package_file.burhan` (يترجمها seed1 الخاص بـ Linux في bootstrap)
+الأداة `package_file.برهان` (يترجمها seed1 الخاص بـ Linux في bootstrap)
 تفك نقل hex إلى ملف ثنائي جديد دون الكتابة فوق ملف موجود.
 
 بنية الحزمة المتوافقة مع `src/compiler/app/package.rs`:
@@ -137,7 +137,7 @@ BRL1 أصلي حجمه 81653 بايت وبصمته
 | الشيفرة | x86 مقيد: خدمات INT 31h، قفزات ونداءات وعودة، النهاية INT 20h |
 | ثوابت | tag=1: طول uint32 ثم UTF-8؛ tag=2: i64 LE؛ tag=3: IEEE754 binary64 LE |
 
-يقرأ `package_runtime.burhan` الحزمة **داخل BIOS** باستعمال الحجم الفعلي
+يقرأ `package_runtime.برهان` الحزمة **داخل BIOS** باستعمال الحجم الفعلي
 الذي يمرره محمّل الإقلاع، ويتحقق من الترويسة والطول وأرقام الخدمات
 وتسلسل الثوابت وأنواعها وUTF-8 وحدود التعليمات وأهداف الفروع/النداءات
 وقرن العودة بالخدمة 8000000. يحوّل فقط التعليمات المسموح بها إلى
@@ -150,7 +150,7 @@ BRL1 أصلي حجمه 81653 بايت وبصمته
 بعد bootstrap، في المجلد الجديد، يمكن بناء مترجم الحزم ثم إنتاج ملف:
 
 ```sh
-qemu-i386 ./build runtime.hex seed1.hex package.burhan pack-compiler.img --file
+qemu-i386 ./build runtime.hex seed1.hex package.برهان pack-compiler.img --file
 # الدالة تنقل البايتات عبر COM1؛ 33 هو رمز النجاح.
 boot_burhan() {
     qemu-system-i386 -machine pc,accel=tcg -m 128M -display none -monitor none \
@@ -159,8 +159,8 @@ boot_burhan() {
     test "$?" = 33
 }
 boot_burhan pack-compiler.img > package-compiler.hex
-printf '%s\n' 'اطبع_سطر "سيادة"' > hello.burhan
-qemu-i386 ./build runtime.hex package-compiler.hex hello.burhan pack.img --file
+printf '%s\n' 'اطبع_سطر "سيادة"' > hello.برهان
+qemu-i386 ./build runtime.hex package-compiler.hex hello.برهان pack.img --file
 boot_burhan pack.img > hello-package.hex
 qemu-i386 ./package_file hello-package.hex hello.brh
 # الآن لا يحتاج التنفيذ إلا الحزمة الثنائية والمشغّل. od/tr للنقل فقط.

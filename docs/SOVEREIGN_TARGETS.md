@@ -25,7 +25,7 @@ Stage-1 الخام لنمط BIOS في نتائج 19 ديسمبر. **تحديث 2
 مرتين عبر البذرة الخاصة بالهدف، ثم `cmp` بين جميع البذور وبين نواتي التشغيل
 المعاد توليدهما (رمز الخروج صفر). في BIOS تم تنفيذ Seed-1 وSeed-2 على BIOS
 حقيقي في QEMU 10.0.13، وتلقي الجيل التالي عبر منفذ COM1، ثم فك التمثيل
-السداسي ومقارنة كل البايتات. مصدر Stage-1 هو `compiler.burhan`.
+السداسي ومقارنة كل البايتات. مصدر Stage-1 هو `compiler.برهان`.
 
 ### إعادة التحقق
 
@@ -57,16 +57,16 @@ Shell وNode لتشغيل الاختبارات ونقل البايتات. لا �
 ## Linux/RV32IMFD
 
 البدء مرة واحدة من Linux/i386: يترجم `seed1` رابطَي النواة والمشغّل
-(`riscv/rv32/link_core.burhan` و`link_runtime.burhan`)، ثم تترجم
+(`riscv/rv32/link_core.برهان` و`link_runtime.برهان`)، ثم تترجم
 النواة المصدر المربوط للمشغّل إلى تعليمات RISC-V. يقرأ رابط البذرة
-`link_seed.burhan` المصدر والمشغّل ويولد مترجمًا متقاطعًا يُترجم إلى
+`link_seed.برهان` المصدر والمشغّل ويولد مترجمًا متقاطعًا يُترجم إلى
 ELF32 من داخل برهان. بعد ذلك لا يُستخدم i386 في `rebuild.sh`؛ يعمل كل
 جيل على RISC-V نفسه. تعليمات التطبيقات RV32I، ولكن المشغّل يستعمل M وF
 وD، ويحتوي حساب الأعداد الصحيحة 64 بت في برهان وعمليات IEEE binary64.
 استدعاءات النظام الأصلية تشمل openat/read/write/close/exit.
 
 ```sh
-qemu-riscv32 riscv/rv32/seed1 apps/qiyas.burhan /tmp/qiyas.riscv
+qemu-riscv32 riscv/rv32/seed1 apps/qiyas.برهان /tmp/qiyas.riscv
 printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | qemu-riscv32 /tmp/qiyas.riscv
 ```
 
@@ -78,8 +78,8 @@ printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | qemu-riscv32 /t
 
 ## WebAssembly
 
-`wasm/sovereign/core.burhan` يخفض لهجة كلمات المشغّل إلى Wasm، و
-`module.burhan` يبني ترويسات وأقسام الوحدة. النواة تعتمد على عمليات Wasm
+`wasm/sovereign/core.برهان` يخفض لهجة كلمات المشغّل إلى Wasm، و
+`module.برهان` يبني ترويسات وأقسام الوحدة. النواة تعتمد على عمليات Wasm
 الأصلية i32/i64/f64، ولها ذاكرة أولية 288 MiB. تستورد الدالة الوحيدة
 `burhan.syscall(i32,i32,i32,i32)->i32` للإدخال والإخراج والملفات والخروج.
 لا تستورد `burhan.svc` ولا تخزن القوائم أو القواميس أو أعداد برهان في
@@ -87,7 +87,7 @@ JavaScript. Node adapter وbrowser adapter يقدمان بايتات وملفا�
 لا يُشغّلان أي مترجم مكتوب بغير برهان.
 
 ```sh
-./tools/burhan run-wasm wasm/sovereign/seed1.wasm apps/qiyas.burhan /tmp/qiyas.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm apps/qiyas.برهان /tmp/qiyas.wasm
 printf '%s\n' 'كل إنسان فان' 'سقراط إنسان' | ./tools/burhan run-wasm /tmp/qiyas.wasm
 ```
 
@@ -97,14 +97,14 @@ Burhan-IDE مستودع مستقل ولا يُدّعى هنا تكافؤ محو�
 
 ## BIOS
 
-`bios/i386/build.burhan` يبني كل بايتات القطاع الأول وقطاعَي المحمّل
+`bios/i386/build.برهان` يبني كل بايتات القطاع الأول وقطاعَي المحمّل
 التاليين، ويحمل البذرة والمصدر بواسطة BIOS EDD ثم ينتقل إلى protected
 mode. لا يستنسخ قطاع إقلاع Rust ولا يستخدم NASM. يسمح `--run`
 بتنفيذ الشيفرة الناتجة، و`--vga` برسم إخراج UTF-8 العربي. مولّد
-الرسم `font.burhan` ينقل بيانات GNU Unifont الموجودة أصلاً (بنفس
-إشعار الرخصة)، و`vga.burhan` يشكّل المحارف ويكتب بكسلات VGA Mode 13h.
+الرسم `font.برهان` ينقل بيانات GNU Unifont الموجودة أصلاً (بنفس
+إشعار الرخصة)، و`vga.برهان` يشكّل المحارف ويكتب بكسلات VGA Mode 13h.
 
-في اختبار QEMU الفعلي، أنتج `sovereign.burhan` «سيادةسيادةسيادة»
+في اختبار QEMU الفعلي، أنتج `sovereign.برهان` «سيادةسيادةسيادة»
 على COM1 وفي ذاكرة VGA. طابقت الذاكرة 64000 بايت المرجع المستقل، منها
 180 بكسلًا مضيئًا. الصورة الآتية مأخوذة من `screendump` في QEMU
 (حُوّلت PPM إلى PNG دون تغيير البكسلات).

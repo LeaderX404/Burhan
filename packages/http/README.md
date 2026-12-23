@@ -10,10 +10,10 @@ Rust أو C أو Node أو libc أو OpenSSL لتجميع وتشغيل التط�
 D=$(mktemp -d)
 S="$PWD/linux/x86_64/seed1"
 P="$PWD/packages/http"
-"$S" "$P/verify.burhan" -o "$D/verify"
+"$S" "$P/verify.برهان" -o "$D/verify"
 "$D/verify"
-"$S" "$P/demo-server.burhan" -o "$D/server"
-"$S" "$P/demo-client.burhan" -o "$D/client"
+"$S" "$P/demo-server.برهان" -o "$D/server"
+"$S" "$P/demo-client.برهان" -o "$D/client"
 "$D/server" 30818 4
 # في طرفية أخرى بعد ظهور «جاهز»، وبالمسار نفسه:
 "$D/client" 30818
@@ -21,7 +21,7 @@ P="$PWD/packages/http"
 
 يُظهر الاختبار 200 و201 و404 وHEAD، ونصًا عربيًا متعدد الأسطر.
 يمكن استيراد `استورد "برهان/http"` من أي مشروع، أو استعمال الملف
-المجاور كما في الأمثلة. لا يلزم `prepare.burhan` بعد الآن.
+المجاور كما في الأمثلة. لا يلزم `prepare.برهان` بعد الآن.
 
 ## عقد الشبكة (ABI 80–90 و98–99)
 

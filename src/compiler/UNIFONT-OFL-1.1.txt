@@ -1,7 +1,7 @@
 Burhan BIOS Arabic Bitmap (modified font subset)
 Derived from the Arabic presentation-form glyphs of GNU Unifont OpenType
 15.1.01. Rasterized to 8x16 cells on 2026-12-13 and ported from the former
-src/compiler/font.rs into bios/i386/font.burhan.
+src/compiler/font.rs into bios/i386/font.برهان.
 
 Original font copyright: © 1998-2023 Roman Czyborra, Paul Hardy, Qianqian
 Fang, Andrew Miller, Johnnie Weaver, David Corbett, Nils Moskopp, Rebecca

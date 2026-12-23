@@ -10,7 +10,7 @@
 
 **البداية على Linux x86‑64:** [دليل الحزمة المستقلة](docs/QUICKSTART_LINUX_X64.md). ينتجها `./tools/burhan release-linux-x64 /tmp/burhan-starter`، وتتحقق منها `./tools/burhan verify-release-linux-x64 /tmp/burhan-starter-proof`. لا يشمل هذا النطاق تأهيل Wasm أو BIOS.
 
-**امتدادات الملفات العربية:** مترجما Linux x86‑64 وWasm السيادي يقبلان `.برهان` للمصدر والاستيراد إلى جانب `.burhan`. جرّب [المثال المختلط](examples/امتداد/رئيسي.برهان). تستخدم حزمة البداية أيضًا `.نص` و`.فقرة` من مسودة [امتداد](https://github.com/LeaderX404/imtidad/blob/d551ba415304ff75bbabc0deae06a88f5bd4eae3979cc0bf75832f0e2dd79144/SPEC.md)، مع إبقاء الأسماء القديمة. لا يغيّر ذلك ملفات Git وCI والرخص، ولا يسجّل لغة جديدة في GitHub Linguist. راجع [سياسة الامتدادات العربية](docs/امتدادات.فقرة).
+**امتدادات الملفات العربية:** مصادر المستودع تعتمد `.برهان`؛ ويقبل المترجمان Linux x86‑64 وWasm السيادي `.برهان` للمصدر والاستيراد إلى جانب `.burhan`. جرّب [المثال المختلط](examples/امتداد/رئيسي.برهان). تستخدم حزمة البداية أيضًا `.نص` و`.فقرة` من مسودة [امتداد](https://github.com/LeaderX404/imtidad/blob/d551ba415304ff75bbabc0deae06a88f5bd4eae3979cc0bf75832f0e2dd79144/SPEC.md)، مع إبقاء الأسماء القديمة. لا يغيّر ذلك ملفات Git وCI والرخص، ولا يسجّل لغة جديدة في GitHub Linguist. راجع [سياسة الامتدادات العربية](docs/امتدادات.فقرة).
 
 **الرؤية وخارطة الطريق:** [برهان — نحو لغة التواصل بين الإنسان والآلة](docs/HUMAN_MACHINE_LANGUAGE_ROADMAP.md). تحدد بنية العربية الطبيعية والعربية البرمجية، محرك الفهم الدلالي، الابتكارات، مراحل H-P0–H-P3، وبوابات القبول القابلة للقياس؛ مع التمييز بين القدرات القائمة والأهداف المستقبلية.
 
@@ -21,7 +21,7 @@
 **مسار Linux x86-64 الأصلي:** المترجم والمشغّل مكتوبان ببرهان ويصدران ELF64 بلا libc أو LLVM. تولّد بذرة Wasm المترجم، ثم يعيد المترجم الأصلي توليد نفسه ومشغّله بايتًا لبايت. على Linux/x86-64:
 
 ```sh
-./linux/x86_64/seed1 apps/qiyas.burhan -o /tmp/qiyas
+./linux/x86_64/seed1 apps/qiyas.برهان -o /tmp/qiyas
 ./tools/burhan build /tmp/burhan-build
 ./tools/burhan verify /tmp/burhan-verify
 ```
@@ -32,7 +32,7 @@
 
 ## P10 — مدير بناء واختبار أصلي
 
-`tools/burhan` ملف ELF64 ثابت يولده برهان من `tools/native/*.burhan`؛
+`tools/burhan` ملف ELF64 ثابت يولده برهان من `tools/native/*.برهان`؛
 ليس سكربتًا ولا غلافًا لمفسر. يمكن توليده مجددًا من البذرة الأصلية والتحقق من
 مطابقته. يولّد برنامج البناء أهداف i386 وAArch64 وRV32IMFD وRV32I وWasm
 من مضيف x86-64 دون مشغّل JavaScript، ويتحقق من SHA-256 ببرهان.
@@ -71,7 +71,7 @@ env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp
 أو مفسر Shell في المسار الجديد:
 
 ```sh
-./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.burhan /tmp/hello.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.برهان /tmp/hello.wasm
 ./tools/burhan run-wasm /tmp/hello.wasm
 ./tools/burhan verify-wasm /tmp/burhan-wasm-tests
 ./tools/burhan verify-runtime wasm /tmp/burhan-runtime-tests
@@ -86,9 +86,9 @@ env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp
 على Linux/x86-64، يستعمل المسار الجديد محاكي x86-32 مكتوبًا ببرهان ومترجمًا إلى نواة كلمات أصلية. يعيد استخدام البذرة ومولّد BIOS الموجودين، دون إعادة بناء محاكي RV32I.
 
 ```sh
-./tools/burhan --run-stage1 examples/sovereign.burhan
+./tools/burhan --run-stage1 examples/sovereign.برهان
 ./tools/burhan --self-host
-./tools/burhan --emit-stage1 examples/sovereign.burhan /tmp/program.bin
+./tools/burhan --emit-stage1 examples/sovereign.برهان /tmp/program.bin
 ./tools/burhan verify-stage1 /tmp/burhan-stage1
 ```
 
@@ -103,7 +103,7 @@ env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp
 ```sh
 ./tools/burhan build-emulator /tmp/burhan-x86
 ./tools/burhan verify-stage1 /tmp/burhan-x86-tests
-./tools/burhan bios-image examples/sovereign.burhan /tmp/burhan.img
+./tools/burhan bios-image examples/sovereign.برهان /tmp/burhan.img
 ```
 
 يبني الأمر الأخير صورة Stage-1 أصلية بحجم 10 MiB مع VGA، وليس نظام
@@ -121,11 +121,11 @@ env -i PATH=/not-present ./tools/burhan verify-tls-openssl /usr/bin/openssl /tmp
 خدمة التجميع 57. يدعم BFS1 صورة بيانات عادية صريحة بحجم 10 MiB:
 
 ```sh
-./linux/x86_64/seed1 --package apps/qiyas.burhan /tmp/qiyas.brh
+./linux/x86_64/seed1 --package apps/qiyas.برهان /tmp/qiyas.brh
 printf 'كل إنسان فان\nسقراط إنسان\n' | ./linux/x86_64/seed1 --run-package /tmp/qiyas.brh
 # لصورة بيانات جديدة فقط:
 test ! -e /tmp/burhan-data.img && truncate -s 10485760 /tmp/burhan-data.img
-./linux/x86_64/seed1 --package apps/daftar.burhan /tmp/daftar.brh
+./linux/x86_64/seed1 --package apps/daftar.برهان /tmp/daftar.brh
 ./linux/x86_64/seed1 --run-package /tmp/daftar.brh --bfs /tmp/burhan-data.img
 ```
 
@@ -138,8 +138,8 @@ test ! -e /tmp/burhan-data.img && truncate -s 10485760 /tmp/burhan-data.img
 
 ```sh
 tools/burhan --help
-tools/burhan lower apps/qiyas.burhan
-tools/burhan compile apps/qiyas.burhan /tmp/qiyas.brh
+tools/burhan lower apps/qiyas.برهان
+tools/burhan compile apps/qiyas.برهان /tmp/qiyas.brh
 tools/burhan exec /tmp/qiyas.brh
 tools/burhan verify-apps
 tools/burhan pkg
@@ -157,8 +157,8 @@ tools/burhan pkg
 يشغّل أمر `run` تطبيقات طرفية يدعم مترجمها المكتوب ببرهان الدوال العودية والقوائم والقواميس والنصوص والحساب والوحدات. يقرأ المثال التالي أسماء الطلاب ودرجاتهم، ثم يستورد وحدة لحساب المتوسط والوسيط.
 
 ```sh
-printf 'عمر،٨٥\nمها,40\n' | tools/burhan run examples/programs/grades.burhan
-tools/burhan run examples/programs/ledger.burhan --disk store.bfs
+printf 'عمر،٨٥\nمها,40\n' | tools/burhan run examples/programs/grades.برهان
+tools/burhan run examples/programs/ledger.برهان --disk store.bfs
 tools/burhan verify-apps
 ```
 
@@ -169,14 +169,14 @@ tools/burhan verify-apps
 على Linux الداعم لـ i386، نفّذ من جذر المستودع في غياب ملف ناتج سابق.
 
 ```sh
-printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
-./seed1 foo.burhan
+printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.برهان
+./seed1 foo.برهان
 ./foo.i386
 ```
 
-يشير `./seed1` مباشرة إلى [بذرة Linux](linux/x86/seed1). يستطيع الملف التنفيذي وحده ترجمة برنامجك. استخدم `./seed1 --check foo.burhan` للفحص أو `./seed1 foo.burhan -o my-app` لاختيار الناتج. على نواة لا تشغّل i386 ضع `qemu-i386` قبل كل ملف تنفيذي.
+يشير `./seed1` مباشرة إلى [بذرة Linux](linux/x86/seed1). يستطيع الملف التنفيذي وحده ترجمة برنامجك. استخدم `./seed1 --check foo.برهان` للفحص أو `./seed1 foo.برهان -o my-app` لاختيار الناتج. على نواة لا تشغّل i386 ضع `qemu-i386` قبل كل ملف تنفيذي.
 
-كُتب [مشغّل القيم ونداءات النظام](linux/x86/runtime.burhan) ببرهان. يعيد الأمر التالي بناء المشغّل والمترجم لكلا الجيلين التاليين بدءًا من البذرة المثبّتة، ويقارن الملفات بايتًا ببايت. يحتاج إلى QEMU user أو نواة تدعم i386 مع اختيار `native` بدل مسار المحاكي.
+كُتب [مشغّل القيم ونداءات النظام](linux/x86/runtime.برهان) ببرهان. يعيد الأمر التالي بناء المشغّل والمترجم لكلا الجيلين التاليين بدءًا من البذرة المثبّتة، ويقارن الملفات بايتًا ببايت. يحتاج إلى QEMU user أو نواة تدعم i386 مع اختيار `native` بدل مسار المحاكي.
 
 ```sh
 ./tools/burhan verify-target i386 /usr/bin/qemu-i386 /tmp/i386-proof
@@ -190,7 +190,7 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
 
 ## من الطلب العربي إلى برنامج برهان
 
-جرّب [برنامج تقرير المبيعات الشهري ببرهان](apps/monthly_sales.burhan) من الطرفية؛ يقرأ البيانات دون تغيير الملف. راجع [أسس اللغة والنحو العربي](docs/ARABIC_LANGUAGE_FOUNDATIONS.md) لتشغيل المثال من الطرفية ومعرفة نطاق التجربة.
+جرّب [برنامج تقرير المبيعات الشهري ببرهان](apps/monthly_sales.برهان) من الطرفية؛ يقرأ البيانات دون تغيير الملف. راجع [أسس اللغة والنحو العربي](docs/ARABIC_LANGUAGE_FOUNDATIONS.md) لتشغيل المثال من الطرفية ومعرفة نطاق التجربة.
 
 لتجربة جلسة لا تنفّذ قبل تأكيدك، راجع [حوار الإصلاح في na7w](docs/NA7W.md).
 
@@ -200,21 +200,21 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
 
 ## البنية الحالية
 
-- `compiler.burhan`: مصدر مترجم Stage-1 الخام x86-32؛ بذرة بدء تاريخية مثبتة في `src/bin/bootstrap_compiler.bin` (ليست مصدر Rust).
-- `apps/compiler.burhan`: واجهة لغة التطبيقات ومترجم الحزم؛ `linux/x86/runtime.burhan` مشغّل القيم المشترك.
+- `compiler.برهان`: مصدر مترجم Stage-1 الخام x86-32؛ بذرة بدء تاريخية مثبتة في `src/bin/bootstrap_compiler.bin` (ليست مصدر Rust).
+- `apps/compiler.برهان`: واجهة لغة التطبيقات ومترجم الحزم؛ `linux/x86/runtime.برهان` مشغّل القيم المشترك.
 - `linux/x86_64/` و`linux/x86/` و`linux/arm64/` و`riscv/rv32i/` و`riscv/rv32/` و`wasm/sovereign/`: الخلفيات ومسارات إعادة بناء المترجمات والمشغّلات.
 - `bios/i386/`: إنشاء صورة BIOS، محمّل وVGA، ومترجم تطبيقات وBFS1؛ [ترخيص الخط](src/compiler/UNIFONT-NOTICE.txt) محفوظ.
-- `x86/emulator/` و`riscv/emulator.burhan`: محاكيات التعليمات الأصلية المجرّبة، وليست محاكاة لكل أجهزة أو تعليمات المعمارية.
+- `x86/emulator/` و`riscv/emulator.برهان`: محاكيات التعليمات الأصلية المجرّبة، وليست محاكاة لكل أجهزة أو تعليمات المعمارية.
 - `lib/` و`stdlib/` و`packages/` و`حزم/`: المكتبات والحزم.
 
-لا تُعدّل نسب لغات GitHub اصطناعيًا. يحتاج احتساب امتداد `.burhan` إلى دعم GitHub Linguist الرسمي.
+لا تُعدّل نسب لغات GitHub اصطناعيًا. يحتاج احتساب امتداد `.برهان` إلى دعم GitHub Linguist الرسمي.
 
 ## التمهيد والترجمة
 
 ```sh
-./tools/burhan bios-image compiler.burhan /tmp/compiler.img --compile
+./tools/burhan bios-image compiler.برهان /tmp/compiler.img --compile
 ./tools/burhan --self-host
-./tools/burhan bios-image examples/sovereign.burhan /tmp/sovereign.img --vga
+./tools/burhan bios-image examples/sovereign.برهان /tmp/sovereign.img --vga
 ```
 
 تُترجم البذور مصادر برهان نفسها. لا تُنشأ البذرة الأولى الخام من العدم؛
@@ -223,7 +223,7 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
 
 ## نظام ملفات برهان BFS
 
-المسار الأصلي في [bios/i386/apps/bfs.burhan](bios/i386/apps/bfs.burhan)
+المسار الأصلي في [bios/i386/apps/bfs.برهان](bios/i386/apps/bfs.برهان)
 يدعم `احفظ` و`افتح` و`موجود` على قرص ATA/PIO ثانٍ. كما تدعم
 حزم Linux/x86-64 قرصًا مستقلًا أو مؤقتًا. يحفظ BFS1 سجلات UTF-32LE
 في قطاع 512 بايت، ويحسب LBA من 4096 + قيمة أبجد الاسم؛ يرفض
@@ -235,13 +235,13 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.burhan
 يبني مدير برهان الأصلي صورة Stage-1 ويتحقق من حجمها وتوقيعها، ثم يمررها إلى QEMU عبر معاملات صريحة دون Shell. يلزم توفير مسار QEMU محليًا.
 
 ```sh
-./tools/burhan boot-demo examples/sovereign.burhan /tmp/burhan.img /usr/bin/qemu-system-i386
+./tools/burhan boot-demo examples/sovereign.برهان /tmp/burhan.img /usr/bin/qemu-system-i386
 ```
 
 لبناء الصورة فقط:
 
 ```sh
-./tools/burhan bios-image examples/sovereign.burhan /tmp/burhan.img --vga
+./tools/burhan bios-image examples/sovereign.برهان /tmp/burhan.img --vga
 ```
 
 ## التشغيل عبر Docker
@@ -288,7 +288,7 @@ env -i PATH=/not-present ./tools/burhan verify-runtime wasm /tmp/wasm-runtime
 ## التجميع العربي إلى بايتات
 
 ```sh
-printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/asm.burhan
+printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/asm.برهان
 # B8 05 00 00 00 CD 20
 ```
 
@@ -303,3 +303,5 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/
 ## مسارات الاستضافة المستقلة
 
 راجع [إثبات الأهداف وحدود الاستقلال](docs/SOVEREIGN_TARGETS.md) لتشغيل Linux/i386 وLinux/RV32I وLinux/RV32IMFD وWebAssembly وإقلاع Stage-1 عبر BIOS دون Rust أو GCC في مسار التحقق الجديد.
+
+دليل ترحيل شجرة المصادر: [امتداد](docs/IMTIDAD.md).

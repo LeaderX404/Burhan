@@ -1,6 +1,6 @@
 # Raw cryptographic word primitives (Linux/x86-64)
 
-`core.burhan` contains fixed opcodes, as the original native word core.
+`core.برهان` contains fixed opcodes, as the original native word core.
 The AES block primitive takes (key pointer, block pointer, output pointer);
 arguments are popped in reverse order, results are one machine-stack slot.
 All pointers originate in runtime-owned, checked byte-list buffers.

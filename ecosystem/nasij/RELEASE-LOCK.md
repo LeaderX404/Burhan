@@ -1,6 +1,6 @@
 # Nasij: immutable release candidate lock
 
-`release-lock.burhan` is a native Burhan CLI. Freeze a reviewed catalog once, then
+`release-lock.برهان` is a native Burhan CLI. Freeze a reviewed catalog once, then
 verify the identical candidate later instead of assigning a moving `main` ref.
 The lock identifies each revision and the exact registry proof digest; it records
 both historical dependency pins and the selected candidate revision separately.
@@ -9,8 +9,8 @@ It never asserts that the latter is compatible with the former.
 From the Burhan repository root, choose non-existing output paths:
 
 ```text
-./linux/x86_64/seed1 ecosystem/nasij/release-lock.burhan -o /tmp/nasij-release-lock
-./linux/x86_64/seed1 ecosystem/nasij/release-lock-tests.burhan -o /tmp/nasij-release-lock-tests
+./linux/x86_64/seed1 ecosystem/nasij/release-lock.برهان -o /tmp/nasij-release-lock
+./linux/x86_64/seed1 ecosystem/nasij/release-lock-tests.برهان -o /tmp/nasij-release-lock-tests
 /tmp/nasij-release-lock-tests
 /tmp/nasij-release-lock freeze /absolute/catalog.json > /absolute/candidate.json
 /tmp/nasij-release-lock verify /absolute/catalog.json /absolute/candidate.json

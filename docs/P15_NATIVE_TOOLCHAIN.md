@@ -16,7 +16,7 @@ env -i PATH=/not-present ./tools/burhan verify-target arm64 /usr/bin/qemu-aarch6
 env -i PATH=/not-present ./tools/burhan verify-runtime wasm /tmp/wasm-runtime
 ```
 
-يُترجم `tools/native/target_tests.burhan` ببرهان ضمن المدير
+يُترجم `tools/native/target_tests.برهان` ببرهان ضمن المدير
 `tools/burhan`. يستدعي كل مترجم عبر `execve` بمعاملات صريحة،
 ويحفظ ملفات الأجيال `g2/seed` و`g3/seed` والملفات الوسيطة.
 يحسب SHA-256 ويقارن البايتات داخل برهان. لا يوجد مسار ضمني إلى
@@ -27,13 +27,13 @@ Node أو Shell أو Rust أو C. RV32I يشترط QEMU مع `-cpu rv32i`،
 
 ```sh
 ./tools/burhan rebuild-target i386 linux/x86/seed1 /usr/bin/qemu-i386 /tmp/i386-g2
-./tools/burhan compile-target i386 /usr/bin/qemu-i386 linux/x86/seed1 examples/hello.burhan /tmp/hello.i386
+./tools/burhan compile-target i386 /usr/bin/qemu-i386 linux/x86/seed1 examples/hello.برهان /tmp/hello.i386
 ./tools/burhan build-emulator-i386 /usr/bin/qemu-i386 /tmp/emulator-i386
 ./tools/burhan build-bios-apps-i386 /usr/bin/qemu-i386 /tmp/bios-i386
 ./tools/burhan build-emulator /tmp/emulator-x64
 ./tools/burhan build-bios-apps /tmp/bios-x64
-./tools/burhan bios-image examples/sovereign.burhan /tmp/burhan.img --vga
-./tools/burhan boot-demo examples/sovereign.burhan /tmp/demo.img /usr/bin/qemu-system-i386
+./tools/burhan bios-image examples/sovereign.برهان /tmp/burhan.img --vga
+./tools/burhan boot-demo examples/sovereign.برهان /tmp/demo.img /usr/bin/qemu-system-i386
 ./tools/burhan stdlib-package /tmp/stdlib.tar.gz
 ```
 

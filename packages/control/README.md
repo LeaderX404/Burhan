@@ -28,7 +28,7 @@ intent.log ونتيجة result.log بمخرجات منفصلة وبصماتها.
 
 ## لقطات حالة يدوية محدودة
 
-`tools/burhan compile packages/control/snapshot.burhan /tmp/brh-snapshot`
+`tools/burhan compile packages/control/snapshot.برهان /tmp/brh-snapshot`
 
 ```
 brh-snapshot seal AGENT AGENT_SHA STATE_ID KEY_FILE SOURCE NEW_SNAPSHOT
@@ -45,7 +45,7 @@ brh-snapshot restore AGENT AGENT_SHA STATE_ID KEY_FILE SNAPSHOT NEW_STATE SNAPSH
 
 ## تحقق 3 من 3
 
-`tools/burhan compile packages/control/approvals.burhan /tmp/brh-approvals`
+`tools/burhan compile packages/control/approvals.برهان /tmp/brh-approvals`
 
 ```
 brh-approvals AGENT AGENT_SHA INTENT INTENT_SHA VALID_UNTIL_UTC NOW_UTC SOVEREIGN_KEY SIG TECHNICAL_KEY SIG BOUNDARY_KEY SIG

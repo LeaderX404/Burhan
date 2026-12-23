@@ -5,7 +5,7 @@
 انتقل العرض التاريخي ذو أمر الطباعة الواحد إلى [Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE/tree/main/wasm/poc). المثال التالي يختبر المترجم الأصلي نفسه:
 
 ```sh
-./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.burhan /tmp/hello.wasm
+./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.برهان /tmp/hello.wasm
 od -An -tx1 -N8 /tmp/hello.wasm
 # 00 61 73 6d 01 00 00 00
 ```
@@ -21,19 +21,19 @@ od -An -tx1 -N8 /tmp/hello.wasm
 
 ## البذرة التاريخية وواجهة burhan.svc
 
-لم يتغير `compiler.burhan` أو `bootstrap_compiler.bin`: الملف الجذري
+لم يتغير `compiler.برهان` أو `bootstrap_compiler.bin`: الملف الجذري
 مخصّص لتجميع المرحلة الأولى. يبقى مُصدِر Wasm التاريخي
-`wasm/compiler_wasm.burhan` ومحلّل التطبيقات `apps/compiler.burhan`.
-يربطهما `tests/native/wasm-legacy/link.burhan` باستبدال نقطة الإخراج فقط.
+`wasm/compiler_wasm.برهان` ومحلّل التطبيقات `apps/compiler.برهان`.
+يربطهما `tests/native/wasm-legacy/link.برهان` باستبدال نقطة الإخراج فقط.
 
 ```sh
 env -i PATH=/not-present ./tools/burhan verify-legacy-wasm /tmp/legacy-proof
-env -i PATH=/not-present ./tools/burhan compile-legacy-wasm examples/hello.burhan /tmp/legacy.wasm /tmp/legacy-build
+env -i PATH=/not-present ./tools/burhan compile-legacy-wasm examples/hello.برهان /tmp/legacy.wasm /tmp/legacy-build
 ```
 
 يستخدم الإثبات مفسر Wasm الأصلي نفسه مع ملحق صغير خاص بالواجهة القديمة:
 يفك أقسام الوحدة القديمة والثوابت، ويستدعي محرك القيم الموجود في
-`linux/x86/runtime.burhan` داخل مجال ذاكرة خاص محدود لا يمكن لوحدات الواجهة القديمة الوصول إليه مباشرةً. تبقى الفروع والعداد
+`linux/x86/runtime.برهان` داخل مجال ذاكرة خاص محدود لا يمكن لوحدات الواجهة القديمة الوصول إليه مباشرةً. تبقى الفروع والعداد
 والاستدعاءات من عمل مفسر Wasm. لا يعاد بناء محلّل اللغة ولا محرك القيم.
 يتحقق من مساواة خرج المُصدِر الأصلي بالبذرة المثبتة، ثم يترجم المترجم
 بنفسه عبر جيلين ويقارن البايتات. يختبر أيضًا التنفيذ الفعلي ومجال العلامات

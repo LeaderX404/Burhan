@@ -1,4 +1,4 @@
-// Same integer loop and exact answer as accumulate.burhan.
+// Same integer loop and exact answer as accumulate.برهان.
 import std.io.println;
 import std.text.number;
 

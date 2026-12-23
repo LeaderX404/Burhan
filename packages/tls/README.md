@@ -3,7 +3,7 @@
 واجهة TLS مستقلة عن HTTP، مدمجة في بذرة Linux/x86-64 باسم
 `استورد "برهان/tls"`. تملك برهان المصافحة، معالجة سجلات TLS، جدول
 المفاتيح HKDF، المصادقة، إدارة الأعداد التسلسلية وحالة الاتصال.
-يعيد استخدام ضغط SHA-256 وثوابته من `tools/native/hash.burhan` (P10)، ويستخدم X25519 وGHASH في مصدر برهان، وتعليمة AES-NI
+يعيد استخدام ضغط SHA-256 وثوابته من `tools/native/hash.برهان` (P10)، ويستخدم X25519 وGHASH في مصدر برهان، وتعليمة AES-NI
 على المعالج لإنجاز AES-128، وgetrandom من Linux للعشوائية، وTCP
 الأصلي من P4. لا يستدعي OpenSSL أو libc أو C أو Rust أو Node أثناء
 التشغيل. لا يتوفر AES بديل غير موثوق عند غياب دعم AES-NI.
@@ -61,8 +61,8 @@
 ```sh
 D=$(mktemp -d)
 (umask 077; od -An -v -N32 -tx1 /dev/urandom | tr -d ' \n' > "$D/psk")
-tools/burhan compile packages/tls/demo-server.burhan "$D/server"
-tools/burhan compile packages/tls/demo-client.burhan "$D/client"
+tools/burhan compile packages/tls/demo-server.برهان "$D/server"
+tools/burhan compile packages/tls/demo-client.برهان "$D/client"
 "$D/server" 30818 "$D/psk"
 # في طرفية أخرى بعد READY، وبالمسار نفسه D:
 "$D/client" 30818 "$D/psk"
@@ -88,7 +88,7 @@ env -i PATH=/not-present ./tools/burhan verify-dns /tmp/burhan-dns-gate
 
 ## ملف الشهادة المثبتة (P12، تجريبي)
 
-`packages/tls/pinned-client.burhan` يعيد استخدام آلة سجلات TLS والمفاتيح
+`packages/tls/pinned-client.برهان` يعيد استخدام آلة سجلات TLS والمفاتيح
 وSHA-256 وHKDF وX25519 وAES-GCM، ويضيف فقط RSA-2048 العام
 (e=65537) والتحقق RSASSA-PSS SHA-256، وDER محدودًا لشهادة طرفية واحدة.
 يقبل `rsa_pss_rsae_sha256`، SNI وDNS SAN مطابقًا تمامًا (دون CN
@@ -102,7 +102,7 @@ OCSP/CRL، ولا يختار الوقت أو البصمة من الاتصال ن
 
 `TLS_اتصل_شهادة_IPv4(عنوان، منفذ، اسم_DNS، بصمة_بايتات32، "YYYYMMDDHHMMSSZ")`
 يعيد مقبضًا أو -1 ثم يستخدم API السجلات نفسه. لا يعيد المحاولة بـPSK.
-يمكن بناء المثال بـ`tools/burhan compile packages/tls/demo-pinned-client.burhan /tmp/pinned-client`.
+يمكن بناء المثال بـ`tools/burhan compile packages/tls/demo-pinned-client.برهان /tmp/pinned-client`.
 يستعمل البصمة والوقت من مشغل مستقل، وليس من خادم TCP.
 نجح TLS 1.3 مع خادم OpenSSL مستقل وتحقق PSS التفاضلي، ورفض الاسم
 الخاطئ حتى عندما يطابق CN، والبصمة الخاطئة والتاريخ خارج الصلاحية.

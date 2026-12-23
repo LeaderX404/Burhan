@@ -17,7 +17,7 @@ catalog component from v1 may instead be scanned via `discover`.
 
 ```text
 ./ecosystem/nasij/nasij-run scan /absolute/checkout-root > /tmp/manifests.txt
-./linux/x86_64/seed1 ecosystem/nasij/qualify.burhan -o /tmp/nasij-qualify
+./linux/x86_64/seed1 ecosystem/nasij/qualify.برهان -o /tmp/nasij-qualify
 /tmp/nasij-qualify discover-observed /absolute/old.json /tmp/manifests.txt /absolute/observations.json
 ```
 
@@ -109,15 +109,15 @@ backend. Its SHA-256 is in `nasij-run.sha256`. To rebuild, choose a new absolute
 output directory. From the Burhan root (ROOT denotes the absolute path):
 
 ```text
-./linux/x86_64/seed1 ecosystem/nasij/build-runner.burhan -o OUT/compose
-OUT/compose ROOT ROOT/ecosystem/nasij/runner.raw.burhan > OUT/runner.burhan
-./linux/x86_64/seed1 linux/x86_64/link_core.burhan -o OUT/gen-core
-OUT/gen-core ROOT > OUT/word-core.burhan
-./linux/x86_64/seed1 OUT/word-core.burhan -o OUT/word-core
-./linux/x86_64/seed1 x86/link.burhan -o OUT/gen-elf
-OUT/gen-elf ROOT > OUT/link-elf.burhan
-./linux/x86_64/seed1 OUT/link-elf.burhan -o OUT/link-elf
-OUT/word-core < OUT/runner.burhan > OUT/runner.hex
+./linux/x86_64/seed1 ecosystem/nasij/build-runner.برهان -o OUT/compose
+OUT/compose ROOT ROOT/ecosystem/nasij/runner.raw.برهان > OUT/runner.برهان
+./linux/x86_64/seed1 linux/x86_64/link_core.برهان -o OUT/gen-core
+OUT/gen-core ROOT > OUT/word-core.برهان
+./linux/x86_64/seed1 OUT/word-core.برهان -o OUT/word-core
+./linux/x86_64/seed1 x86/link.برهان -o OUT/gen-elf
+OUT/gen-elf ROOT > OUT/link-elf.برهان
+./linux/x86_64/seed1 OUT/link-elf.برهان -o OUT/link-elf
+OUT/word-core < OUT/runner.برهان > OUT/runner.hex
 OUT/link-elf OUT/runner.hex OUT/nasij-run
 OUT/nasij-run sha256 OUT/nasij-run
 ```
@@ -131,14 +131,14 @@ are outside the native execution engine.
 ## Tests
 
 ```text
-./linux/x86_64/seed1 ecosystem/nasij/tests.burhan -o OUT/catalog-tests
-./linux/x86_64/seed1 ecosystem/nasij/qualification-tests.burhan -o OUT/qualification-tests
+./linux/x86_64/seed1 ecosystem/nasij/tests.برهان -o OUT/catalog-tests
+./linux/x86_64/seed1 ecosystem/nasij/qualification-tests.برهان -o OUT/qualification-tests
 OUT/catalog-tests
 OUT/qualification-tests
 ```
 
 For an end-to-end fictional fixture, compile
-`fixtures/qualification-probe.burhan` and `example-recipe.burhan` with seed1;
+`fixtures/qualification-probe.برهان` and `example-recipe.برهان` with seed1;
 pass the absolute probe binary, its runner-computed SHA-256, absolute probe
 source, source SHA-256 and absolute working directory as the five arguments
 to the example recipe generator. Use the existing `fixtures/catalog.json`

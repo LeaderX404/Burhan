@@ -4,7 +4,7 @@
 
 ## التنفيذ
 
-- لم نعد كتابة مترجم الحزم ولا قارئها ولا ترميز BFS: يربط `link_seed.burhan` الكاتب الحالي `bios/i386/apps/package_emit.burhan`، ويربط `link_runtime.burhan` قارئ `package_runtime.burhan` وقواعد BFS من `bfs.burhan`. يثبت الرابط مواضع التكييف ويتوقف عند تغير العقد.
+- لم نعد كتابة مترجم الحزم ولا قارئها ولا ترميز BFS: يربط `link_seed.برهان` الكاتب الحالي `bios/i386/apps/package_emit.برهان`، ويربط `link_runtime.برهان` قارئ `package_runtime.برهان` وقواعد BFS من `bfs.برهان`. يثبت الرابط مواضع التكييف ويتوقف عند تغير العقد.
 - يستعمل القارئ نفسه للتحقق البنيوي من التعليمات وأهداف الفروع والثوابت. لا ينفّذ شيفرة مولّدة على المضيف ولا يغيّر صلاحيات الذاكرة؛ يمرّر فقط الحمولة المقبولة إلى محرك x86-32 الموجود. تستدعي INT 31h موزع قيم Linux الأصلي؛ يتوقف البرنامج عبر INT 20h مع التحقق من توازن المكدس والإطارات. يحاسب الوقود على تعليمات الضيف والخدمات. خدمة 57 المتداخلة تعمل في طفل مستقل بذاكرة ضيف تُصفّر في الطفل فقط.
 - يُستبدل نقل قطاعات ATA في ربط BFS بنقل `pread64/pwrite64` محدود بقطاع واحد، وصورة بيانات موجودة عادية بحجم 10 MiB بلا symlink أو أجهزة كتل. يحتفظ بقفل استشاري حصري طوال التنفيذ ويزامن الحفظ. لا ينسخ القرص كله ولا يغيّر قطاعات الحجز.
 - لم تتغير مصادر BIOS ولا بذوره ولا مصدر Stage-1 ولا بذرة WASM. خدمة 65 داخل مشغّل Linux خاصة بتشغيل الحزمة وتُرفض داخل BRHAPP1. لا تُتاح خدمات ملفات Linux لتلك الحزم.
@@ -13,11 +13,11 @@
 ## بدء العمل
 
 ```sh
-./linux/x86_64/seed1 --package apps/qiyas.burhan /tmp/qiyas.brh
+./linux/x86_64/seed1 --package apps/qiyas.برهان /tmp/qiyas.brh
 printf 'كل إنسان فان\nسقراط إنسان\n' | ./linux/x86_64/seed1 --run-package /tmp/qiyas.brh
 # افتراضيًا لا يفعّل القرص.
 test ! -e /tmp/data.img && truncate -s 10485760 /tmp/data.img
-./linux/x86_64/seed1 --package apps/daftar.burhan /tmp/daftar.brh
+./linux/x86_64/seed1 --package apps/daftar.برهان /tmp/daftar.brh
 ./linux/x86_64/seed1 --run-package /tmp/daftar.brh --bfs /tmp/data.img
 ```
 

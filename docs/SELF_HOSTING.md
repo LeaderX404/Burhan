@@ -20,24 +20,24 @@ cargo run --example verify_stage1_qemu
 
 ## كيف نتحقق من الأجيال؟
 
-1. يترجم Stage-0 المكتوب بلغة Rust ملف `compiler.burhan` إلى Seed-1. تقارن الاختبارات البذرة المضمّنة بترجمة جديدة من المصدر نفسه.
+1. يترجم Stage-0 المكتوب بلغة Rust ملف `compiler.برهان` إلى Seed-1. تقارن الاختبارات البذرة المضمّنة بترجمة جديدة من المصدر نفسه.
 2. يحمّل المضيف المصدر إلى ذاكرة الضيف. ينفّذ محاكي برهان Seed-1 للحصول على Seed-2، ثم ينفّذ Seed-2 على المصدر نفسه للحصول على Seed-3.
 3. يشغّل المحاكي Seed-3 لترجمة المصدر مرة أخرى. يفشل `--self-host` عند أول اختلاف في الطول أو البايتات، ويذكر موضعه. يشترط أيضًا أن تترجم الأجيال الثلاثة كل مثال وأن يتوقف البرنامج الناتج بالخرج والعداد المتوقعين.
 4. بعد اجتياز الفحوص يكتب البرنامج Seed-2 إلى `bootstrap_compiler_v2.bin`. يبقى Seed-3 في الذاكرة. تساوي البصمات هنا نتيجة للمقارنة المباشرة بين البايتات.
 
 | مدخل الاختبار | الخرج الفعلي لكل جيل | قيمة العداد |
 |---|---|---:|
-| `stage1_variable.burhan` | فارغ | 3 |
-| `sovereign.burhan` | سيادةسيادةسيادة | 3 |
-| `stage1_control_flow.burhan` | مسأبنصثطس | 1 |
-| `first_release.burhan` | دوردوردوردوردوراكتمل | 5 |
+| `stage1_variable.برهان` | فارغ | 3 |
+| `sovereign.برهان` | سيادةسيادةسيادة | 3 |
+| `stage1_control_flow.برهان` | مسأبنصثطس | 1 |
+| `first_release.برهان` | دوردوردوردوردوراكتمل | 5 |
 
 ## فحص BIOS مستقل
 
 يستخدم [اختبار QEMU](../examples/verify_stage1_qemu.rs) ثلاث صور قرص مؤقتة ويقرأ ذاكرة الضيف عبر QMP بعد اكتمال التنفيذ. يمكن بناء صورة المترجم ذاتها باسم `compiler.img` عبر `sh bootstrap.sh`.
 
 - في صورة المترجم يترجم Seed-1 المصدر، وينسخ محمّل الإقلاع Seed-2 إلى `0x1B0000` ويمسح الخرج السابق قبل تشغيله. ينتج Seed-2 نسخة جديدة عند `0x70000`. يتحقق الاختبار من سجل النجاح وطول الخرج ويقارن النسختين بالبذرة المضمّنة.
-- في صورة `sovereign.burhan` يفحص الاختبار العداد عند `0x1F0000` ويقارن بكسلات الأحرف الخمسة عشر في ذاكرة VGA بأشكال «سيادة» المكررة ثلاث مرات.
+- في صورة `sovereign.برهان` يفحص الاختبار العداد عند `0x1F0000` ويقارن بكسلات الأحرف الخمسة عشر في ذاكرة VGA بأشكال «سيادة» المكررة ثلاث مرات.
 - في صورة المصدر الخاطئ يتحقق من توقف التحميل قبل تنفيذ أي برنامج، ومن إزاحة السطر الخاطئ ورمز الخطأ وبقاء العداد صفرًا.
 
 ## عقد الذاكرة
@@ -58,14 +58,14 @@ cargo run --example verify_stage1_qemu
 
 | الملف أو الناتج | البصمة |
 |---|---|
-| `compiler.burhan` | `eab05a6937f978ceb308e74d8e08d7cd7176b5bcc472b5b1f93ff8b2b068b17f` |
+| `compiler.برهان` | `eab05a6937f978ceb308e74d8e08d7cd7176b5bcc472b5b1f93ff8b2b068b17f` |
 | Seed-1 وSeed-2 وSeed-3 | `d53ef2d24b06d7de42dca49dfe52c8a879c80ab637c8f566bc17d82b9d73e6e8` |
 | `compiler.img` | `af22f77a8a1f139ded94318182746f6f01b10d61c01b58f10e067b2faeb8a283` |
 | `burhan.img` من `cargo run` | `0f5e9082a55433365c37590e344f0dc6de0d6f5b365454d64eb89f2976858c84` |
 
 ## الاستضافة الذاتية لمترجم التطبيقات
 
-يعيد [مترجم التطبيقات](../apps/compiler.burhan) بناء نفسه فوق مترجم المرحلة الأولى. حصلنا على **16,991 بايت** من تعليمات x86-32 في كل جيل، مع تطابق الثوابت أيضًا. اختبرنا ذلك داخل محاكي برهان. يخص فحص BIOS أعلاه المترجم الأساسي فقط.
+يعيد [مترجم التطبيقات](../apps/compiler.برهان) بناء نفسه فوق مترجم المرحلة الأولى. حصلنا على **16,991 بايت** من تعليمات x86-32 في كل جيل، مع تطابق الثوابت أيضًا. اختبرنا ذلك داخل محاكي برهان. يخص فحص BIOS أعلاه المترجم الأساسي فقط.
 
 ```sh
 cargo run --release -- verify-apps
@@ -81,18 +81,18 @@ set -eu
 cargo build --release
 b=target/release/burhan_logic_engine
 tmp=$(mktemp -d)
-$b lower apps/compiler.burhan > "$tmp/first.stage1"
+$b lower apps/compiler.برهان > "$tmp/first.stage1"
 cmp apps/compiler.stage1 "$tmp/first.stage1"
-$b compile apps/compiler.burhan "$tmp/compiler.brh"
-$b exec "$tmp/compiler.brh" < apps/compiler.burhan > "$tmp/second.stage1"
+$b compile apps/compiler.برهان "$tmp/compiler.brh"
+$b exec "$tmp/compiler.brh" < apps/compiler.برهان > "$tmp/second.stage1"
 cmp "$tmp/first.stage1" "$tmp/second.stage1"
 cargo run --release --bin burhan_bootstrap -- --emit-stage1 "$tmp/second.stage1" "$tmp/compiler.bin"
-sha256sum apps/compiler.burhan "$tmp/first.stage1" "$tmp/compiler.brh" "$tmp/compiler.bin"
+sha256sum apps/compiler.برهان "$tmp/first.stage1" "$tmp/compiler.brh" "$tmp/compiler.bin"
 ```
 
 | ناتج التدقيق | SHA-256 |
 |---|---|
-| `apps/compiler.burhan` | `044396e0e1bcccf04feec901a510989e1e6cdc32153e68126149dc8973bcf192` |
+| `apps/compiler.برهان` | `044396e0e1bcccf04feec901a510989e1e6cdc32153e68126149dc8973bcf192` |
 | `apps/compiler.stage1` | `cc8e4c1c9c5b5789a3aa1c4b535fb949cafbd40d024e4c7a5548c8e97c53c839` |
 | `compiler.brh` | `878545472a4897745b63f408b1bf780e6d1cd400e0808271b47114f9ff826ca2` |
 | `compiler.bin` | `e595e4b8036256f10cfccb8b08cef2d02d76cb1c081b27d191897406e50d92ef` |
@@ -101,7 +101,7 @@ sha256sum apps/compiler.burhan "$tmp/first.stage1" "$tmp/compiler.brh" "$tmp/com
 
 استُخدم تحويل مؤقت إلى Python لتنفيذ مجموعة محدودة من شيفرة المترجم الأول مرة واحدة. بُنيت البذرة النصية الحالية بعد ذلك بمترجم برهان السابق، ثم أُعيد إنتاجها بالمترجم الحالي. لا يستدعي البناء أو التنفيذ أو الاختبار Python. يفترض هذا البرهان توفر البذرة المراجعة ومترجم المرحلة الأولى ومحاكي Rust وخدماته. يثبت التطابق قدرة كل مترجم على إعادة إنتاج نفسه ضمن هذه البيئة.
 
-عند تغيير مصدر المترجم، شغّل `lower` بالنسخة السابقة في ملف مؤقت ثم راجع الناتج. إذا تغيّر شكل الخرج الذي يولّده المترجم، شغّل المترجم الجديد على مصدره أيضًا باستخدام `run apps/compiler.burhan < apps/compiler.burhan` وأعد التحقق حتى يستقر النص. حدّث البذرة والمصدر معًا وأعد تشغيل `verify-apps` و`sh run_tests.sh` قبل الاعتماد.
+عند تغيير مصدر المترجم، شغّل `lower` بالنسخة السابقة في ملف مؤقت ثم راجع الناتج. إذا تغيّر شكل الخرج الذي يولّده المترجم، شغّل المترجم الجديد على مصدره أيضًا باستخدام `run apps/compiler.برهان < apps/compiler.برهان` وأعد التحقق حتى يستقر النص. حدّث البذرة والمصدر معًا وأعد تشغيل `verify-apps` و`sh run_tests.sh` قبل الاعتماد.
 
 ### عقد التنفيذ
 
