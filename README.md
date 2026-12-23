@@ -1,6 +1,6 @@
 # برهان | Burhan
 
-[English quick start](docs/GETTING_STARTED_EN.md) · [المساهمة / Contributing](CONTRIBUTING.md) · [حزم البداية / Starter downloads (repository)](release-preview/2026-12-23-arabic-tree/README.md)
+[English quick start](docs/GETTING_STARTED_EN.md) · [المساهمة / Contributing](CONTRIBUTING.md) · [حزم البداية / Starter downloads (repository)](https://github.com/LeaderX404/Burhan/tree/main/release-preview/2026-12-23-public)
 
 **برهان لغة برمجة تبدأ من العربية.** اكتب أول برنامج بكلمات عربية، وترجمه على جهازك دون خدمة سحابية. البدء الموثّق لهذا الإطلاق هو **Linux x86‑64**؛ ولا يتطلب Rust أو Node. يمكن تجربة WSL على Windows x86‑64، لكن لم يُختبر على Windows فعلي في هذا التأهيل.
 
@@ -261,8 +261,7 @@ printf 'اطبع_سطر "مرحبًا من برهان"\n' > foo.برهان
 ./tools/burhan run src/boot/boot.برهان /tmp/boot.bin
 ```
 
-انتقل محرّر برهان إلى [مستودعه المستقل](https://github.com/LeaderX404/Burhan-IDE).
-يمكن عرض رابطه من الطرفية باستخدام `./tools/burhan ide`؛ لم تعد هناك صفحة HTML في هذا المستودع.
+انتقل محرّر برهان إلى مستودع مستقل، لم يُتح للعامة بعد. راجع [حالة المحرّر](docs/IDE.md)؛ لا توجد صفحة HTML في هذا المستودع.
 
 ## التحقق اليدوي
 
@@ -300,7 +299,7 @@ printf '%s\n' 'احمل 5 في المسجل_الأول' | tools/burhan run apps/
 
 ## تطبيق الويب (WebAssembly أصلي)
 
-الـ IDE في مستودع منفصل: [LeaderX404/Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE).
+المحرّر مشروع منفصل؛ [حالة إتاحته وطريقة تجربة اللغة الآن](docs/IDE.md).
 
 يبقى مصدر المترجم وأدوات إعادة البناء والتحقق هنا؛ راجع [إثبات سلسلة بذور WASM](docs/WASM.md).
 

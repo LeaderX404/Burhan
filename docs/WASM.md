@@ -2,7 +2,7 @@
 
 ## الإثبات الصغير
 
-انتقل العرض التاريخي ذو أمر الطباعة الواحد إلى [Burhan-IDE](https://github.com/LeaderX404/Burhan-IDE/tree/main/wasm/poc). المثال التالي يختبر المترجم الأصلي نفسه:
+انتقل العرض التاريخي ذو أمر الطباعة الواحد إلى [مشروع Burhan-IDE المستقل](IDE.md)، الذي لم يُتح للعامة بعد. المثال التالي يختبر المترجم الأصلي نفسه:
 
 ```sh
 ./tools/burhan run-wasm wasm/sovereign/seed1.wasm examples/wasm_hello.برهان /tmp/hello.wasm
