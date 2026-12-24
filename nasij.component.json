@@ -13,7 +13,9 @@
     "diagnostic-write",
     "socket-ipv4",
     "bios-builder",
-    "compiler-check"
+    "compiler-check",
+    "compiler-diagnostic-buffer-v1",
+    "stdio-utf8-exact"
   ],
   "requires": [],
   "proof_path": "README.md"

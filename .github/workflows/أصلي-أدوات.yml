@@ -54,6 +54,17 @@ jobs:
         run: |
           env -i PATH=/not-present ./أدوات/برهان verify-target-runtime rv32i /usr/bin/qemu-riscv32 ريسك_في/ريسك32أساسي/بذرة1 "$RUNNER_TEMP/rv32i-runtime"
           env -i PATH=/not-present ./أدوات/برهان verify-linux-apps rv32i /usr/bin/qemu-riscv32 ريسك_في/ريسك32أساسي/بذرة1 "$RUNNER_TEMP/rv32i-apps"
+      - name: Native LSP byte framing and structured check of an isolated buffer
+        run: |
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          "$seed" اختبارات/طرفية_بايتات.برهان -o "$RUNNER_TEMP/lsp-stdio"
+          printf 'header\r\nع🙂!' | "$RUNNER_TEMP/lsp-stdio"
+          "$RUNNER_TEMP/lsp-stdio" eof < /dev/null
+          if printf a | "$RUNNER_TEMP/lsp-stdio" short >"$RUNNER_TEMP/lsp-out" 2>"$RUNNER_TEMP/lsp-err"; then exit 1; fi
+          test ! -s "$RUNNER_TEMP/lsp-out"
+          grep -q 'انتهى إدخال الطرفية قبل الطول المطلوب' "$RUNNER_TEMP/lsp-err"
+          "$seed" اختبارات/تشخيص_مخزن.برهان -o "$RUNNER_TEMP/lsp-check"
+          "$RUNNER_TEMP/lsp-check" "$seed"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Native Wasm isolated execution and external controller
