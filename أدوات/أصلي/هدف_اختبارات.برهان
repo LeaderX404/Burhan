@@ -218,7 +218,12 @@
 دالة أد_نفذ_هدف(هدف،مشغل،حجج،دخل،خرج،عمل)
     اجعل ح = أد_وسائط_هدف(هدف،مشغل،حجج)
     إن أد_مساوي(هدف،"wasm") أو أد_مساوي(هدف،"wasm-cross")
-        # The bounded native interpreter may require a long build.
+        # The bounded native interpreter may require a long build. Report
+        # the precise module/first operand without changing fuel or timeout.
+        أد_سطر(1،أد_وصل("Wasm build module: "،كلمة(حجج)))
+        إن كلمة(حجج+8)!=0
+            أد_سطر(1،أد_وصل("Wasm build operand: "،كلمة(حجج+8)))
+        نهاية
         أد_يلزم(أد_تشغيل_قنوات_حد(ح،دخل،خرج،0،عمل،3600)==0،"native Wasm build step failed or timed out")
     وإلا
         أد_نفذ(ح،دخل،خرج،عمل)
@@ -1283,7 +1288,7 @@
     أد_مجلد_جديد(خ)
     اجعل مسبق = أد_مسار(جيل،"مترجم.برهان")
     اجعل نص = أد_نص_ملف(مسبق)
-    أد_يلزم(أد_حجم_ملف(مسبق)==163372 و أد_مساوي(أد_هاش(مسبق)،"1d4930bd6e8ed41c88204337bf39b117ff5981ec64416b29d05922ad218a10fa"),"frozen i386 linked source")
+    أد_يلزم(أد_حجم_ملف(مسبق)==164032 و أد_مساوي(أد_هاش(مسبق)،"58850329caf87e1e31721bdfbb7bd0c6db47ddbd8b7fa7a1e995eeec294bfdab"),"frozen i386 linked source")
     اجعل رابط = أد_مسار(جيل،"link-seed")
     اجعل سد = أد_مسار(جيل،"runtime.hex")
     أد_i386_عقد(هدف،مشغل،رابط،سد،أد_مسار(خ،"contracts"))

@@ -154,8 +154,8 @@
     أد_تحقق_بذرة(أصل،بذ)
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
-        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"مترجم.برهان"))==163372 و أد_مساوي(أد_هاش(أد_مسار(مس،"مترجم.برهان"))،"1d4930bd6e8ed41c88204337bf39b117ff5981ec64416b29d05922ad218a10fa")،"i386 linked source IMTIDAD migration reference digest")
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 163372 bytes")
+        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"مترجم.برهان"))==164032 و أد_مساوي(أد_هاش(أد_مسار(مس،"مترجم.برهان"))،"58850329caf87e1e31721bdfbb7bd0c6db47ddbd8b7fa7a1e995eeec294bfdab")،"i386 linked source IMTIDAD migration reference digest")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 164032 bytes")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
@@ -620,8 +620,8 @@
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"b56071fe21eff9500cf16a4fe12bddddfe2b6993a1fa10d7e10d887561a8e0f8")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"acd41d30808d249a5b2919e6abbd0ec6b684d3721adb04ede8c923b670e67976")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"beafa6033943d94e2ee7ecbc08bf46e113fff4521d7dd181a2946ef95b439472")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"7c2128ae7fb0f0d0326d554b1ce536579b685b176da50f8e56834cc3347fc400")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
