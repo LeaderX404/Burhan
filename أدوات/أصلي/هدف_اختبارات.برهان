@@ -1283,7 +1283,7 @@
     أد_مجلد_جديد(خ)
     اجعل مسبق = أد_مسار(جيل،"مترجم.برهان")
     اجعل نص = أد_نص_ملف(مسبق)
-    أد_يلزم(أد_حجم_ملف(مسبق)==156356 و أد_مساوي(أد_هاش(مسبق)،"f3bddfe6027eb1aa69fa7de9b7e3c09bbe3a231b75201f242fc50101d69b2854"),"frozen i386 linked source")
+    أد_يلزم(أد_حجم_ملف(مسبق)==163372 و أد_مساوي(أد_هاش(مسبق)،"1d4930bd6e8ed41c88204337bf39b117ff5981ec64416b29d05922ad218a10fa"),"frozen i386 linked source")
     اجعل رابط = أد_مسار(جيل،"link-seed")
     اجعل سد = أد_مسار(جيل،"runtime.hex")
     أد_i386_عقد(هدف،مشغل،رابط،سد،أد_مسار(خ،"contracts"))
@@ -2288,6 +2288,15 @@
         أد_BIOS_حزمة_رفض(مشغل،مج،أد_وصل("بره-باطل-"،اسم))
         اجعل ي = ي+1
     نهاية
+    اجعل ملف = أد_مسار(مج،"compact-limit.brh")
+    أد_حزمة_حد_قصير(ملف،16382)
+    اجعل خرج = أد_BIOS_حزمة_شغل(مشغل،مج،ملف،أد_مسار(مج،"empty")،"compact-limit"،33)
+    أد_توقع(خرج،"")
+    اجعل ملف = أد_مسار(مج،"compact-over.brh")
+    أد_حزمة_حد_قصير(ملف،16383)
+    اجعل خرج = أد_BIOS_حزمة_شغل(مشغل،مج،ملف،أد_مسار(مج،"empty")،"compact-over"،35)
+    أد_يلزم(أد_يحتوي_ملف(خرج،"حزمة تطبيق برهان غير صالحة")،"BIOS accepted oversized compact payload")
+    أد_سطر(1،"PASS actual BIOS compact payload capacity: 196590 accepted; 196602 refused")
     أد_سطر(1،"PASS BIOS BRHAPP1 generations, exact legacy typed package, source-free apps and 23 invalid binaries")
 نهاية
 # Local host proof: actual cross compiler and image builder, no fake QEMU.
