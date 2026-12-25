@@ -23,3 +23,6 @@
 اختبارات/أصلي/موافقات/حدود.sig linguist-detectable=false
 اختبارات/أصلي/موافقات/سيادي.sig linguist-detectable=false
 اختبارات/أصلي/موافقات/تقني.sig linguist-detectable=false
+
+# Natural grammar CRLF fixture: preserve exact source bytes.
+اختبارات/أصلي/نحو-طبيعي/crlf.برهان -text -diff
