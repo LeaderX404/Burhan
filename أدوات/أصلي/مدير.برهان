@@ -471,7 +471,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify-natural NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify-natural NEW_DIR | verify-natural-rules NEW_DIR | verify-natural-lexicon NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
     أد_سطر(1،"release-linux-x64 NEW_DIR | verify-release-linux-x64 NEW_DIR")
 نهاية
 دالة أد_خطأ_وسائط()
@@ -1040,6 +1040,16 @@
             أد_خطأ_وسائط()
         نهاية
         أد_بناء_محاكي(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-natural-rules")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_قواعد_طبيعية(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-natural-lexicon")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_معجم_طبيعي(أ1)
     وإلا إن أد_مساوي(أمره،"verify-natural")
         إن ن!=1
             أد_خطأ_وسائط()
