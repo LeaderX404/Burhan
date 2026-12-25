@@ -1,0 +1,62 @@
+{
+  "source_ref": "8bec00e032e0de300a84bf8d23a7870c2d0b2a1f",
+  "source_tree": {
+    "source_ref": "8bec00e032e0de300a84bf8d23a7870c2d0b2a1f",
+    "exact_paths": 598,
+    "symlinks": 1,
+    "excluded_release_preview": true,
+    "all_blobs_and_executable_modes_match": true
+  },
+  "target": "linux-x86_64",
+  "archives": {
+    "Burhan-Source.tar.gz": {
+      "bytes": 1079103,
+      "sha256": "c99dfc9da8cb20f7e267008ed0e2666f23b8ac911c531407401418b69500fe66",
+      "two_independent_copies_byte_equal": true
+    },
+    "Burhan-Linux-x86_64.tar.gz": {
+      "bytes": 142413,
+      "sha256": "5dde12f9775610e2b4a08fa14db206da01b5ef28b8f92f7bc395d61849e50e6b",
+      "two_independent_copies_byte_equal": true
+    }
+  },
+  "seed_generations_sha256": [
+    "9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2",
+    "9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2",
+    "9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2"
+  ],
+  "driver_sha256": "a9af838daaca1457e2a413fb385f002ecb60402229ad2df9c3e06e37942ded28",
+  "driver_byte_equal": true,
+  "starter_examples": [
+    "13",
+    "النتيجة: سقراط فان"
+  ],
+  "native_starter_verify": "PASS",
+  "source_starter_verify": "PASS",
+  "native_buffer_diagnostic": "PASS",
+  "utf8_terminal": "PASS",
+  "truncated_input_refused_exit": 1,
+  "lsp": {
+    "ref": "7e71a350e8910e881199d0c6dcbb0e0a37882f0b",
+    "archive_sha256": "3c5be817fb0e4743dd6bd78224d08a5c01b72deaf0bc1eec408326e61fc9db4f",
+    "test": "PASS",
+    "utf16_range": [
+      12,
+      13
+    ],
+    "clears_after_edit": true
+  },
+  "hazm": {
+    "ref": "76ecfc556403e5b616c502f7568b0b5dc6407ab1",
+    "packages": 2,
+    "output": "مرحبًا من برهان",
+    "restored_byte_equal": true,
+    "lock_sha256": "bafc8eebea7da1297d804cb6e3f7deb797a01788e94a8a47991b4d50f30734af",
+    "bundle_sha256": "357d2b057795b5437b2a7c212c6a99c49451df435b32c120826d23af5df50878"
+  },
+  "actual_windows_or_wsl_tested": false,
+  "current_ci": {
+    "base_push_workflows_passed": 3
+  },
+  "runtime_test_environment": "Linux x86-64; PATH=/not-present for native execution"
+}
