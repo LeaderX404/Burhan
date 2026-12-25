@@ -86,6 +86,31 @@
     أد_توقع(خرج_عربي،أد_أضف_سطر("12"))
     أد_توقع(خرج_قديم،أد_أضف_سطر("امتداد"))
     أد_سطر(1،"PASS sovereign Wasm accepts mixed Arabic and Latin source imports")
+    # Each embedded library has two public spellings and one canonical identity.
+    اجعل مصادر = أد_من_جذر("اختبارات/أصلي/واسم-مكتبات")
+    اجعل مرجع_مكتبات = أد_مسار(خ،"libraries-public.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"public.برهان")،مرجع_مكتبات)
+    اجعل خرج_مكتبات = أد_مسار(خ،"libraries-public.out")
+    أد_خرج_أمر(مشغل،مرجع_مكتبات،0،0،خرج_مكتبات)
+    أد_توقع(خرج_مكتبات،أد_أضف_سطر("بدر"))
+    اجعل مقيد = أد_مسار(خ،"libraries-pinned.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"pinned.برهان")،مقيد)
+    أد_قارن(مرجع_مكتبات،مقيد)
+    اجعل مزدوج = أد_مسار(خ،"libraries-dual.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"dual.برهان")،مزدوج)
+    أد_قارن(مرجع_مكتبات،مزدوج)
+    اجعل معكوس = أد_مسار(خ،"libraries-reversed.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"reversed.برهان")،معكوس)
+    أد_قارن(مرجع_مكتبات،معكوس)
+    اجعل مرفوض = أد_مسار(خ،"libraries-unknown.wasm")
+    أد_توقع_رفض(أد_حجج(مشغل،"--build-fuel"،بذ،أد_مسار(مصادر،"unknown.برهان")،مرفوض،0))
+    اجعل واصف = نداء(2،مرفوض،0،0)
+    إن واصف>=0
+        أد_أغلق(واصف)
+        أد_فشل("unsupported library version emitted an executable")
+    نهاية
+    أد_سطر(1،"PASS all four Wasm standard libraries: public, pinned, both orders, unknown refused")
+
     أد_تحقق_هوية_المصدر(مشغل،بذ،خ)
     اجعل تطبيق = أد_مسار(خ،"qiyas.wasm")
     # Independent native cross output is compared with actual Wasm seed output.
