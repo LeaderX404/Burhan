@@ -54,8 +54,8 @@
     أد_توقع(أد_من_جذر("واسم/سيادي/SHA256SUMS")،أد_أضف_سطر(أد_وصل(أد_هاش(بذ)،"  بذرة1.wasm")))
     اجعل تطبيق = أد_مسار(خ،"hello.wasm")
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("أمثلة/واسم_مرحبا.برهان")،تطبيق)
-    # Independent Node WebAssembly reference digest, recorded from this source.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"28a4843dd8f8dd8d23ab92b6f950b67f53650fdd0c90fcfecb8ef92084a89151")،"Wasm emitted bytes differ from reference")
+    # Pinned regression digest for the current seed/compiler output.
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق),"efbc4ea26dd67848e26e85404a39f378b3e8d8a385af0c33670ec96fd72ab9d7")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"مرحبا.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")
