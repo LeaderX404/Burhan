@@ -795,7 +795,8 @@
     أد_سطر(1،"PASS BIOS independent digest, single-byte tamper, symlink and malformed pin rejection")
 نهاية
 
-# Exercise the public package/exec subprocess protocol, not the in-process reducer.
+# Exercise separate-process dialogue wire protocol, not the in-process reducer.
+# Keep the BRHAPP1 capacity boundary: the expanded application uses native ELF.
 دالة أد_عدد_سلك(ن)
     اجعل ع = أد_حجز(21)
     اجعل ي = 20
@@ -828,7 +829,7 @@
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
     اجعل مساعد = أد_مسار(خ،"wire-oracle")
-    اجعل حزمة = أد_مسار(خ،"na7w.brh")
+    اجعل حزمة = أد_مسار(خ،"na7w.native")
     اجعل خطة = أد_مسار(خ،"plan.txt")
     اجعل قائد = أد_من_جذر("أدوات/برهان")
     أد_ترجمة(أد_بذرة()،أد_من_جذر("اختبارات/أصلي/نحو-سلك.برهان")،مساعد)
@@ -839,7 +840,14 @@
         اجعل حزمة = أد_مسار(خ،"na7w.wasm")
         أد_ترجمة(أد_مسار(عابر،"cross")،أد_من_جذر("تطبيقات/نحو.برهان")،حزمة)
     وإلا
-        أد_أمر(قائد،"package"،أد_من_جذر("تطبيقات/نحو.برهان")،حزمة)
+        # The full dialogue grew past the 192 KiB BRHAPP1 native-lowering ceiling.
+        # Reject that explicit package request without an output; do not raise its limits.
+        اجعل محدود = أد_مسار(خ،"na7w-too-large.brh")
+        اجعل تشخيص = أد_مسار(خ،"na7w-package-cap.err")
+        أد_يلزم(أد_تشغيل_قنوات(أد_حجج(قائد،"package"،أد_من_جذر("تطبيقات/نحو.برهان")،محدود،0،0)،0،-1،تشخيص،0)==1،"expanded dialogue package capacity must be checked")
+        أد_يلزم(أد_يحتوي_ملف(تشخيص،"تجاوز حجم حزمة BIOS (192 KiB)") و نداء(21،محدود،0،0)==-2،"unexpected BRHAPP1 rejection or partial output")
+        أد_سطر(1،"PASS expanded Na7w rejected by unchanged 192 KiB BRHAPP1 limit; use native ELF")
+        أد_ترجمة(أد_بذرة()،أد_من_جذر("تطبيقات/نحو.برهان")،حزمة)
     نهاية
     أد_نفذ(أد_حجج(مساعد،"plan"،أد_من_جذر("اختبارات/نحو_حوارات_تغطية.json")،خ،أد_من_جذر("اختبارات/نحو_حوارات_منمط_تغطية.json")،0)،0،خطة،0)
     اجعل واصف = أد_فتح(خطة)
@@ -864,7 +872,7 @@
                 أد_قارن(أد_وصل(أصل_مرجع،".in")،دخل)
                 أد_قارن(أد_وصل(أصل_مرجع،".out")،خرج)
             وإلا
-                أد_نفذ(أد_حجج(قائد،"exec"،حزمة،0،0،0)،دخل،خرج،0)
+                أد_نفذ(أد_حجج(حزمة،0،0،0،0،0)،دخل،خرج،0)
             نهاية
             أد_نفذ(أد_حجج(مساعد،"check"،حالة،رقم،خرج،0)،0،0،0)
             اجعل سابق = خرج
@@ -886,7 +894,7 @@
     اجعل مرجع = أد_مسار(خ،"x64")
     أد_تحقق_سلك_نحو_هدف(مرجع،"x64"،0)
     أد_تحقق_سلك_نحو_هدف(أد_مسار(خ،"واسم")،"wasm"،مرجع)
-    أد_سطر(1،"PASS exact native package and Wasm wire input/output parity across all turns")
+    أد_سطر(1،"PASS exact native ELF and Wasm wire input/output parity across all turns")
 نهاية
 
 # Check retirement policy over every directory entry without find, Git or Shell.
