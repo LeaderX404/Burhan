@@ -615,13 +615,13 @@
 
 
 # Exact independent A20 fixture digests. Stage-1 pins are unchanged.
-# Application pins reflect the new 50340-byte runtime; verified byte patches
+# Application pins reflect the new 58424-byte runtime; verified byte patches
 # are independently checked against the deterministic unmodified disk.
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"07606f3a51aa731b22c113a1d22774827c19c33602d385ed3a65ad122d537806")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"0d99ba35aacf7a955b2f3426d578095053117a07718013645a68df09d97722db")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"98c4e7c1bff0c0a68b5f6660f7a23d8fd4bbbc0b21952c812537cc5cadb53d9c")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"7b0e57dee2c4c94a72f8d64b215910cfe6332bb23143d10ba28094c9b5fd601d")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
