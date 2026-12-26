@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Structured task scope and independent concurrent peer
+        run: env -i PATH=/not-present ./أدوات/برهان verify-tasks "$RUNNER_TEMP/task-scope"
       - name: Verify tracked release archive checksums and native starter
         run: |
           (cd release-preview/2026-12-22 && sha256sum -c SHA256SUMS)
