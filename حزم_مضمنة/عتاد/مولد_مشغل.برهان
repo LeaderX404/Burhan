@@ -5,6 +5,9 @@
 دالة عتاد_واردات()
     أرجع ["vkCreateInstance"،"vkDestroyInstance"،"vkEnumeratePhysicalDevices"،"vkGetPhysicalDeviceProperties"،"vkGetPhysicalDeviceQueueFamilyProperties"،"vkGetPhysicalDeviceMemoryProperties"،"vkCreateDevice"،"vkDestroyDevice"،"vkGetDeviceQueue"،"vkCreateBuffer"،"vkDestroyBuffer"،"vkGetBufferMemoryRequirements"،"vkAllocateMemory"،"vkFreeMemory"،"vkBindBufferMemory"،"vkMapMemory"،"vkUnmapMemory"،"vkCreateShaderModule"،"vkDestroyShaderModule"،"vkCreateDescriptorSetLayout"،"vkDestroyDescriptorSetLayout"،"vkCreatePipelineLayout"،"vkDestroyPipelineLayout"،"vkCreateComputePipelines"،"vkDestroyPipeline"،"vkCreateDescriptorPool"،"vkDestroyDescriptorPool"،"vkAllocateDescriptorSets"،"vkUpdateDescriptorSets"،"vkCreateCommandPool"،"vkDestroyCommandPool"،"vkAllocateCommandBuffers"،"vkBeginCommandBuffer"،"vkEndCommandBuffer"،"vkCmdBindPipeline"،"vkCmdBindDescriptorSets"،"vkCmdDispatch"،"vkCmdPipelineBarrier"،"vkCreateFence"،"vkDestroyFence"،"vkQueueSubmit"،"vkWaitForFences"]
 نهاية
+دالة عتاد_واردات_عصبي()
+    أرجع ["ov_core_create"،"ov_core_get_available_devices"،"ov_available_devices_free"،"ov_core_read_model_from_memory_buffer"،"ov_core_compile_model"،"ov_compiled_model_get_property"،"ov_free"،"ov_compiled_model_create_infer_request"،"ov_infer_request_get_tensor"،"ov_tensor_get_element_type"،"ov_tensor_get_shape"،"ov_shape_free"،"ov_tensor_get_size"،"ov_tensor_data"،"ov_tensor_free"،"ov_infer_request_start_async"،"ov_infer_request_wait_for"،"ov_infer_request_free"،"ov_compiled_model_free"،"ov_model_free"،"ov_core_free"،"ov_compiled_model_inputs_size"،"ov_compiled_model_outputs_size"،"ov_tensor_get_byte_size"]
+نهاية
 دالة عتاد_صفر(ن)
     اجعل س = ""
     اجعل جزء_صفر = "00"
@@ -37,7 +40,7 @@
 دالة عتاد_دينا(وسم،قيمة)
     أرجع عتاد_ك8(وسم)+عتاد_ك8(قيمة)
 نهاية
-دالة عتاد_إلف_مشغل(كود)
+دالة عتاد_إلف_مشغل(كود،عصبي)
     اجعل كود = تنظيف(كود)
     إن طول(كود)<240 أو طول(كود)%2!=0 أو طول(كود)//2>262144
         ارفض("adapter code size")
@@ -45,7 +48,12 @@
     اجعل قاعدة = 134512640
     اجعل بيانات = 536870912
     اجعل رموز = عتاد_واردات()
-    اجعل نصوص = "00"+لينكس_سداسي("libvulkan.so.1")+"00"
+    اجعل مكتبة = "libvulkan.so.1"
+    إن عصبي
+        اجعل رموز = عتاد_واردات_عصبي()
+        اجعل مكتبة = "libopenvino_c.so.2540"
+    نهاية
+    اجعل نصوص = "00"+لينكس_سداسي(مكتبة)+"00"
     اجعل جدول = عتاد_صفر(24)
     اجعل ترحيل = ""
     اجعل سلاسل = عتاد_كلمة32(1)+عتاد_كلمة32(طول(رموز)+1)+عتاد_كلمة32(1)+عتاد_كلمة32(0)
@@ -138,10 +146,18 @@
     اطبع عتاد_مصدر_قالب("قالب_مصفوف"،عتاد_سبيرف_مصفوف(77،11،13)،80)
     اطبع عتاد_مصدر_قالب("قالب_ثنائي"،عتاد_سبيرف_ثنائي(77،128)،50)
     اطبع عتاد_مصدر_قالب("قالب_موجب"،عتاد_سبيرف_موجب(77)،43)
+    اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/مشترك.برهان")+"\n"
+    اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/رسم_خام.برهان")+"\n"
     اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/مشغل.برهان")+"\n"
     اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/رسم_تنفيذ.برهان")
-وإلا إن وضع=="elf"
-    لينكس_أنشئ_ثنائي(لينكس_وسيط(3)،عتاد_إلف_مشغل(لينكس_اقرأ_ملف(لينكس_وسيط(2)))،448)
+وإلا إن وضع=="source-npu"
+    اجعل جذر = لينكس_وسيط(2)
+    اطبع لينكس_اقرأ_ملف(جذر+"/أدوات/أصلي/مضيف.برهان")+"\n"
+    اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/مشترك.برهان")+"\n"
+    اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/رسم_خام.برهان")+"\n"
+    اطبع لينكس_اقرأ_ملف(جذر+"/حزم_مضمنة/عتاد/لينكس/عصبي.برهان")
+وإلا إن وضع=="elf" أو وضع=="elf-npu"
+    لينكس_أنشئ_ثنائي(لينكس_وسيط(3)،عتاد_إلف_مشغل(لينكس_اقرأ_ملف(لينكس_وسيط(2))،وضع=="elf-npu")،448)
 وإلا
-    ارفض("core ROOT | source ROOT | elf HEX OUTPUT")
+    ارفض("core ROOT | source/source-npu ROOT | elf/elf-npu HEX OUTPUT")
 نهاية
