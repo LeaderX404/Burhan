@@ -23,3 +23,12 @@
 اختبارات/أصلي/موافقات/حدود.sig linguist-detectable=false
 اختبارات/أصلي/موافقات/سيادي.sig linguist-detectable=false
 اختبارات/أصلي/موافقات/تقني.sig linguist-detectable=false
+
+# Natural grammar CRLF fixture: preserve exact source bytes.
+اختبارات/أصلي/نحو-طبيعي/crlf.برهان -text -diff
+
+# Unmodified third-party AWN data; preserve original bytes.
+بيانات/معجم_نحو/wn-data-arb.tab -text -diff
+بيانات/معجم_نحو/رخصة-البيانات.txt -text -diff
+بيانات/معجم_نحو/README.upstream -text -diff
+بيانات/معجم_نحو/citation.bib -text -diff

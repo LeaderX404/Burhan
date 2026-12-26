@@ -42,6 +42,23 @@
 دالة أد_ترجمة_واسم_بناء(مشغل،بذ،مص،خرج)
     أد_نفذ(أد_حجج(مشغل،"--build-fuel"،بذ،مص،خرج،0)،0،-1،0)
 نهاية
+دالة أد_تحقق_فهرس_واسم(مشغل،بذ،عابر،خ)
+    اجعل مصدر_فهرس = أد_من_جذر("اختبارات/أصلي/واسم-فهرس/قاموس.برهان")
+    اجعل وحدة_فهرس = أد_مسار(خ،"indexed-dictionary.wasm")
+    اجعل عابر_فهرس = أد_مسار(خ،"indexed-dictionary-cross.wasm")
+    اجعل أصلي_فهرس = أد_مسار(خ،"indexed-dictionary-native")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،مصدر_فهرس،وحدة_فهرس)
+    أد_ترجمة(أد_مسار(عابر،"cross")،مصدر_فهرس،عابر_فهرس)
+    أد_قارن(وحدة_فهرس،عابر_فهرس)
+    أد_ترجمة(أد_بذرة()،مصدر_فهرس،أصلي_فهرس)
+    اجعل خرج_فهرس = أد_مسار(خ،"indexed-dictionary.out")
+    اجعل خرج_فهرس_أصلي = أد_مسار(خ،"indexed-dictionary-native.out")
+    أد_خرج_أمر(مشغل،وحدة_فهرس،0،0،خرج_فهرس)
+    أد_خرج_أمر(أصلي_فهرس،0،0،0،خرج_فهرس_أصلي)
+    أد_قارن(خرج_فهرس،خرج_فهرس_أصلي)
+    أد_قارن(خرج_فهرس،أد_من_جذر("اختبارات/أصلي/واسم-فهرس/قاموس.متوقع.txt"))
+    أد_سطر(1،"PASS Wasm dictionary index: collisions, resize, deletion, reinsert and native parity")
+نهاية
 دالة أد_تحقق_واسم(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -54,8 +71,11 @@
     أد_توقع(أد_من_جذر("واسم/سيادي/SHA256SUMS")،أد_أضف_سطر(أد_وصل(أد_هاش(بذ)،"  بذرة1.wasm")))
     اجعل تطبيق = أد_مسار(خ،"hello.wasm")
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("أمثلة/واسم_مرحبا.برهان")،تطبيق)
-    # Independent Node WebAssembly reference digest, recorded from this source.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"28a4843dd8f8dd8d23ab92b6f950b67f53650fdd0c90fcfecb8ef92084a89151")،"Wasm emitted bytes differ from reference")
+    # Runtime dispatch changed, not the program's semantics. The exact module
+    # was independently validated and executed by Node WebAssembly (output سيادة)
+    # and matched the native cross emitter. Keep the old reference in the
+    # qualification document; the frozen historical generator is untouched.
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"38ccbd8713a668e1ef0afc0997b01adb7e1f57bdaa63e5c7c0d6134b184b0231")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"مرحبا.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")
@@ -86,6 +106,31 @@
     أد_توقع(خرج_عربي،أد_أضف_سطر("12"))
     أد_توقع(خرج_قديم،أد_أضف_سطر("امتداد"))
     أد_سطر(1،"PASS sovereign Wasm accepts mixed Arabic and Latin source imports")
+    # Each embedded library has two public spellings and one canonical identity.
+    اجعل مصادر = أد_من_جذر("اختبارات/أصلي/واسم-مكتبات")
+    اجعل مرجع_مكتبات = أد_مسار(خ،"libraries-public.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"public.برهان")،مرجع_مكتبات)
+    اجعل خرج_مكتبات = أد_مسار(خ،"libraries-public.out")
+    أد_خرج_أمر(مشغل،مرجع_مكتبات،0،0،خرج_مكتبات)
+    أد_توقع(خرج_مكتبات،أد_أضف_سطر("بدر"))
+    اجعل مقيد = أد_مسار(خ،"libraries-pinned.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"pinned.برهان")،مقيد)
+    أد_قارن(مرجع_مكتبات،مقيد)
+    اجعل مزدوج = أد_مسار(خ،"libraries-dual.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"dual.برهان")،مزدوج)
+    أد_قارن(مرجع_مكتبات،مزدوج)
+    اجعل معكوس = أد_مسار(خ،"libraries-reversed.wasm")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،أد_مسار(مصادر،"reversed.برهان")،معكوس)
+    أد_قارن(مرجع_مكتبات،معكوس)
+    اجعل مرفوض = أد_مسار(خ،"libraries-unknown.wasm")
+    أد_توقع_رفض(أد_حجج(مشغل،"--build-fuel"،بذ،أد_مسار(مصادر،"unknown.برهان")،مرفوض،0))
+    اجعل واصف = نداء(2،مرفوض،0،0)
+    إن واصف>=0
+        أد_أغلق(واصف)
+        أد_فشل("unsupported library version emitted an executable")
+    نهاية
+    أد_سطر(1،"PASS all four Wasm standard libraries: public, pinned, both orders, unknown refused")
+
     أد_تحقق_هوية_المصدر(مشغل،بذ،خ)
     اجعل تطبيق = أد_مسار(خ،"qiyas.wasm")
     # Independent native cross output is compared with actual Wasm seed output.
@@ -103,6 +148,23 @@
     أد_نفذ(أد_حجج(مشغل،تطبيق،0،0،0،0)،دخل،خرج،0)
     أد_قارن(أد_من_جذر("اختبارات/أصلي/واسم-قياس.متوقع.txt")،خرج)
     أد_سطر(1،"PASS qiyas compiled by Wasm seed, byte-identical cross output and native Wasm execution")
+    اجعل مصدر_مجموعات = أد_من_جذر("اختبارات/أصلي/واسم-توزيع/متعدد.برهان")
+    اجعل وحدة_مجموعات = أد_مسار(خ،"dispatch-groups.wasm")
+    اجعل عابر_مجموعات = أد_مسار(خ،"dispatch-groups-cross.wasm")
+    اجعل أصلي_مجموعات = أد_مسار(خ،"dispatch-groups-native")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،مصدر_مجموعات،وحدة_مجموعات)
+    أد_ترجمة(أد_مسار(عابر،"cross")،مصدر_مجموعات،عابر_مجموعات)
+    أد_قارن(وحدة_مجموعات،عابر_مجموعات)
+    أد_ترجمة(أد_بذرة()،مصدر_مجموعات،أصلي_مجموعات)
+    اجعل خرج_مجموعات = أد_مسار(خ،"dispatch-groups.out")
+    اجعل خرج_أصلي = أد_مسار(خ،"dispatch-groups-native.out")
+    أد_خرج_أمر(مشغل،وحدة_مجموعات،0،0،خرج_مجموعات)
+    أد_خرج_أمر(أصلي_مجموعات،0،0،0،خرج_أصلي)
+    أد_قارن(خرج_مجموعات،خرج_أصلي)
+    أد_قارن(خرج_مجموعات،أد_من_جذر("اختبارات/أصلي/واسم-توزيع/متعدد.متوقع.txt"))
+    أد_سطر(1،"PASS Wasm hierarchical dispatch: cross-group calls, branches, loops and native parity")
+    أد_تحقق_فهرس_واسم(مشغل،بذ،عابر،خ)
+
 نهاية
 
 # Supervisor-owned proof and journal. This is deliberately not an autonomous

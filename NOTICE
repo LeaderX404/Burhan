@@ -3,3 +3,11 @@ Burhan — project-owned software under Apache-2.0.
 Third-party font: Burhan BIOS Arabic Bitmap, derived from GNU Unifont 15.1.01.
 Font subset only: OFL-1.1. See src/compiler/UNIFONT-NOTICE.txt and
 src/compiler/UNIFONT-OFL-1.1.txt; retain both in distributions with font data.
+
+Optional third-party Arabic WordNet (AWN v2) data in بيانات/معجم_نحو:
+CC BY-SA 3.0, Abouenour Lahsen, Karim Bouzoubaa, Paolo Rosso (2015),
+Mohammed V Rabat University and Universitat Politècnica de València;
+Musa Alkhalifa, Sabri Elkateb (2007), UPC and University of Manchester.
+Data source: https://github.com/omwn/omw-data/tree/406bf83b3c507a3d1f26e88252d5d66893fd36bf/wns/arb
+Preserve the separate data license and attribution with distributions of these
+data; the Linux starter does not bundle them. Project-owned code remains Apache-2.0.

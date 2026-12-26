@@ -159,7 +159,7 @@
     اجعل بذ = أد_مسار(بناء،"seed1.hex")
     اجعل خام = أد_مسار(خ،"runtime.bin")
     أد_فك_سداسي(تشغيل،خام)
-    أد_يلزم(أد_مساوي(أد_هاش(خام)،"60e2504574d9230584b3b3c649362a69b61455b3c17f2a5f7b1c167125f5d2b8")،"BIOS runtime digest mismatch")
+    أد_يلزم(أد_حجم_ملف(خام)==50340 و أد_مساوي(أد_هاش(خام)،"6a4aa78b0c7e5ca7a7598cb8396f220b4384e7cbd9a041b6e739fa9ad709754d")،"BIOS runtime digest mismatch")
     اجعل مصدر = أد_من_جذر("اختبارات/أصلي/بيوس-مرحبا.برهان")
     اجعل أول = أد_مسار(خ،"a.img")
     اجعل ثان = أد_مسار(خ،"b.img")
@@ -218,7 +218,12 @@
 دالة أد_نفذ_هدف(هدف،مشغل،حجج،دخل،خرج،عمل)
     اجعل ح = أد_وسائط_هدف(هدف،مشغل،حجج)
     إن أد_مساوي(هدف،"wasm") أو أد_مساوي(هدف،"wasm-cross")
-        # The bounded native interpreter may require a long build.
+        # The bounded native interpreter may require a long build. Report
+        # the precise module/first operand without changing fuel or timeout.
+        أد_سطر(1،أد_وصل("Wasm build module: "،كلمة(حجج)))
+        إن كلمة(حجج+8)!=0
+            أد_سطر(1،أد_وصل("Wasm build operand: "،كلمة(حجج+8)))
+        نهاية
         أد_يلزم(أد_تشغيل_قنوات_حد(ح،دخل،خرج،0،عمل،3600)==0،"native Wasm build step failed or timed out")
     وإلا
         أد_نفذ(ح،دخل،خرج،عمل)
@@ -1283,7 +1288,7 @@
     أد_مجلد_جديد(خ)
     اجعل مسبق = أد_مسار(جيل،"مترجم.برهان")
     اجعل نص = أد_نص_ملف(مسبق)
-    أد_يلزم(أد_حجم_ملف(مسبق)==156356 و أد_مساوي(أد_هاش(مسبق)،"f3bddfe6027eb1aa69fa7de9b7e3c09bbe3a231b75201f242fc50101d69b2854"),"frozen i386 linked source")
+    أد_يلزم(أد_حجم_ملف(مسبق)==195947 و أد_مساوي(أد_هاش(مسبق)،"9e699f041ac744a0a6c94fe7310312c6ce11a0aef5881fd8d3abafe38eefdd0a"),"frozen i386 linked source")
     اجعل رابط = أد_مسار(جيل،"link-seed")
     اجعل سد = أد_مسار(جيل،"runtime.hex")
     أد_i386_عقد(هدف،مشغل،رابط،سد،أد_مسار(خ،"contracts"))
@@ -1651,12 +1656,35 @@
     أد_TLS_أضف(ح،"-device")
     أد_TLS_أضف(ح،"isa-debug-exit,iobase=0xf4,iosize=4")
 نهاية
+# On a failed boot, preserve the exit status and at most 4096 final bytes
+# of each captured stream in CI; no retry, altered timeout or success bypass.
+دالة أد_BIOS_ذيل_تشخيص(مس،عنوان)
+    اجعل ن = أد_حجم_ملف(مس)
+    اجعل حجم = ن
+    إن حجم>4096
+        اجعل حجم = 4096
+    نهاية
+    أد_سطر(2،عنوان)
+    إن حجم>0
+        اجعل ع = أد_حجز(حجم)
+        أد_جزء_ملف(مس،ن-حجم،ع،حجم)
+        أد_كتابة_تام(2،ع،حجم)
+        أد_سطر(2،"")
+    نهاية
+نهاية
 دالة أد_BIOS_إقلاع(مشغل،قرص،ذاكرة،بيانات،خرج،حالة)
     اجعل ح = أد_BIOS_وسائط(مشغل،قرص،ذاكرة،بيانات)
     أد_BIOS_تسلسلي_وسائط(ح)
     اجعل بصمة = أد_هاش(قرص)
     اجعل خطأ = أد_وصل(خرج،".err")
-    أد_يلزم(أد_تشغيل_قنوات_حد(ح،0،خرج،خطأ،0،180)==حالة،أد_وصل("actual BIOS unexpected exit: "،خطأ))
+    اجعل فعلي = أد_تشغيل_قنوات_حد(ح،0،خرج،خطأ،0،180)
+    إن فعلي!=حالة
+        أد_سطر(2،أد_وصل("expected BIOS status: "،أد_عدد_سلك(حالة)))
+        أد_سطر(2،أد_وصل("actual BIOS status: "،أد_عدد_سلك(فعلي)))
+        أد_BIOS_ذيل_تشخيص(خطأ،"QEMU stderr")
+        أد_BIOS_ذيل_تشخيص(خرج،"BIOS serial")
+        أد_فشل(أد_وصل("actual BIOS unexpected exit: "،خطأ))
+    نهاية
     أد_يلزم(أد_مساوي(بصمة،أد_هاش(قرص))،"BIOS modified boot disk")
 نهاية
 دالة أد_BIOS_دورة(مج،حمولة،دخل،قرص،وضع،خط)
@@ -2288,6 +2316,15 @@
         أد_BIOS_حزمة_رفض(مشغل،مج،أد_وصل("بره-باطل-"،اسم))
         اجعل ي = ي+1
     نهاية
+    اجعل ملف = أد_مسار(مج،"compact-limit.brh")
+    أد_حزمة_حد_قصير(ملف،16382)
+    اجعل خرج = أد_BIOS_حزمة_شغل(مشغل،مج،ملف،أد_مسار(مج،"empty")،"compact-limit"،33)
+    أد_توقع(خرج،"")
+    اجعل ملف = أد_مسار(مج،"compact-over.brh")
+    أد_حزمة_حد_قصير(ملف،16383)
+    اجعل خرج = أد_BIOS_حزمة_شغل(مشغل،مج،ملف،أد_مسار(مج،"empty")،"compact-over"،35)
+    أد_يلزم(أد_يحتوي_ملف(خرج،"حزمة تطبيق برهان غير صالحة")،"BIOS accepted oversized compact payload")
+    أد_سطر(1،"PASS actual BIOS compact payload capacity: 196590 accepted; 196602 refused")
     أد_سطر(1،"PASS BIOS BRHAPP1 generations, exact legacy typed package, source-free apps and 23 invalid binaries")
 نهاية
 # Local host proof: actual cross compiler and image builder, no fake QEMU.

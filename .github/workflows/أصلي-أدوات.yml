@@ -67,6 +67,10 @@ jobs:
           "$RUNNER_TEMP/lsp-check" "$seed"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
+      - name: Natural grammar production and offline lexical identity
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-natural-rules "$RUNNER_TEMP/natural-rules"
+          env -i PATH=/not-present ./أدوات/برهان verify-natural-lexicon "$RUNNER_TEMP/natural-lexicon"
       - name: Native Wasm isolated execution and external controller
         run: env -i PATH=/not-present ./أدوات/برهان verify-isolation "$RUNNER_TEMP/isolation"
       - name: Independent BIOS Stage-1 comparison against native x86 emulator
@@ -92,5 +96,10 @@ jobs:
         run: test -z "$(git ls-files -- '*.js' '*.mjs' '*.cjs' '*.jsx' '*.ts' '*.mts' '*.cts' '*.tsx')"
       - name: Historical Wasm native execution and three generations
         run: env -i PATH=/not-present ./أدوات/برهان verify-legacy-wasm "$RUNNER_TEMP/legacy-wasm"
+      - name: Natural-source sample through the Burhan Wasm interpreter
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان run-wasm واسم/سيادي/بذرة1.wasm اختبارات/أصلي/نحو-طبيعي/طبيعي.برهان "$RUNNER_TEMP/natural.wasm"
+          env -i PATH=/not-present ./أدوات/برهان run-wasm "$RUNNER_TEMP/natural.wasm" > "$RUNNER_TEMP/natural.out"
+          cmp "$RUNNER_TEMP/natural.out" اختبارات/أصلي/نحو-طبيعي/طبيعي.متوقع.txt
       - name: Native Wasm dialogue corpus and explicit confirmation parity
         run: env -i PATH=/not-present ./أدوات/برهان verify-na7w-wasm-wire "$RUNNER_TEMP/na7w-wire"
