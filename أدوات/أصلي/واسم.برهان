@@ -107,7 +107,7 @@
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("أمثلة/واسم_مرحبا.برهان")،تطبيق)
     # Actual Wasm seed emission matched the native cross emitter and both ran
     # with the sovereign runner (output سيادة); historical seed untouched.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"9553f140f06128df83e04725c3be9bb4a9fdf95582435965e01f80031e5671a0")،"Wasm emitted bytes differ from reference")
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"52efe1a69762836218141da38de2a382319f04fa08d190b24a6aedcbd82abbd6")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"مرحبا.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")

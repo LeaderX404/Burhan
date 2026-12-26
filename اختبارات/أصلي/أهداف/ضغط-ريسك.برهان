@@ -1,0 +1,19 @@
+# Forward and backward branches, nested native calls, condition inversion,
+# a nonlocal service trampoline and both small and large service operands.
+دالة مضاعف(س)
+    أرجع س * 2
+نهاية
+دالة مجموع(حد)
+    اجعل س = 0
+    اجعل ي = 1
+    طالما ي <= حد
+        إن ي % 2 == 0
+            اجعل س = س + مضاعف(ي)
+        وإلا
+            اجعل س = س + 1
+        نهاية
+        اجعل ي = ي + 1
+    نهاية
+    أرجع س
+نهاية
+اطبع_سطر مجموع(4)
