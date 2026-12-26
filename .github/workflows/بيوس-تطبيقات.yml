@@ -1,7 +1,7 @@
 name: BIOS native Burhan applications
 on:
   push:
-    branches: [main]
+    branches: [main, ai-native-verification-distributed]
   pull_request:
     branches: [main]
   workflow_dispatch:

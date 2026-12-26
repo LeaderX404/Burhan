@@ -1,7 +1,7 @@
 name: Burhan sovereign compiler paths
 on:
   push:
-    branches: [main]
+    branches: [main, ai-native-verification-distributed]
   pull_request:
     branches: [main]
   workflow_dispatch:
