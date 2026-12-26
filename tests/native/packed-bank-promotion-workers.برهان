@@ -1,0 +1,24 @@
+اجعل وضع = لينكس_وسيط(1)
+اجعل خطة = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+اجعل جذر = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+إن وضع == "audit-subtree"
+    اجعل ف = حاول_عد(لينكس_وسيط(5))
+    إن لينكس_وسيط(2) != "fixture" أو لينكس_وسيط(3) != خطة أو لينكس_وسيط(4) != جذر أو نوع(ف) != نوع(0) أو ف < 0 أو ف > 1
+        ارفض("worker expected rejection")
+    نهاية
+    # Worker entry must not recursively spawn workers.
+    إن حزمة_عمال_ترقية("fixture"،خطة،جذر،[0])
+        ارفض("nested worker")
+    نهاية
+    لينكس_اخرج(0)
+نهاية
+إن وضع != "publish"
+    ارفض("publish test entry")
+نهاية
+إن ليس حزمة_عمال_ترقية("fixture"،خطة،جذر،[0،1])
+    ارفض("healthy workers")
+نهاية
+إن حزمة_عمال_ترقية("fixture"،خطة،جذر،[1،2]) أو حزمة_عمال_ترقية("fixture"،خطة،جذر،[0،2]) أو حزمة_عمال_ترقية("fixture"،خطة،جذر،[]) أو حزمة_عمال_ترقية("fixture"،خطة،جذر،[0،1،2،3،4،5،6،7])
+    ارفض("worker failure accepted")
+نهاية
+اطبع_سطر "PROMOTION WORKERS OK"
