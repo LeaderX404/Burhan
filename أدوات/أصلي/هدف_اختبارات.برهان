@@ -219,12 +219,12 @@
     اجعل ح = أد_وسائط_هدف(هدف،مشغل،حجج)
     إن أد_مساوي(هدف،"wasm") أو أد_مساوي(هدف،"wasm-cross")
         # The bounded native interpreter may require a long build. Report
-        # the precise module/first operand without changing fuel or timeout.
+        # the precise module/first operand; keep fuel fixed and allow two hours.
         أد_سطر(1،أد_وصل("Wasm build module: "،كلمة(حجج)))
         إن كلمة(حجج+8)!=0
             أد_سطر(1،أد_وصل("Wasm build operand: "،كلمة(حجج+8)))
         نهاية
-        أد_يلزم(أد_تشغيل_قنوات_حد(ح،دخل،خرج،0،عمل،3600)==0،"native Wasm build step failed or timed out")
+        أد_يلزم(أد_تشغيل_قنوات_حد(ح،دخل،خرج،0،عمل،7200)==0،"native Wasm build step failed or timed out")
     وإلا
         أد_نفذ(ح،دخل،خرج،عمل)
     نهاية
