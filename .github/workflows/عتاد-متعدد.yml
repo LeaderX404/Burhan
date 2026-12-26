@@ -1,0 +1,29 @@
+name: Burhan heterogeneous hardware candidate
+on:
+  push:
+    branches: [feature/unified-cpu-gpu-npu-20261226]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-and-artifact-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Native graph verification (CPU, not a physical accelerator test)
+        run: |
+          test "$(uname -m)" = x86_64
+          mkdir "$RUNNER_TEMP/hardware"
+          ./لينكس/إكس86_64/بذرة1 حزم_مضمنة/عتاد/اختبار.برهان -o "$RUNNER_TEMP/hardware/test"
+          env -i PATH=/not-present "$RUNNER_TEMP/hardware/test" "$RUNNER_TEMP/hardware"
+          (cd "$RUNNER_TEMP/hardware" && sha256sum -c "$GITHUB_WORKSPACE/حزم_مضمنة/عتاد/SHA256SUMS")
+      - name: Require independent Vulkan SPIR-V validation (not dispatch)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y spirv-tools
+          for file in "$RUNNER_TEMP/hardware/"*.spv; do
+            spirv-val --target-env vulkan1.0 "$file"
+          done
