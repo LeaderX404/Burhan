@@ -72,6 +72,27 @@
     أد_قارن(خرج،أد_مسار(ف،"افتراضي.متوقع.txt"))
     أد_سطر(1،"PASS Wasm marker-free natural source and byte-identical cross emission")
 نهاية
+دالة أد_ذاكرة_واسم_قبول(مشغل،بذ،عابر،خ،اسم،متوقع)
+    اجعل مصدر = أد_من_جذر(أد_وصل("اختبارات/أصلي/ذاكرة-مبرهنة/"،أد_وصل(اسم،".برهان")))
+    اجعل وحدة = أد_مسار(خ،أد_وصل(اسم،".wasm"))
+    اجعل ع = أد_مسار(خ،أد_وصل(اسم،".cross.wasm"))
+    اجعل خرج = أد_مسار(خ،أد_وصل(اسم،".out"))
+    أد_ترجمة_واسم_بناء(مشغل،بذ،مصدر،وحدة)
+    أد_ترجمة(أد_مسار(عابر،"cross")،مصدر،ع)
+    أد_قارن(وحدة،ع)
+    أد_خرج_أمر(مشغل،وحدة،0،0،خرج)
+    أد_توقع(خرج،متوقع)
+نهاية
+دالة أد_تحقق_ذاكرة_واسم(مشغل،بذ،عابر،خ)
+    أد_ذاكرة_واسم_قبول(مشغل،بذ،عابر،خ،"استنتاج-وتحرير"،أد_وصل(أد_أضف_سطر("65")،أد_أضف_سطر("150")))
+    أد_ذاكرة_واسم_قبول(مشغل،بذ،عابر،خ،"نقل-اسم-مركب"،أد_أضف_سطر("12"))
+    اجعل مصدر = أد_من_جذر("اختبارات/أصلي/ذاكرة-مبرهنة/رفض-استخدام-بعد-النقل.برهان")
+    اجعل وحدة = أد_مسار(خ،"invalid-memory.wasm")
+    اجعل خطأ = أد_مسار(خ،"invalid-memory.err")
+    أد_يلزم(أد_تشغيل_قنوات(أد_حجج(مشغل،"--build-fuel"،بذ،مصدر،وحدة،0)،0،-1،خطأ،0)!=0،"Wasm accepted moved owner")
+    أد_يلزم(أد_يحتوي_ملف(خطأ،"T006") و نداء(21،وحدة،0،0)==-2،"Wasm ownership diagnostic or exclusive refusal")
+    أد_سطر(1،"PASS actual Wasm scalar ownership, native cross equality, and no-module rejection")
+نهاية
 دالة أد_تحقق_واسم(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -84,11 +105,9 @@
     أد_توقع(أد_من_جذر("واسم/سيادي/SHA256SUMS")،أد_أضف_سطر(أد_وصل(أد_هاش(بذ)،"  بذرة1.wasm")))
     اجعل تطبيق = أد_مسار(خ،"hello.wasm")
     أد_ترجمة_واسم(مشغل،بذ،أد_من_جذر("أمثلة/واسم_مرحبا.برهان")،تطبيق)
-    # Runtime dispatch changed, not the program's semantics. The exact module
-    # was independently validated and executed by Node WebAssembly (output سيادة)
-    # and matched the native cross emitter. Keep the old reference in the
-    # qualification document; the frozen historical generator is untouched.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"38ccbd8713a668e1ef0afc0997b01adb7e1f57bdaa63e5c7c0d6134b184b0231")،"Wasm emitted bytes differ from reference")
+    # Actual Wasm seed emission matched the native cross emitter and both ran
+    # with the sovereign runner (output سيادة); historical seed untouched.
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"9553f140f06128df83e04725c3be9bb4a9fdf95582435965e01f80031e5671a0")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"مرحبا.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")
@@ -178,6 +197,7 @@
     أد_سطر(1،"PASS Wasm hierarchical dispatch: cross-group calls, branches, loops and native parity")
     أد_تحقق_فهرس_واسم(مشغل،بذ،عابر،خ)
     أد_تحقق_افتراضي_واسم(مشغل،بذ،عابر،خ)
+    أد_تحقق_ذاكرة_واسم(مشغل،بذ،عابر،خ)
 
 نهاية
 

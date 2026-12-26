@@ -119,6 +119,18 @@
     ضع_بايت(حرف،رقم+48)
     أرجع أد_مسار(خ،أد_وصل(أد_وصل("g"،حرف)،لاحقة))
 نهاية
+# The internal compiler can omit its own runtime trace instructions, never
+# the diagnostics or IR emitted for its users. Preserve the BRHAPP1 cap.
+دالة أد_ضغط_مترجم(بذ،خ)
+    اجعل برنامج = أد_مسار(خ،"compiler-ir-compact")
+    أد_ترجمة(بذ،أد_من_جذر("أدوات/أصلي/ضغط_وسيط_مترجم.برهان")،برنامج)
+    أرجع برنامج
+نهاية
+دالة أد_حزمة_مترجم(بذ،ضغط،وسيط،حزمة)
+    اجعل مضغوط = أد_وصل(حزمة،".compact.ir")
+    أد_نفذ(أد_حجج(ضغط،0،0،0،0،0)،وسيط،مضغوط،0)
+    أد_أمر(بذ،"--pack-ir"،مضغوط،حزمة)
+نهاية
 دالة أد_تحقق_تطبيقات(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -127,8 +139,12 @@
     اجعل مرجع = أد_من_جذر("تطبيقات/مترجم.stage1")
     اجعل أول = أد_جيل(خ،0،".brh")
     اجعل أصلي = أد_مسار(خ،"native.brh")
-    أد_أمر(بذ،"--pack-ir"،مرجع،أول)
-    أد_أمر(بذ،"--package"،مصدر،أصلي)
+    اجعل ضغط = أد_ضغط_مترجم(بذ،خ)
+    أد_حزمة_مترجم(بذ،ضغط،مرجع،أول)
+    اجعل وسيط_أصلي = أد_مسار(خ،"native.ir")
+    أد_خرج_أمر(بذ،"--lower"،مصدر،0،وسيط_أصلي)
+    أد_قارن(مرجع،وسيط_أصلي)
+    أد_حزمة_مترجم(بذ،ضغط،وسيط_أصلي،أصلي)
     أد_قارن(أول،أصلي)
     اجعل مسبار = أد_مسار(خ،"probe.برهان")
     أد_ملف_نص(مسبار،أد_أضف_سطر("اطبع ٢١ * ٢"))
@@ -148,11 +164,11 @@
         اجعل تال_حزمة = أد_جيل(خ،ي+1،".brh")
         أد_نفذ(أد_حجج(بذ،"--run-app"،حزمة،0،0،0)،مصدر،تال،0)
         أد_قارن(مرجع،تال)
-        أد_أمر(بذ،"--pack-ir"،تال،تال_حزمة)
+        أد_حزمة_مترجم(بذ،ضغط،تال،تال_حزمة)
         أد_قارن(أول،تال_حزمة)
         اجعل ي = ي+1
     نهاية
-    أد_سطر(1،"PASS app compiler: three successor IR/package generations and probe=42")
+    أد_سطر(1،"PASS app compiler: three exact full IR and compact internal package generations; probe=42, unchanged BRHAPP1 limit")
 نهاية
 دالة أد_بناء_محاكي(خ)
     اجعل خ = أد_مطلق(خ)
@@ -515,7 +531,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify-natural NEW_DIR | verify-natural-rules NEW_DIR | verify-natural-lexicon NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify-memory NEW_DIR | verify-natural NEW_DIR | verify-natural-rules NEW_DIR | verify-natural-lexicon NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
     أد_سطر(1،"release-linux-x64 NEW_DIR | verify-release-linux-x64 NEW_DIR")
 نهاية
 دالة أد_خطأ_وسائط()
@@ -1094,6 +1110,9 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_معجم_طبيعي(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-memory")
+        أد_يلزم(أ1!=0 و أ2==0،"verify-memory NEW_DIR")
+        أد_تحقق_ذاكرة(أ1)
     وإلا إن أد_مساوي(أمره،"verify-natural")
         إن ن!=1
             أد_خطأ_وسائط()

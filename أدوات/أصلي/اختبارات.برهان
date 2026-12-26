@@ -154,8 +154,8 @@
     أد_تحقق_بذرة(أصل،بذ)
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
-        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"مترجم.برهان"))==198188 و أد_مساوي(أد_هاش(أد_مسار(مس،"مترجم.برهان"))،"bd04e6a4baad1590f8519d451548708b90768ed6e06402f7b22df6e21865bc7f")،"i386 linked source IMTIDAD migration reference digest")
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 198188 bytes")
+        أد_يلزم(أد_حجم_ملف(أد_مسار(مس،"مترجم.برهان"))==266801 و أد_مساوي(أد_هاش(أد_مسار(مس،"مترجم.برهان"))،"921860a554e224dd097302df92dab0623acde984ccb86575d032c9d598286ce7")،"i386 linked source IMTIDAD migration reference digest")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 266801 bytes")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
