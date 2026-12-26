@@ -1,9 +1,9 @@
 # A two-level native dispatch preserves exactly the same logical basic blocks.
-# Small modules retain their previous encoding; larger ones avoid entering
-# every block on every dispatch, without changing the interpreter or its fuel.
+# Direct dispatch is cheaper once the loader resolves branch depths; grouped
+# dispatch remains available above the declared structural nesting bound.
 دالة وس_موزع_مجموعات(كتل، علامات)
     اجعل عدد_الكتل = طول(كتل)
-    إن عدد_الكتل <= 128
+    إن عدد_الكتل <= 16380
         أرجع واسم_موزع(كتل، علامات)
     نهاية
     اجعل سعة = 64
