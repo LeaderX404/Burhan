@@ -11,6 +11,8 @@
     # Fourth Linux syscall argument in r10, for wait4 and bounded BFS image I/O.
     "نداء_أربعة":[137،5،"415a5a5e5f580f0550"],
     "نداء_خمسة":[138،6،"4158415a5a5e5f580f0550"],
+    # r9,r8,r10,rdx,rsi,rdi,rax; Linux mmap needs all six arguments.
+    "نداء_ستة":[144،7،"41594158415a5a5e5f580f0550"],
     # Generic audited raw crypto instructions (AES-NI gated by CPUID; unsigned 64-bit accumulators).
     "تشفير_دعم_AES":[139،0،"53b8010000000fa2c1e91983e1015b51"],
     "تشفير_AES128":[140،3،"5a5e5ff30f6f06f30f6f0f660fefc1660f3adfd101660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd102660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd104660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd108660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd110660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd120660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd140660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd180660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd11b660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38dcc1660f3adfd136660f70d2ff660f6fd9660f73fb04660fefcb660f73fb04660fefcb660f73fb04660fefcb660fefca660f38ddc1f30f7f02660fefc0660fefc9660fefd2660fefdb52"],

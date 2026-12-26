@@ -1,0 +1,46 @@
+[
+  {
+    "program": "baseline-page-probe",
+    "grown": {
+      "VmSize": 262472,
+      "VmRSS": 39076,
+      "low_anonymous_mappings": []
+    },
+    "released": {
+      "VmSize": 262472,
+      "VmRSS": 69800,
+      "low_anonymous_mappings": []
+    },
+    "last": "42",
+    "rc": 0,
+    "stderr": ""
+  },
+  {
+    "program": "v6-رد-صفحات",
+    "grown": {
+      "VmSize": 270664,
+      "VmRSS": 18604,
+      "low_anonymous_mappings": [
+        {
+          "addr": "0x40e00000",
+          "size_kib": 8192,
+          "rss_kib": 4100
+        }
+      ]
+    },
+    "released": {
+      "VmSize": 262476,
+      "VmRSS": 30896,
+      "low_anonymous_mappings": [
+        {
+          "addr": "0x41ede000",
+          "size_kib": 4,
+          "rss_kib": 4
+        }
+      ]
+    },
+    "last": "42",
+    "rc": 0,
+    "stderr": ""
+  }
+]
