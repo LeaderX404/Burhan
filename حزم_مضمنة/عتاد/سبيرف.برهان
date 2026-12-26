@@ -1,0 +1,335 @@
+# SPIR-V 1.0 for Vulkan compute. Fixed instruction templates, not magic file patches.
+# Reference: shaders emitted by رسومي.برهان, independently compiled with shaderc.
+# Only validated unsigned extent constants and the Add/Mul opcode vary.
+# Debug strings are stripped. The generator id is zero (unregistered).
+دالة عتاد_كلمة32(ن)
+    اجعل سد = "0123456789abcdef"
+    اجعل م = ""
+    لكل ك في مدى(0،4)
+        اجعل ب = ن%256
+        اجعل م = م+جزء(سد،ب//16،ب//16+1)+جزء(سد،ب%16،ب%16+1)
+        اجعل ن = ن//256
+    نهاية
+    أرجع م
+نهاية
+
+دالة عتاد_سبيرف_مصفوف(عدد، عرض، عمق)
+    أرجع [
+        [17، 1]، # OpCapability
+        [11، 1، 1280527431، 1685353262، 808793134، 0]، # OpExtInstImport
+        [14، 0، 1]، # OpMemoryModel
+        [15، 5، 4، 1852399981، 0، 11]، # OpEntryPoint
+        [16، 4، 17، 64، 1، 1]، # OpExecutionMode
+        [71، 11، 11، 28]، # OpDecorate
+        [71، 43، 6، 4]، # OpDecorate
+        [71، 44، 3]، # OpDecorate
+        [72، 44، 0، 24]، # OpMemberDecorate
+        [72، 44، 0، 35، 0]، # OpMemberDecorate
+        [71، 46، 24]، # OpDecorate
+        [71، 46، 33، 0]، # OpDecorate
+        [71، 46، 34، 0]، # OpDecorate
+        [71، 54، 6، 4]، # OpDecorate
+        [71، 55، 3]، # OpDecorate
+        [72، 55، 0، 24]، # OpMemberDecorate
+        [72، 55، 0، 35، 0]، # OpMemberDecorate
+        [71، 57، 24]، # OpDecorate
+        [71، 57، 33، 1]، # OpDecorate
+        [71، 57، 34، 0]، # OpDecorate
+        [71، 70، 6، 4]، # OpDecorate
+        [71، 71، 3]، # OpDecorate
+        [72، 71، 0، 25]، # OpMemberDecorate
+        [72، 71، 0، 35، 0]، # OpMemberDecorate
+        [71، 73، 25]، # OpDecorate
+        [71، 73، 33، 2]، # OpDecorate
+        [71، 73، 34، 0]، # OpDecorate
+        [71، 79، 11، 25]، # OpDecorate
+        [19، 2]، # OpTypeVoid
+        [33، 3، 2]، # OpTypeFunction
+        [21، 6، 32، 0]، # OpTypeInt
+        [32، 7، 7، 6]، # OpTypePointer
+        [23، 9، 6، 3]، # OpTypeVector
+        [32، 10، 1، 9]، # OpTypePointer
+        [59، 10، 11، 1]، # OpVariable
+        [43، 6، 12، 0]، # OpConstant
+        [32، 13، 1، 6]، # OpTypePointer
+        [43، 6، 17، عدد]، # OpConstant
+        [20، 18]، # OpTypeBool
+        [43، 6، 25، عرض]، # OpConstant
+        [21، 30، 32، 1]، # OpTypeInt
+        [32، 31، 7، 30]، # OpTypePointer
+        [43، 30، 33، 0]، # OpConstant
+        [43، 6، 41، عمق]، # OpConstant
+        [29، 43، 30]، # OpTypeRuntimeArray
+        [30، 44، 43]، # OpTypeStruct
+        [32، 45، 2، 44]، # OpTypePointer
+        [59، 45، 46، 2]، # OpVariable
+        [32، 51، 2، 30]، # OpTypePointer
+        [29، 54، 30]، # OpTypeRuntimeArray
+        [30، 55، 54]، # OpTypeStruct
+        [32، 56، 2، 55]، # OpTypePointer
+        [59، 56، 57، 2]، # OpVariable
+        [43، 30، 68، 1]، # OpConstant
+        [29، 70، 30]، # OpTypeRuntimeArray
+        [30، 71، 70]، # OpTypeStruct
+        [32، 72، 2، 71]، # OpTypePointer
+        [59، 72، 73، 2]، # OpVariable
+        [43، 6، 77، 64]، # OpConstant
+        [43، 6، 78، 1]، # OpConstant
+        [44، 9، 79، 77، 78، 78]، # OpConstantComposite
+        [54، 2، 4، 0، 3]، # OpFunction
+        [248، 5]، # OpLabel
+        [59، 7، 8، 7]، # OpVariable
+        [59، 7، 23، 7]، # OpVariable
+        [59، 7، 27، 7]، # OpVariable
+        [59، 31، 32، 7]، # OpVariable
+        [59، 7، 34، 7]، # OpVariable
+        [65، 13، 14، 11، 12]، # OpAccessChain
+        [61، 6، 15، 14]، # OpLoad
+        [62، 8، 15]، # OpStore
+        [61، 6، 16، 8]، # OpLoad
+        [174، 18، 19، 16، 17]، # OpUGreaterThanEqual
+        [247، 21، 0]، # OpSelectionMerge
+        [250، 19، 20، 21]، # OpBranchConditional
+        [248، 20]، # OpLabel
+        [253]، # OpReturn
+        [248، 21]، # OpLabel
+        [61، 6، 24، 8]، # OpLoad
+        [134، 6، 26، 24، 25]، # OpUDiv
+        [62، 23، 26]، # OpStore
+        [61، 6، 28، 8]، # OpLoad
+        [137، 6، 29، 28، 25]، # OpUMod
+        [62، 27، 29]، # OpStore
+        [62، 32، 33]، # OpStore
+        [62، 34، 12]، # OpStore
+        [249، 35]، # OpBranch
+        [248، 35]، # OpLabel
+        [246، 37، 38، 0]، # OpLoopMerge
+        [249، 39]، # OpBranch
+        [248، 39]، # OpLabel
+        [61، 6، 40، 34]، # OpLoad
+        [176، 18، 42، 40، 41]، # OpULessThan
+        [250، 42، 36، 37]، # OpBranchConditional
+        [248، 36]، # OpLabel
+        [61، 6، 47، 23]، # OpLoad
+        [132، 6، 48، 47، 41]، # OpIMul
+        [61، 6، 49، 34]، # OpLoad
+        [128، 6، 50، 48، 49]، # OpIAdd
+        [65، 51، 52، 46، 33، 50]، # OpAccessChain
+        [61، 30، 53، 52]، # OpLoad
+        [61، 6، 58، 34]، # OpLoad
+        [132، 6، 59، 58، 25]، # OpIMul
+        [61، 6، 60، 27]، # OpLoad
+        [128، 6، 61، 59، 60]، # OpIAdd
+        [65، 51، 62، 57، 33، 61]، # OpAccessChain
+        [61، 30، 63، 62]، # OpLoad
+        [132، 30، 64، 53، 63]، # OpIMul
+        [61، 30، 65، 32]، # OpLoad
+        [128، 30، 66، 65، 64]، # OpIAdd
+        [62، 32، 66]، # OpStore
+        [249، 38]، # OpBranch
+        [248، 38]، # OpLabel
+        [61، 6، 67، 34]، # OpLoad
+        [128، 6، 69، 67، 68]، # OpIAdd
+        [62، 34، 69]، # OpStore
+        [249، 35]، # OpBranch
+        [248، 37]، # OpLabel
+        [61، 6، 74، 8]، # OpLoad
+        [61، 30، 75، 32]، # OpLoad
+        [65، 51، 76، 73، 33، 74]، # OpAccessChain
+        [62، 76، 75]، # OpStore
+        [253]، # OpReturn
+        [56] # OpFunctionEnd
+    ]
+نهاية
+
+دالة عتاد_سبيرف_ثنائي(عدد، عملية)
+    أرجع [
+        [17، 1]، # OpCapability
+        [11، 1، 1280527431، 1685353262، 808793134، 0]، # OpExtInstImport
+        [14، 0، 1]، # OpMemoryModel
+        [15، 5، 4، 1852399981، 0، 11]، # OpEntryPoint
+        [16، 4، 17، 64، 1، 1]، # OpExecutionMode
+        [71، 11، 11، 28]، # OpDecorate
+        [71، 24، 6، 4]، # OpDecorate
+        [71، 25، 3]، # OpDecorate
+        [72، 25، 0، 25]، # OpMemberDecorate
+        [72، 25، 0، 35، 0]، # OpMemberDecorate
+        [71، 27، 25]، # OpDecorate
+        [71، 27، 33، 2]، # OpDecorate
+        [71، 27، 34، 0]، # OpDecorate
+        [71، 30، 6، 4]، # OpDecorate
+        [71، 31، 3]، # OpDecorate
+        [72، 31، 0، 24]، # OpMemberDecorate
+        [72، 31، 0، 35، 0]، # OpMemberDecorate
+        [71، 33، 24]، # OpDecorate
+        [71، 33، 33، 0]، # OpDecorate
+        [71، 33، 34، 0]، # OpDecorate
+        [71، 38، 6، 4]، # OpDecorate
+        [71، 39، 3]، # OpDecorate
+        [72، 39، 0، 24]، # OpMemberDecorate
+        [72، 39، 0، 35، 0]، # OpMemberDecorate
+        [71، 41، 24]، # OpDecorate
+        [71، 41، 33، 1]، # OpDecorate
+        [71، 41، 34، 0]، # OpDecorate
+        [71، 49، 11، 25]، # OpDecorate
+        [19، 2]، # OpTypeVoid
+        [33، 3، 2]، # OpTypeFunction
+        [21، 6، 32، 0]، # OpTypeInt
+        [32، 7، 7، 6]، # OpTypePointer
+        [23، 9، 6، 3]، # OpTypeVector
+        [32، 10، 1، 9]، # OpTypePointer
+        [59، 10، 11، 1]، # OpVariable
+        [43، 6، 12، 0]، # OpConstant
+        [32، 13، 1، 6]، # OpTypePointer
+        [43، 6، 17، عدد]، # OpConstant
+        [20، 18]، # OpTypeBool
+        [21، 23، 32، 1]، # OpTypeInt
+        [29، 24، 23]، # OpTypeRuntimeArray
+        [30، 25، 24]، # OpTypeStruct
+        [32، 26، 2، 25]، # OpTypePointer
+        [59، 26، 27، 2]، # OpVariable
+        [43، 23، 28، 0]، # OpConstant
+        [29، 30، 23]، # OpTypeRuntimeArray
+        [30، 31، 30]، # OpTypeStruct
+        [32، 32، 2، 31]، # OpTypePointer
+        [59، 32، 33، 2]، # OpVariable
+        [32، 35، 2، 23]، # OpTypePointer
+        [29، 38، 23]، # OpTypeRuntimeArray
+        [30، 39، 38]، # OpTypeStruct
+        [32، 40، 2، 39]، # OpTypePointer
+        [59، 40، 41، 2]، # OpVariable
+        [43، 6، 47، 64]، # OpConstant
+        [43، 6، 48، 1]، # OpConstant
+        [44، 9، 49، 47، 48، 48]، # OpConstantComposite
+        [54، 2، 4، 0، 3]، # OpFunction
+        [248، 5]، # OpLabel
+        [59، 7، 8، 7]، # OpVariable
+        [65، 13، 14، 11، 12]، # OpAccessChain
+        [61، 6، 15، 14]، # OpLoad
+        [62، 8، 15]، # OpStore
+        [61، 6، 16، 8]، # OpLoad
+        [174، 18، 19، 16، 17]، # OpUGreaterThanEqual
+        [247، 21، 0]، # OpSelectionMerge
+        [250، 19، 20، 21]، # OpBranchConditional
+        [248، 20]، # OpLabel
+        [253]، # OpReturn
+        [248، 21]، # OpLabel
+        [61، 6، 29، 8]، # OpLoad
+        [61، 6، 34، 8]، # OpLoad
+        [65، 35، 36، 33، 28، 34]، # OpAccessChain
+        [61، 23، 37، 36]، # OpLoad
+        [61، 6، 42، 8]، # OpLoad
+        [65، 35، 43، 41، 28، 42]، # OpAccessChain
+        [61، 23، 44، 43]، # OpLoad
+        [عملية، 23، 45، 37، 44]، # OpIAdd
+        [65، 35، 46، 27، 28، 29]، # OpAccessChain
+        [62، 46، 45]، # OpStore
+        [253]، # OpReturn
+        [56] # OpFunctionEnd
+    ]
+نهاية
+
+دالة عتاد_سبيرف_موجب(عدد)
+    أرجع [
+        [17، 1]، # OpCapability
+        [11، 1، 1280527431، 1685353262، 808793134، 0]، # OpExtInstImport
+        [14، 0، 1]، # OpMemoryModel
+        [15، 5، 4، 1852399981، 0، 11]، # OpEntryPoint
+        [16، 4، 17، 64، 1، 1]، # OpExecutionMode
+        [71، 11، 11، 28]، # OpDecorate
+        [71، 24، 6، 4]، # OpDecorate
+        [71، 25، 3]، # OpDecorate
+        [72، 25، 0، 25]، # OpMemberDecorate
+        [72، 25، 0، 35، 0]، # OpMemberDecorate
+        [71، 27، 25]، # OpDecorate
+        [71، 27، 33، 2]، # OpDecorate
+        [71، 27، 34، 0]، # OpDecorate
+        [71، 30، 6، 4]، # OpDecorate
+        [71، 31، 3]، # OpDecorate
+        [72، 31، 0، 24]، # OpMemberDecorate
+        [72، 31، 0، 35، 0]، # OpMemberDecorate
+        [71، 33، 24]، # OpDecorate
+        [71، 33، 33، 0]، # OpDecorate
+        [71، 33، 34، 0]، # OpDecorate
+        [71، 42، 11، 25]، # OpDecorate
+        [19، 2]، # OpTypeVoid
+        [33، 3، 2]، # OpTypeFunction
+        [21، 6، 32، 0]، # OpTypeInt
+        [32، 7، 7، 6]، # OpTypePointer
+        [23، 9، 6، 3]، # OpTypeVector
+        [32، 10، 1، 9]، # OpTypePointer
+        [59، 10، 11، 1]، # OpVariable
+        [43، 6، 12، 0]، # OpConstant
+        [32، 13، 1، 6]، # OpTypePointer
+        [43، 6، 17، عدد]، # OpConstant
+        [20، 18]، # OpTypeBool
+        [21، 23، 32، 1]، # OpTypeInt
+        [29، 24، 23]، # OpTypeRuntimeArray
+        [30، 25، 24]، # OpTypeStruct
+        [32، 26، 2، 25]، # OpTypePointer
+        [59، 26، 27، 2]، # OpVariable
+        [43، 23، 28، 0]، # OpConstant
+        [29، 30، 23]، # OpTypeRuntimeArray
+        [30، 31، 30]، # OpTypeStruct
+        [32، 32، 2، 31]، # OpTypePointer
+        [59، 32، 33، 2]، # OpVariable
+        [32، 35، 2، 23]، # OpTypePointer
+        [43، 6، 40، 64]، # OpConstant
+        [43، 6، 41، 1]، # OpConstant
+        [44، 9، 42، 40، 41، 41]، # OpConstantComposite
+        [54، 2، 4، 0، 3]، # OpFunction
+        [248، 5]، # OpLabel
+        [59، 7، 8، 7]، # OpVariable
+        [65، 13، 14، 11، 12]، # OpAccessChain
+        [61، 6، 15، 14]، # OpLoad
+        [62، 8، 15]، # OpStore
+        [61، 6، 16، 8]، # OpLoad
+        [174، 18، 19، 16، 17]، # OpUGreaterThanEqual
+        [247، 21، 0]، # OpSelectionMerge
+        [250، 19، 20، 21]، # OpBranchConditional
+        [248، 20]، # OpLabel
+        [253]، # OpReturn
+        [248، 21]، # OpLabel
+        [61، 6، 29، 8]، # OpLoad
+        [61، 6، 34، 8]، # OpLoad
+        [65، 35، 36، 33، 28، 34]، # OpAccessChain
+        [61، 23، 37، 36]، # OpLoad
+        [12، 23، 38، 1، 42، 37، 28]، # OpExtInst
+        [65، 35، 39، 27، 28، 29]، # OpAccessChain
+        [62، 39، 38]، # OpStore
+        [253]، # OpReturn
+        [56] # OpFunctionEnd
+    ]
+نهاية
+
+دالة عتاد_سبيرف(عملية، عدد، عرض، عمق)
+    إن نوع(عدد)!=نوع(0) أو عدد<1 أو عدد>4096
+        ارفض("H003: SPIR-V extent")
+    نهاية
+    اجعل حد = 50
+    اجعل تعليمات = []
+    إن عملية=="مصفوف"
+        إن نوع(عرض)!=نوع(0) أو نوع(عمق)!=نوع(0) أو عرض<1 أو عرض>4096 أو عمق<1 أو عمق>4096 أو عدد%عرض!=0 أو (عدد//عرض)*عمق>4096 أو عرض*عمق>4096
+            ارفض("H003: SPIR-V matrix extent")
+        نهاية
+        اجعل حد = 80
+        اجعل تعليمات = عتاد_سبيرف_مصفوف(عدد،عرض،عمق)
+    وإلا إن عملية=="موجب"
+        اجعل حد = 43
+        اجعل تعليمات = عتاد_سبيرف_موجب(عدد)
+    وإلا إن عملية=="جمع"
+        اجعل تعليمات = عتاد_سبيرف_ثنائي(عدد،128)
+    وإلا إن عملية=="ضرب"
+        اجعل تعليمات = عتاد_سبيرف_ثنائي(عدد،132)
+    وإلا
+        ارفض("H002: SPIR-V operation")
+    نهاية
+    اجعل ثنائي = "030223070000010000000000"+عتاد_كلمة32(حد)+"00000000"
+    لكل ت في تعليمات
+        اجعل ثنائي = ثنائي+عتاد_كلمة32(طول(ت)*65536+ت[0])
+        لكل ي في مدى(1،طول(ت))
+            اجعل ثنائي = ثنائي+عتاد_كلمة32(ت[ي])
+        نهاية
+    نهاية
+    أرجع ثنائي
+نهاية

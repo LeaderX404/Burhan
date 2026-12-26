@@ -1,0 +1,119 @@
+name: Burhan heterogeneous hardware candidate
+on:
+  push:
+    branches: [main, feature/unified-cpu-gpu-npu-20261226]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'حزم_مضمنة/عتاد/**'
+      - '.github/workflows/عتاد-متعدد.yml'
+      - 'توثيق/عتاد_متعدد_خارطة.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-and-artifact-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Native graph verification (CPU, not a physical accelerator test)
+        run: |
+          test "$(uname -m)" = x86_64
+          mkdir "$RUNNER_TEMP/hardware"
+          ./لينكس/إكس86_64/بذرة1 حزم_مضمنة/عتاد/اختبار.برهان -o "$RUNNER_TEMP/hardware/test"
+          env -i PATH=/not-present "$RUNNER_TEMP/hardware/test" "$RUNNER_TEMP/hardware"
+          (cd "$RUNNER_TEMP/hardware" && sha256sum -c "$GITHUB_WORKSPACE/حزم_مضمنة/عتاد/SHA256SUMS")
+      - name: Require independent Vulkan SPIR-V validation (not dispatch)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y spirv-tools
+          for file in "$RUNNER_TEMP/hardware/"*.spv; do
+            spirv-val --target-env vulkan1.0 "$file"
+          done
+      - name: Build isolated Vulkan and OpenVINO adapters using Burhan only
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          mkdir "$d" "$d/fixtures"
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          "$seed" حزم_مضمنة/عتاد/مولد_مشغل.برهان -o "$d/gen"
+          "$d/gen" core "$PWD" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/gen" source "$PWD" > "$d/driver.برهان"
+          "$d/core" < "$d/driver.برهان" > "$d/driver.hex"
+          "$d/gen" elf "$d/driver.hex" "$d/adapter"
+          "$d/gen" source-npu "$PWD" > "$d/npu.برهان"
+          "$d/core" < "$d/npu.برهان" > "$d/npu.hex"
+          "$d/gen" elf-npu "$d/npu.hex" "$d/npu"
+          "$seed" حزم_مضمنة/عتاد/اختبار_مشغل.برهان -o "$d/test"
+          timeout 120 "$d/test" create "$d/fixtures"
+      - name: Actual Vulkan dispatch via explicitly selected software ICD (not physical GPU)
+        run: |
+          sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          d="$RUNNER_TEMP/vulkan"
+          f="$d/fixtures"
+          for i in 0 1 2 3 4 5 6; do
+            timeout 30 "$d/adapter" "$f/job$i" --allow-software > "$f/job$i.out"
+          done
+          timeout 30 "$d/adapter" "$f/graph.job" --graph-software > "$f/mixed.out"
+          timeout 30 "$d/adapter" "$f/graph.job" --graph-cpu > "$f/cpu.out"
+          timeout 30 "$d/adapter" "$f/graph.job" --graph-auto > "$f/auto.out"
+          timeout 30 "$d/adapter" "$f/graph.job" --graph-all-software > "$f/all.out"
+          for n in diamond long; do
+            timeout 60 "$d/adapter" "$f/$n.job" --graph-all-software > "$f/$n.out"
+          done
+          VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT VK_LOADER_DEBUG=layer timeout 60 "$d/adapter" "$f/diamond.job" --graph-all-software > "$f/validated.out" 2> "$f/validated.err"
+          grep -F 'VK_LAYER_KHRONOS_validation' "$f/validated.err"
+          if grep -Eq 'VUID-|SYNC-HAZARD|Validation Error' "$f/validated.out" "$f/validated.err"; then cat "$f/validated.err"; exit 1; fi
+          cmp "$f/validated.out" "$f/diamond.out"
+          reject() {
+            local expected="$1" rc=0
+            shift
+            timeout 30 "$d/adapter" "$@" > "$f/reject.out" 2> "$f/reject.err" || rc=$?
+            test "$rc" = 1
+            test ! -s "$f/reject.out"
+            grep -F "$expected" "$f/reject.err"
+          }
+          reject H211 "$f/job0"
+          reject H211 "$f/graph.job" --graph-gpu
+          reject H202 "$f/bad-shape" --allow-software
+          reject H203 "$f/bad-overflow" --allow-software
+          reject H203 "$f/bad-minimum" --allow-software
+          reject H201 "$f/bad-truncated" --allow-software
+          reject H201 "$f/bad-trailing" --allow-software
+          reject H220 "$f/bad-graph" --graph-software
+          reject H203 "$f/bad-graph-overflow" --graph-software
+          reject H220 "$f/bad-graph-tail" --graph-software
+          reject H221 "$f/input-only.job" --graph-all-software
+          timeout 120 "$d/test" verify "$f"
+      - name: OpenVINO C ABI provider execution and refusal of unavailable NPU
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          f="$d/fixtures"
+          mkdir "$d/wheel" "$d/openvino"
+          python3 -m pip download --no-deps --only-binary=:all: --platform manylinux2014_x86_64 --python-version 312 --implementation cp --abi cp312 --dest "$d/wheel" openvino==2025.4.0
+          (cd "$d/wheel" && echo '6005a1102d7dd1b1e5c0cc6bf36ac090bc62b3d00a27664c8c8f0965b2a3b965  openvino-2025.4.0-20398-cp312-cp312-manylinux2014_x86_64.whl' | sha256sum -c -)
+          python3 -m zipfile -e "$d/wheel/"*.whl "$d/openvino"
+          export LD_LIBRARY_PATH="$d/openvino/openvino/libs"
+          timeout 30 "$d/npu" "$f/graph.job" --cpu-test > "$f/npu-graph.out"
+          for i in 0 1 2 3 4 5 6; do
+            timeout 30 "$d/npu" "$f/npu$i.job" --cpu-test > "$f/npu$i.out"
+          done
+          reject() {
+            local expected="$1" rc=0
+            shift
+            timeout 30 "$d/npu" "$@" > "$f/reject.out" 2> "$f/reject.err" || rc=$?
+            test "$rc" = 1
+            test ! -s "$f/reject.out"
+            grep -F "$expected" "$f/reject.err"
+          }
+          reject H231 "$f/graph.job"
+          reject H220 "$f/bad-graph" --cpu-test
+          reject H203 "$f/bad-graph-overflow" --cpu-test
+          reject H220 "$f/bad-graph-tail" --cpu-test
+          reject H230 "$f/input-only.job" --cpu-test
+          timeout 120 "$d/test" verify-npu-cpu "$f"
