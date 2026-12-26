@@ -42,6 +42,23 @@
 دالة أد_ترجمة_واسم_بناء(مشغل،بذ،مص،خرج)
     أد_نفذ(أد_حجج(مشغل،"--build-fuel"،بذ،مص،خرج،0)،0،-1،0)
 نهاية
+دالة أد_تحقق_فهرس_واسم(مشغل،بذ،عابر،خ)
+    اجعل مصدر_فهرس = أد_من_جذر("اختبارات/أصلي/واسم-فهرس/قاموس.برهان")
+    اجعل وحدة_فهرس = أد_مسار(خ،"indexed-dictionary.wasm")
+    اجعل عابر_فهرس = أد_مسار(خ،"indexed-dictionary-cross.wasm")
+    اجعل أصلي_فهرس = أد_مسار(خ،"indexed-dictionary-native")
+    أد_ترجمة_واسم_بناء(مشغل،بذ،مصدر_فهرس،وحدة_فهرس)
+    أد_ترجمة(أد_مسار(عابر،"cross")،مصدر_فهرس،عابر_فهرس)
+    أد_قارن(وحدة_فهرس،عابر_فهرس)
+    أد_ترجمة(أد_بذرة()،مصدر_فهرس،أصلي_فهرس)
+    اجعل خرج_فهرس = أد_مسار(خ،"indexed-dictionary.out")
+    اجعل خرج_فهرس_أصلي = أد_مسار(خ،"indexed-dictionary-native.out")
+    أد_خرج_أمر(مشغل،وحدة_فهرس،0،0،خرج_فهرس)
+    أد_خرج_أمر(أصلي_فهرس،0،0،0،خرج_فهرس_أصلي)
+    أد_قارن(خرج_فهرس،خرج_فهرس_أصلي)
+    أد_قارن(خرج_فهرس،أد_من_جذر("اختبارات/أصلي/واسم-فهرس/قاموس.متوقع.txt"))
+    أد_سطر(1،"PASS Wasm dictionary index: collisions, resize, deletion, reinsert and native parity")
+نهاية
 دالة أد_تحقق_واسم(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -58,7 +75,7 @@
     # was independently validated and executed by Node WebAssembly (output سيادة)
     # and matched the native cross emitter. Keep the old reference in the
     # qualification document; the frozen historical generator is untouched.
-    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"1dc2422097ff957a67d454805a372f570e1e2d41236cee135531523f33efd75a")،"Wasm emitted bytes differ from reference")
+    أد_يلزم(أد_مساوي(أد_هاش(تطبيق)،"38ccbd8713a668e1ef0afc0997b01adb7e1f57bdaa63e5c7c0d6134b184b0231")،"Wasm emitted bytes differ from reference")
     اجعل خرج = أد_مسار(خ،"مرحبا.out")
     أد_خرج_أمر(مشغل،تطبيق،0،0،خرج)
     أد_توقع(خرج،"سيادة")
@@ -146,6 +163,7 @@
     أد_قارن(خرج_مجموعات،خرج_أصلي)
     أد_قارن(خرج_مجموعات،أد_من_جذر("اختبارات/أصلي/واسم-توزيع/متعدد.متوقع.txt"))
     أد_سطر(1،"PASS Wasm hierarchical dispatch: cross-group calls, branches, loops and native parity")
+    أد_تحقق_فهرس_واسم(مشغل،بذ،عابر،خ)
 
 نهاية
 
