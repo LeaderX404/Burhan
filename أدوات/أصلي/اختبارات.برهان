@@ -149,7 +149,7 @@
 نهاية
 # Single immutable source reference used by cross and actual i386 checks.
 دالة أد_i386_مرجع_مصدر(مس)
-    أد_يلزم(أد_حجم_ملف(مس)==346437 و أد_مساوي(أد_هاش(مس)،"93045cd7169d7cf05a7aaed8ca95646d642c49bb5dc50a3bd92a651f5a54ef50")،"i386 linked source IMTIDAD migration reference digest")
+    أد_يلزم(أد_حجم_ملف(مس)==353235 و أد_مساوي(أد_هاش(مس)،"1a280c0f018a085fd241d6da01e0b2261928c56c767bf5405b978fe2bdabeed6")،"i386 linked source IMTIDAD migration reference digest")
 نهاية
 دالة أد_اختبار_عابر(خ،هدف،بذ،اسم)
     اجعل مس = أد_مسار(خ،هدف)
@@ -159,7 +159,7 @@
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
         أد_i386_مرجع_مصدر(أد_مسار(مس،"مترجم.برهان"))
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 346437 bytes")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 353235 bytes")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
@@ -619,13 +619,13 @@
 
 
 # Exact independent A20 fixture digests. Stage-1 pins are unchanged.
-# Application pins reflect the new 95002-byte runtime; verified byte patches
+# Application pins reflect the new 98201-byte runtime; verified byte patches
 # are independently checked against the deterministic unmodified disk.
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"a4fba7a59c486fbd909ad5c49dc91b1136ae0a0b4cc97bf35180f0d5af38970a")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"4c8082478fd4b72f40a501ab8a364280e5eb7040df45607f1e6b42882a50e525")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"1c2fba64761374a56ff9614a60520fc4d930a2a1a00571c0639bf629e91d598b")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"dda0170f90597e2fe4cdabffaca8e45ffce0e5cbe62c105e71bab4b2ec05c4da")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
