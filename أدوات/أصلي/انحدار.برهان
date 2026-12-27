@@ -650,6 +650,9 @@
     أد_ذاكرة_قبول(بذ،منطقة،خ،"ضغط-تداخل"،أد_نص_ملف(أد_مسار(منطقة،"ضغط-تداخل.out")))
     أد_ذاكرة_قبول(بذ،منطقة،خ،"نموذج-تداخل"،أد_نص_ملف(أد_مسار(منطقة،"نموذج-تداخل.out")))
     أد_ذاكرة_قبول(بذ،منطقة،خ،"نموذج-الأثر"،أد_نص_ملف(أد_مسار(منطقة،"نموذج-الأثر.out")))
+    أد_ذاكرة_قبول(بذ،منطقة،خ،"عمق-نص-حد"،أد_نص_ملف(أد_مسار(منطقة،"عمق-نص-حد.out")))
+    أد_ذاكرة_رفض_تشغيل(بذ،منطقة،خ،"رفض-عمق-نص-زائد"،"عمق الاستدعاء")
+    أد_سطر(1،"PASS native region depth: 1023 live frames, text return and re-entry; overflow refused")
     أد_سطر(1،"PASS native temporary region: exact mark, zeroing, stale ticket refusal, effects and escaping values, 16000 payload cycles")
     أد_سطر(1،"PASS native reclamation: collision/wrap, 20000 oracle operations, stale/forgery/cap refusal, 1048577 releases, Linux mincore proof for old maps, ticket exhaustion M005")
 نهاية
