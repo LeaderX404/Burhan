@@ -149,7 +149,7 @@
 نهاية
 # Single immutable source reference used by cross and actual i386 checks.
 دالة أد_i386_مرجع_مصدر(مس)
-    أد_يلزم(أد_حجم_ملف(مس)==355033 و أد_مساوي(أد_هاش(مس)،"75f3a00b704f63cf7ee34719773c9ab3350342b3127b0b09d710dfa71cc21b6a")،"i386 linked source IMTIDAD migration reference digest")
+    أد_يلزم(أد_حجم_ملف(مس)==357169 و أد_مساوي(أد_هاش(مس)،"6b65f527e909d580cf5b16c17afecae1eaf8cbe0e1dc3815e511b2e60e33b6d1")،"i386 linked source IMTIDAD migration reference digest")
 نهاية
 دالة أد_اختبار_عابر(خ،هدف،بذ،اسم)
     اجعل مس = أد_مسار(خ،هدف)
@@ -159,7 +159,7 @@
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
         أد_i386_مرجع_مصدر(أد_مسار(مس،"مترجم.برهان"))
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 355033 bytes")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 357169 bytes")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
@@ -624,8 +624,8 @@
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"41faddb42e28aa31fd5d5a1b73e465cb74124791e590f335413d34787dfcb828")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"96ce25a17d8298ef5a559263b12471baf52844201e29fef63c8642e395af4ffb")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"3d957b9bf6ec36e8de7ec8def583d40e062a079424433f7b419fe2e40daed412")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"7c083ec84a9f487926c8d2afa7578682e2b937b8e5d2a4e77082463c38c8aa5c")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
