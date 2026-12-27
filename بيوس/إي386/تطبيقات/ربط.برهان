@@ -42,7 +42,7 @@
 نهاية
 # Internal source minification keeps strings and physical lines intact. Only
 # lexically bound identifiers (not built-ins, keywords or contextual words)
-# receive collision-free two-letter symbols. Raw/compact outputs are compared
+# receive collision-free one- or two-letter symbols. Raw/compact outputs are compared
 # by the native toolchain; user source never passes through this function.
 دالة ضغط_رموز(متن)
     اجعل محارف = حروف(متن)
@@ -116,20 +116,59 @@
     اجعل موجودة = {}
     اجعل مرشحة = {}
     اجعل سابق = ""
+    اجعل توقيع = 0
+    اجعل تكرار = {}
     لكل رمز في رموز
         اجعل اسم = رمز[0]
         إن رمز[1] == 1
             اجعل موجودة[اسم] = حق
-            إن يحتوي(["اجعل"،"دالة"،"لكل"]،سابق) و طول(لينكس_سداسي(اسم)) > 4 و ليس يحتوي(ممنوعة،اسم)
+            إن يحتوي(تكرار،اسم)
+                اجعل تكرار[اسم] = تكرار[اسم]+1
+            وإلا
+                اجعل تكرار[اسم] = 1
+            نهاية
+            إن (يحتوي(["اجعل"،"دالة"،"لكل"]،سابق) أو توقيع == 2) و طول(لينكس_سداسي(اسم)) > 4 و ليس يحتوي(ممنوعة،اسم)
                 اجعل مرشحة[اسم] = حق
             نهاية
+        نهاية
+        # Internal function signatures only; no string or comment tokens participate.
+        إن رمز[1] == 1 و سابق == "دالة"
+            اجعل توقيع = 1
+        وإلا إن توقيع == 1 و اسم == "("
+            اجعل توقيع = 2
+        وإلا إن توقيع == 2 و رمز[1] == 1
+            اجعل توقيع = 3
+        وإلا إن توقيع == 3 و يحتوي(["،"،","]،اسم)
+            اجعل توقيع = 2
+        وإلا إن توقيع != 0
+            اجعل توقيع = 0
         نهاية
         اجعل سابق = اسم
     نهاية
     اجعل بدائل = {}
     اجعل حروف_رمز = حروف("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+    # Allocate scarce single-byte names to the most frequently used bindings.
+    لكل حرف في حروف_رمز
+        إن ليس يحتوي(موجودة،حرف)
+            اجعل أفضل = ""
+            اجعل عدد = 0
+            لكل اسم في مفاتيح(مرشحة)
+                إن ليس يحتوي(بدائل،اسم) و تكرار[اسم] > عدد
+                    اجعل أفضل = اسم
+                    اجعل عدد = تكرار[اسم]
+                نهاية
+            نهاية
+            إن أفضل == ""
+                توقف
+            نهاية
+            اجعل بدائل[أفضل] = حرف
+        نهاية
+    نهاية
     اجعل رقم = 0
     لكل اسم في مفاتيح(مرشحة)
+        إن يحتوي(بدائل،اسم)
+            تابع
+        نهاية
         طالما حق
             إن رقم >= 2704
                 ارفض("ضغط BIOS: استنفدت الأسماء الداخلية")
