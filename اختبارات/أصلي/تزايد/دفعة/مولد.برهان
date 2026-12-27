@@ -1,6 +1,6 @@
 اجعل وضع = لينكس_وسيط(1)
-إن (وضع!="before" و وضع!="multi" و وضع!="switch" و وضع!="recovery" و وضع!="rename" و وضع!="rename-edit" و وضع!="acc-rename" و وضع!="acc-edit") أو لينكس_وسيط(2)!=لاشيء
-    ارفض("usage: GENERATOR before|multi|switch|recovery|rename|rename-edit|acc-rename|acc-edit")
+إن (وضع!="before" و وضع!="args" و وضع!="multi" و وضع!="switch" و وضع!="recovery" و وضع!="rename" و وضع!="rename-edit" و وضع!="acc-rename" و وضع!="acc-edit") أو لينكس_وسيط(2)!=لاشيء
+    ارفض("usage: GENERATOR before|args|multi|switch|recovery|rename|rename-edit|acc-rename|acc-edit")
 نهاية
 لكل ف في مدى(0،700)
     اجعل قيمة = ف
@@ -11,7 +11,7 @@
     وإلا إن ف==699
         اجعل عامل = "*"
     نهاية
-    إن وضع!="before"
+    إن وضع!="before" و وضع!="args"
         إن ف==0
             اجعل قيمة = 9
             إن وضع=="switch" أو وضع=="recovery" أو وضع=="rename" أو وضع=="rename-edit" أو وضع=="acc-rename" أو وضع=="acc-edit"
@@ -45,6 +45,16 @@
 نهاية
 اطبع سطر "اجعل "+مجموع+" = 0"
 لكل ف في مدى(0،700)
-    اطبع سطر "اجعل "+مجموع+" = "+مجموع+" + حساب رقم"+نص(ف)+"(1)"
+    اجعل حجة = 1
+    إن وضع=="args"
+        إن ف==0
+            اجعل حجة = 3
+        وإلا إن ف==1
+            اجعل حجة = 5
+        وإلا إن ف==699
+            اجعل حجة = 2
+        نهاية
+    نهاية
+    اطبع سطر "اجعل "+مجموع+" = "+مجموع+" + حساب رقم"+نص(ف)+"("+نص(حجة)+")"
 نهاية
 اطبع سطر "اطبع سطر "+مجموع

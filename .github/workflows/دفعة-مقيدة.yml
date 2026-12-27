@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'أدوات/أصلي/دفعة_مقيدة.برهان'
+      - 'أدوات/برهان'
+      - 'توثيق/بدء_دفعة.md'
+      - 'توثيق/تزايد_الوسيط_المقيد.md'
       - 'أدوات/أصلي/نشر_حصري.برهان'
       - 'اختبارات/أصلي/تزايد/**'
       - 'تطبيقات/مترجم.برهان'
@@ -16,6 +19,9 @@ on:
     branches: [main]
     paths:
       - 'أدوات/أصلي/دفعة_مقيدة.برهان'
+      - 'أدوات/برهان'
+      - 'توثيق/بدء_دفعة.md'
+      - 'توثيق/تزايد_الوسيط_المقيد.md'
       - 'أدوات/أصلي/نشر_حصري.برهان'
       - 'اختبارات/أصلي/تزايد/**'
       - 'تطبيقات/مترجم.برهان'
@@ -45,3 +51,30 @@ jobs:
           env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/core" < "$RUNNER_TEMP/batch-gate.برهان" > "$RUNNER_TEMP/batch-gate.hex"
           env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/link-elf" "$RUNNER_TEMP/batch-gate.hex" "$RUNNER_TEMP/batch-gate"
           env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-proof"
+      - name: Verify exported relocated preview and fail-closed manifest
+        run: |
+          env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-release" --export
+          cp -a "$RUNNER_TEMP/batch-release/bundle" "$RUNNER_TEMP/batch relocated"
+          cp -a "$RUNNER_TEMP/batch-release/bundle" "$RUNNER_TEMP/batch tampered"
+          cd "$RUNNER_TEMP/batch relocated"
+          sha256sum -c SHA256SUMS &&
+          W=$(sha256sum عامل | cut -d' ' -f1) &&
+          R=$(sha256sum تشغيل.hex | cut -d' ' -f1) &&
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/قبل.برهان ./قبل.x64 ./أمثلة/بعد.برهان ./بعد.x64 &&
+          test "$(./قبل.x64)" = 28 && test "$(./بعد.x64)" = 33 &&
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/حجج-أصل.برهان ./أصل.x64 ./أمثلة/حجج-تعديل.برهان ./تعديل.x64 ./أمثلة/حجج-مختلط.برهان ./مختلط.x64 ./أمثلة/حجج-هدف.برهان ./هدف.x64 &&
+          test "$(./أصل.x64)" = 31 && test "$(./تعديل.x64)" = 37 && test "$(./مختلط.x64)" = 34 && test "$(./هدف.x64)" = 36
+          for name in قبل بعد حجج-أصل حجج-تعديل حجج-مختلط حجج-هدف; do
+            target="${name#حجج-}"
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$target.clean.x64"
+            cmp "./$target.x64" "./$target.clean.x64"
+          done
+          cd "$RUNNER_TEMP/batch tampered"
+          printf '\nindependent benign manifest mismatch test\n' >> README.md
+          if (sha256sum -c SHA256SUMS &&
+              W=$(sha256sum عامل | cut -d' ' -f1) &&
+              R=$(sha256sum تشغيل.hex | cut -d' ' -f1) &&
+              env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/حجج-أصل.برهان ./should-not-launch.x64); then
+            exit 1
+          fi
+          test ! -e ./should-not-launch.x64
