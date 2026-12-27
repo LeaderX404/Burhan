@@ -1,0 +1,9 @@
+# Test-only host reference for the generated internal source. The normal
+# import resolver and its original user input ceiling are not changed.
+اجعل مصدر = لينكس_اقرأ_ملف(لينكس_وسيط(1))
+اجعل علامة = "حلل(بذ_مصدر(طلب_بذرة))"
+اجعل أجزاء = قسم(مصدر،علامة)
+إن طول(أجزاء)!=2
+    ارفض("تغير عقد مرجع الضغط الداخلي")
+نهاية
+اطبع أجزاء[0]+"حلل(اقرأ_الكل())"+أجزاء[1]

@@ -1,7 +1,7 @@
 name: Burhan native x86 tools
 on:
   push:
-    branches: [main, ai-native-verification-distributed]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -47,8 +47,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Structured task scope and independent concurrent peer
-        run: env -i PATH=/not-present ./أدوات/برهان verify-tasks "$RUNNER_TEMP/task-scope"
+      - name: Structured task scope, effects and durable receipts
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-tasks "$RUNNER_TEMP/task-scope"
+          env -i PATH=/not-present ./أدوات/برهان verify-effects "$RUNNER_TEMP/effects"
+          env -i PATH=/not-present ./أدوات/برهان verify-receipts "$RUNNER_TEMP/receipts"
       - name: Verify tracked release archive checksums and native starter
         run: |
           (cd release-preview/2026-12-22 && sha256sum -c SHA256SUMS)
@@ -76,6 +79,25 @@ jobs:
           grep -q 'انتهى إدخال الطرفية قبل الطول المطلوب' "$RUNNER_TEMP/lsp-err"
           "$seed" اختبارات/تشخيص_مخزن.برهان -o "$RUNNER_TEMP/lsp-check"
           "$RUNNER_TEMP/lsp-check" "$seed"
+      - name: Native epistemic values, rational probabilities and safe refusal
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان verify-epistemic "$RUNNER_TEMP/epistemic"
+          env -i PATH=/not-present ./أدوات/برهان verify-probability "$RUNNER_TEMP/probability"
+          env -i PATH=/not-present ./أدوات/برهان verify-distribution "$RUNNER_TEMP/distribution"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-contract "$RUNNER_TEMP/agent-contract"
+          env -i PATH=/not-present ./أدوات/برهان verify-evidence "$RUNNER_TEMP/evidence"
+          env -i PATH=/not-present ./أدوات/برهان verify-evidence-policy "$RUNNER_TEMP/evidence-policy"
+          env -i PATH=/not-present ./أدوات/برهان verify-local-capability "$RUNNER_TEMP/local-capability"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-attempt "$RUNNER_TEMP/agent-attempt"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-lifecycle "$RUNNER_TEMP/agent-lifecycle"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-wire "$RUNNER_TEMP/agent-wire"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-journal "$RUNNER_TEMP/agent-journal"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-provider "$RUNNER_TEMP/agent-provider"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-workflow "$RUNNER_TEMP/agent-workflow"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-authority "$RUNNER_TEMP/agent-authority"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-inference "$RUNNER_TEMP/agent-inference"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-syntax "$RUNNER_TEMP/agent-syntax"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-integrated "$RUNNER_TEMP/agent-integrated"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
