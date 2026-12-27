@@ -215,6 +215,29 @@
     نهاية
     اطبع "PASS: "+نص(عد)+" verified typed node receipts (including mixed replay)"
 نهاية
+# Separate runs avoid spending the VM's general step budget on unrelated
+# fixtures before the pressure test. The graph arithmetic contract is unchanged.
+دالة ضغط_دقة(وضع)
+    اجعل ص = ["FP32"،0]
+    اجعل أ = []
+    لكل ي في مدى(0،4096)
+        أضف(أ،1065353216)
+    نهاية
+    اجعل رسم = [["مدخل"،ص،[4096]،أ]،["جمع"،0،0]]
+    اجعل عدد = 4096
+    اجعل توقع = 1073741824
+    إن وضع=="matrix"
+        اجعل عدد = 1024
+        اجعل رسم = [["مدخل"،ص،[32،32]،جزء(أ،0،عدد)]،["مصفوف"،0،0]]
+        اجعل توقع = 1107296256
+    نهاية
+    اجعل ن = عتاد_دقة_نفذ(رسم،"CPU")
+    يلزم_دقة(ن["نجاح"] و طول(ن["قيم"])==عدد،"pressure shape")
+    لكل ق في ن["قيم"]
+        يلزم_دقة(ق==توقع،"pressure parity")
+    نهاية
+    اطبع "PASS: FP32 pressure "+وضع+" elements="+نص(عدد)
+نهاية
 اجعل وضع = لينكس_وسيط(1)
 إن وضع=="create"
     إنشاء_دقة(لينكس_وسيط(2))
@@ -222,6 +245,8 @@
     تحقق_دقة(لينكس_وسيط(2))
 وإلا إن وضع=="cpu"
     اختبارات_عددية()
+وإلا إن وضع=="matrix" أو وضع=="vector"
+    ضغط_دقة(وضع)
 وإلا
-    ارفض("cpu | create DIR | verify DIR")
+    ارفض("cpu | matrix | vector | create DIR | verify DIR")
 نهاية

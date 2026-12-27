@@ -31,6 +31,8 @@ jobs:
         run: |
           "$PWD/لينكس/إكس86_64/بذرة1" حزم_مضمنة/عتاد/اختبار_دقة.برهان -o "$RUNNER_TEMP/precision-test"
           env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" cpu
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" vector
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" matrix
       - name: Require independent Vulkan SPIR-V validation (not dispatch)
         run: |
           sudo apt-get update
