@@ -51,6 +51,16 @@ jobs:
           "$seed" حزم_مضمنة/عتاد/اختبار_مشغل.برهان -o "$d/test"
           "$seed" حزم_مضمنة/عتاد/اختبار_دمج.برهان -o "$d/fusion-test"
           timeout 120 "$d/test" create "$d/fixtures"
+      - name: Native bridge opcode allocation regression (both instruction tables)
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          "$d/gen" core-probe "$PWD" > "$d/probe-core.برهان"
+          "$seed" "$d/probe-core.برهان" -o "$d/probe-core"
+          "$d/probe-core" < "$d/driver.برهان" > "$d/probe-driver.hex"
+          "$d/probe-core" < "$d/npu.برهان" > "$d/probe-npu.hex"
+          cmp "$d/driver.hex" "$d/probe-driver.hex"
+          cmp "$d/npu.hex" "$d/probe-npu.hex"
       - name: Actual Vulkan dispatch via explicitly selected software ICD (not physical GPU)
         run: |
           sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
