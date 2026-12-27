@@ -49,6 +49,7 @@ These are scoped verification routes, not a guarantee of feature parity, physica
 | Project | Purpose |
 | --- | --- |
 | [Burhan-DB](https://github.com/LeaderX404/Burhan-DB) | قاعدة بيانات معرفية مبرهَنة؛ development preview |
+| [جذوة / Jadhwa](https://github.com/VALCRYPTIA/jadhwa) | إطار تعلم عميق ببرهان؛ CPU FP64 1.2.0، دون ادعاء مسرّعات مؤهلة |
 | [حَزْم / Hazm](https://github.com/LeaderX404/Hazm) | مدير حزم المصدر المحلي؛ dependency locking |
 | [Burhan-Web](https://github.com/LeaderX404/Burhan-Web) | إطار ويب أصلي تجريبي |
 | [Burhan-LSP](https://github.com/LeaderX404/Burhan-LSP) | خادم اللغة وتشخيص المحرر |
