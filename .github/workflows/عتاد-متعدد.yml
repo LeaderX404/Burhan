@@ -1,7 +1,7 @@
 name: Burhan heterogeneous hardware candidate
 on:
   push:
-    branches: [main, feature/unified-cpu-gpu-npu-20261226, feature/hardware-kernel-fusion-20261227, feature/hardware-adaptive-scheduler-20261227]
+    branches: [main, feature/unified-cpu-gpu-npu-20261226, feature/hardware-kernel-fusion-20261227, feature/hardware-adaptive-scheduler-20261227, feature/hardware-mixed-precision-20261227]
   pull_request:
     branches: [main]
     paths:
@@ -30,6 +30,12 @@ jobs:
           ./لينكس/إكس86_64/بذرة1 حزم_مضمنة/عتاد/اختبار.برهان -o "$RUNNER_TEMP/hardware/test"
           env -i PATH=/not-present "$RUNNER_TEMP/hardware/test" "$RUNNER_TEMP/hardware"
           (cd "$RUNNER_TEMP/hardware" && sha256sum -c "$GITHUB_WORKSPACE/حزم_مضمنة/عتاد/SHA256SUMS")
+      - name: Native typed arithmetic reference and rounding boundaries
+        run: |
+          "$PWD/لينكس/إكس86_64/بذرة1" حزم_مضمنة/عتاد/اختبار_دقة.برهان -o "$RUNNER_TEMP/precision-test"
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" cpu
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" vector
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" matrix
       - name: Require independent Vulkan SPIR-V validation (not dispatch)
         run: |
           sudo apt-get update
@@ -213,3 +219,39 @@ jobs:
           done
           timeout 120 "$d/scheduler" "$f/mixed.job" "$d/adapter" "$d/npu" --physical "$icd" "$libs" > "$f/strict.out"
           timeout 300 "$d/scheduler-test" verify-software "$f"
+      - name: Typed CPU/Vulkan/OpenVINO arithmetic and independent precision receipts
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          f="$d/precision"
+          mkdir "$f"
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          export LD_LIBRARY_PATH="$d/openvino/openvino/libs"
+          timeout 120 "$RUNNER_TEMP/precision-test" create "$f"
+          test "$(find "$f" -name '*.job' | wc -l)" = 20
+          test "$(find "$f" -name '*.spv' | wc -l)" = 15
+          for shader in "$f/"*.spv; do
+            spirv-val --target-env vulkan1.0 "$shader"
+          done
+          for job in "$f/"*.job; do
+            n="${job%.job}"
+            VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT VK_LOADER_DEBUG=layer timeout 30 "$d/adapter" "$job" --allow-software > "$n.gpu" 2> "$n.validation"
+            grep -Eq 'Insert(ed)? instance layer .*VK_LAYER_KHRONOS_validation' "$n.validation"
+            if grep -Eq 'VUID-|SYNC-HAZARD|Validation Error' "$n.gpu" "$n.validation"; then cat "$n.validation"; exit 1; fi
+            timeout 30 "$d/npu" "$job" --precision-cpu-test > "$n.npu"
+          done
+          reject() {
+            local expected="$1" rc=0
+            shift
+            timeout 30 "$@" > "$f/reject.out" 2> "$f/reject.err" || rc=$?
+            test "$rc" = 1
+            test ! -s "$f/reject.out"
+            grep -F "$expected" "$f/reject.err"
+          }
+          reject H270 "$d/adapter" "$f/bad-nonfinite" --allow-software
+          reject H201 "$d/adapter" "$f/bad-tail" --allow-software
+          reject H270 "$d/npu" "$f/bad-nonfinite" --precision-cpu-test
+          reject H201 "$d/npu" "$f/bad-tail" --precision-cpu-test
+          reject H211 "$d/adapter" "$f/g0-n2.job"
+          reject H231 "$d/npu" "$f/g0-n2.job" --precision-npu
+          timeout 180 "$RUNNER_TEMP/precision-test" verify "$f"
