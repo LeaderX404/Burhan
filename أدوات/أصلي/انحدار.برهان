@@ -2538,3 +2538,16 @@
     أد_معرفي_رفض(خ،مج،"رفض-مخطط"،"A001")
     أد_سطر(1،"PASS local agent request lifecycle: 785 cases, exact binding, single debit, ambiguous delivery and 9 refusals")
 نهاية
+
+دالة أد_تحقق_سير_وكيل(خ)
+    اجعل خ = أد_مطلق(خ)
+    أد_مجلد_جديد(خ)
+    اجعل مج = أد_من_جذر("حزم_مضمنة/سير_وكيل")
+    أد_احتمال_صالح(خ،مج،"تحقق_محمول")
+    اجعل برنامج = أد_مسار(خ،"workflow-large")
+    اجعل خرج = أد_مسار(خ،"workflow-large.out")
+    أد_ترجمة(أد_بذرة()،أد_مسار(مج،"تحقق.برهان")،برنامج)
+    أد_خرج_أمر(برنامج،0،0،0،خرج)
+    أد_قارن(خرج،أد_مسار(مج،"تحقق.متوقع.txt"))
+    أد_سطر(1،"PASS deterministic local agent workflow: 361 portable cases, 1025-node order, budgets, cancellation and explicit policy")
+نهاية
