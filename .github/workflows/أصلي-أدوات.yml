@@ -74,6 +74,8 @@ jobs:
           grep -q 'انتهى إدخال الطرفية قبل الطول المطلوب' "$RUNNER_TEMP/lsp-err"
           "$seed" اختبارات/تشخيص_مخزن.برهان -o "$RUNNER_TEMP/lsp-check"
           "$RUNNER_TEMP/lsp-check" "$seed"
+      - name: Native epistemic values, rational probabilities and safe refusal
+        run: env -i PATH=/not-present ./أدوات/برهان verify-epistemic "$RUNNER_TEMP/epistemic"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
