@@ -69,6 +69,12 @@ jobs:
             env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$target.clean.x64"
             cmp "./$target.x64" "./$target.clean.x64"
           done
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/مجمع-أصل.برهان ./مجمع-أصل.x64 ./أمثلة/مجمع-تهيئة.برهان ./مجمع-تهيئة.x64 ./أمثلة/مجمع-مختلط.برهان ./مجمع-مختلط.x64 ./أمثلة/مجمع-عامل.برهان ./مجمع-عامل.x64
+          test "$(./مجمع-أصل.x64)" = 45 && test "$(./مجمع-تهيئة.x64)" = 95 && test "$(./مجمع-مختلط.x64)" = 120 && test "$(./مجمع-عامل.x64)" = 204
+          for name in مجمع-أصل مجمع-تهيئة مجمع-مختلط مجمع-عامل; do
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$name.clean.x64"
+            cmp "./$name.x64" "./$name.clean.x64"
+          done
           cd "$RUNNER_TEMP/batch tampered"
           printf '\nindependent benign manifest mismatch test\n' >> README.md
           if (sha256sum -c SHA256SUMS &&
