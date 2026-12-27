@@ -1,0 +1,13 @@
+# Test-only: exactly reproduce the bounded runtime exhaustion diagnostic before
+# entering the real compiler when the group contains more than two requests.
+# Successful smaller groups still use the actual worker on actual source.
+اجعل ملف = لينكس_وسيط(1)
+إن ملف==لاشيء أو لينكس_وسيط(2)!=لاشيء
+    ارفض("usage: WORKER_SOURCE")
+نهاية
+اجعل مصدر = لينكس_اقرأ_ملف(ملف)
+اجعل قطع = قسم(مصدر،"اجعل زب_رقم = 2\n")
+إن طول(قطع)!=2
+    ارفض("worker entry contract changed")
+نهاية
+اطبع قطع[0]+"إن لينكس_وسيط(6)!=لاشيء\n    ارفض(\"تجاوز مخزن تشغيل برهان\")\nنهاية\nاجعل زب_رقم = 2\n"+قطع[1]
