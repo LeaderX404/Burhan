@@ -65,6 +65,15 @@
 نهاية
 
 # deadline: start timespec, current timespec, pollfd. Two seconds total.
+# Monotonic milliseconds, not civil clock. A failed syscall returns null.
+دالة شبكة_زمن_رتيب()
+    اجعل ع = احجز(16)
+    إن نداء(228،1،ع،0)!=0
+        أرجع 0
+    نهاية
+    أرجع صحيح(كلمة(ع)*1000+كلمة(ع+8)//1000000)
+نهاية
+
 دالة شبكة_ساعة()
     اجعل ع = احجز(40)
     إن نداء(228،1،ع،0)!=0
