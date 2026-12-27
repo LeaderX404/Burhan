@@ -1,0 +1,74 @@
+# The old bit-stream oracle retains a separate state per nibble, independent
+# of the table/three-digit grouping under test.
+دالة مرجع(سداسي)
+    اجعل أبجدية = حروف("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+    اجعل سد = حروف("0123456789abcdef")
+    اجعل جدول = {}
+    لكل ي في مدى(0،16)
+        اجعل جدول[سد[ي]] = ي
+    نهاية
+    اجعل قطع = []
+    اجعل مخزن = 0
+    اجعل بت = 0
+    لكل ح في حروف(سداسي)
+        إن ليس يحتوي(جدول،ح)
+            ارفض("بايت تشغيل غير صالح")
+        نهاية
+        اجعل مخزن = مخزن*16+جدول[ح]
+        اجعل بت = بت+4
+        إن بت>=6
+            اجعل بت = بت-6
+            اجعل ق = 1
+            إن بت==2
+                اجعل ق = 4
+            نهاية
+            أضف(قطع،أبجدية[مخزن//ق])
+            اجعل مخزن = مخزن%ق
+        نهاية
+    نهاية
+    إن بت==2
+        أضف(قطع،أبجدية[مخزن*16])
+    وإلا إن بت==4
+        أضف(قطع،أبجدية[مخزن*4])
+    نهاية
+    أرجع صل(قطع,"")
+نهاية
+دالة يطابق(س)
+    اجعل مضغوط = بذ_حزم_مشغل(س)
+    إن مضغوط!=مرجع(س)
+        ارفض("packing differs from independent bit-stream oracle")
+    نهاية
+    # The only caller of the direct quote is the validated packer. Verify
+    # every output byte is ASCII base64, including the final partial digit.
+    لكل ح في حروف(مضغوط)
+        إن ليس يحتوي("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"،ح)
+            ارفض("packing produced a non-base64 character")
+        نهاية
+    نهاية
+    إن بذ_اقتبس_حزم(مضغوط)!="\""+مضغوط+"\""
+        ارفض("direct quote changed a validated packed string")
+    نهاية
+نهاية
+اجعل نمط = لينكس_وسيط(1)
+إن نمط!=لاشيء
+    إن نمط!="bad" أو لينكس_وسيط(2)==لاشيء أو لينكس_وسيط(3)!=لاشيء
+        ارفض("usage: test [bad TEXT]")
+    نهاية
+    اطبع بذ_حزم_مشغل(لينكس_وسيط(2))
+وإلا
+    اجعل سد = حروف("0123456789abcdef")
+    اجعل أجزاء = []
+    لكل أ في مدى(0،16)
+        لكل ب في مدى(0،16)
+            لكل ج في مدى(0،16)
+                أضف(أجزاء،سد[أ]+سد[ب]+سد[ج])
+            نهاية
+        نهاية
+    نهاية
+    اجعل كل = صل(أجزاء,"")
+    يطابق(كل)
+    لكل س في ["","a","ab","abc","abcd","abcdef","0123456789abcdef"]
+        يطابق(س)
+    نهاية
+    اطبع سطر "PASS 4096 packing triples and 7 tails"
+نهاية
