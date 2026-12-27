@@ -90,6 +90,7 @@ jobs:
           env -i PATH=/not-present ./أدوات/برهان verify-agent-provider "$RUNNER_TEMP/agent-provider"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-workflow "$RUNNER_TEMP/agent-workflow"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-authority "$RUNNER_TEMP/agent-authority"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-inference "$RUNNER_TEMP/agent-inference"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
