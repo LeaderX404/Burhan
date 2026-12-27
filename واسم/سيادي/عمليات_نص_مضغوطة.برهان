@@ -97,12 +97,3 @@
     ضع(س + 16، ن + 1)
     أرجع ن
 نهاية
-
-
-# Exact absence test for an ASCII byte in a 32-bit word. All shifts and
-# arithmetic use native i32 wrap; false positives only select safe fallback.
-دالة وس_يحوي_بايت_كلمة(ك،ح)
-    اجعل م = ح * 16843009
-    اجعل س = ك + م - 2 * قناع(ك،م)
-    أرجع قناع(قناع(س - 16843009،-1 - س)،-2139062144) != 0
-نهاية
