@@ -258,6 +258,8 @@
         اجعل ن = عتاد_دقة_اختر(ر،مرشحون،"اختبار")
         يلزم_دقة(ن["نجاح"] و ن["اسم"]=="مختلط" و ن["وسيط_مبلغ"]==10 و عتاد_شكلان(ن["نتيجة"]["قيم"]،مرجع["قيم"])،"typed selection actual provider receipts")
         يلزم_دقة(ليس عتاد_دقة_اختر(ر،مرشحون،"فيزيائي")["نجاح"]،"typed selection physical refusal")
+        يلزم_دقة(ليس عتاد_دقة_اختر(ر،مرشحون،"GPU")["نجاح"]،"strict GPU refuses observed software receipts and CPU-only plan")
+        يلزم_دقة(ليس عتاد_دقة_اختر(ر،مرشحون،"NPU")["نجاح"]،"strict NPU refuses observed software receipts and CPU-only plan")
     نهاية
     اطبع في سطر "PASS P4 selection replay: "+نص(عد)+" verified typed receipt slots; fixture durations only"
 نهاية

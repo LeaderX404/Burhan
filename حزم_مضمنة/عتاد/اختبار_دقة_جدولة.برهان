@@ -46,4 +46,45 @@
 نهاية
 اجعل حقيقي = عتاد_دقة_اختر(رسم،[م("actual CPU"،مركزي،بلا،عينات)]،"CPU")
 يلزم(حقيقي["نجاح"] و حقيقي["نتيجة"]["قيم"][0]==1073741824،"actual CPU selected")
+# Explicit device-policy fixtures are protocol-model values, not observed
+# devices, never evidence of a real accelerator.
+اجعل وصل_رسومي = "42465234"+عتاد_ترميز_قيم([1،1،1،1،2،1073741824])
+اجعل وصل_عصبي = "424e4634"+عتاد_ترميز_قيم([1،1،3،8،4،1073741824])
+اجعل رسومي = م("synthetic-GPU-model"،["CPU"،"GPU"]،[""،وصل_رسومي]،[9،8،7])
+اجعل عصبي = م("synthetic-NPU-model"،["CPU"،"NPU"]،[""،وصل_عصبي]،[9،8،7])
+يلزم(عتاد_دقة_اختر(رسم،[رسومي]،"GPU")["نجاح"]،"strict GPU protocol-model receipt")
+يلزم(عتاد_دقة_اختر(رسم،[عصبي]،"NPU")["نجاح"]،"strict NPU protocol-model receipt")
+يلزم(ليس عتاد_دقة_اختر(رسم،[أ]،"GPU")["نجاح"]،"GPU refuses CPU fallback")
+يلزم(ليس عتاد_دقة_اختر(رسم،[أ]،"NPU")["نجاح"]،"NPU refuses CPU fallback")
+يلزم(ليس عتاد_دقة_اختر(رسم،[رسومي،أ]،"GPU")["نجاح"]،"strict GPU refuses CPU candidate even when slower")
+يلزم(ليس عتاد_دقة_اختر(رسم،[عصبي،أ]،"NPU")["نجاح"]،"strict NPU refuses CPU candidate even when slower")
+يلزم(ليس عتاد_دقة_اختر(رسم،[عصبي]،"GPU")["نجاح"]،"GPU rejects NPU route")
+يلزم(ليس عتاد_دقة_اختر(رسم،[رسومي]،"NPU")["نجاح"]،"NPU rejects GPU route")
+يلزم(ليس عتاد_دقة_اختر(رسم،[تجريبي]،"GPU")["نجاح"]،"GPU rejects software provider")
+يلزم(ليس عتاد_دقة_اختر(رسم،[تجريبي]،"NPU")["نجاح"]،"NPU rejects software provider")
+اجعل لا_حساب = [["مدخل"،["FP32"،0]،[1]،[1065353216]]،["تحويل"،["FP16"،0]،0]]
+يلزم(ليس عتاد_دقة_اختر(لا_حساب،[أ]،"GPU")["نجاح"]،"no arithmetic GPU claim")
+يلزم(ليس عتاد_دقة_اختر(لا_حساب،[أ]،"NPU")["نجاح"]،"no arithmetic NPU claim")
+# A hybrid whose first arithmetic node is on GPU but a second is on CPU
+# remains acceptable in mixed physical policy, never under strict GPU.
+اجعل مختلط = [["مدخل"،["FP32"،0]،[1]،[1065353216]]،["جمع"،0،0]،["جمع"،1،0]]
+اجعل هجين = م("synthetic-mixed"،["CPU"،"GPU"،"CPU"]،[""،وصل_رسومي،""]،[1،1،1])
+يلزم(عتاد_دقة_اختر(مختلط،[هجين]،"فيزيائي")["نجاح"]،"mixed policy unchanged")
+يلزم(ليس عتاد_دقة_اختر(مختلط،[هجين]،"GPU")["نجاح"]،"each arithmetic node must be GPU")
+اجعل وصل_ثان = "42465234"+عتاد_ترميز_قيم([1،1،1،1،2،1077936128])
+اجعل مسار_كامل = م("synthetic-GPU-all"،["CPU"،"GPU"،"GPU"]،[""،وصل_رسومي،وصل_ثان]،[1،1،1])
+اجعل ن = عتاد_دقة_اختر(مختلط،[مسار_كامل]،"GPU")
+يلزم(ن["نجاح"] و ن["نتيجة"]["قيم"][0]==1077936128،"all arithmetic GPU protocol-model")
+اجعل هجين_عصبي = م("synthetic-NPU-mixed"،["CPU"،"NPU"،"CPU"]،[""،وصل_عصبي،""]،[1،1،1])
+يلزم(عتاد_دقة_اختر(مختلط،[هجين_عصبي]،"فيزيائي")["نجاح"]،"mixed NPU policy unchanged")
+يلزم(ليس عتاد_دقة_اختر(مختلط،[هجين_عصبي]،"NPU")["نجاح"]،"each arithmetic node must be NPU")
+اجعل وصل_عصبي_ثان = "424e4634"+عتاد_ترميز_قيم([1،1،3،8،4،1077936128])
+اجعل مسار_عصبي_كامل = م("synthetic-NPU-all"،["CPU"،"NPU"،"NPU"]،[""،وصل_عصبي،وصل_عصبي_ثان]،[1،1،1])
+يلزم(عتاد_دقة_اختر(مختلط،[مسار_عصبي_كامل]،"NPU")["نجاح"]،"all arithmetic NPU protocol-model")
+اجعل تحويل_لاحق = [["مدخل"،["FP32"،0]،[1]،[1065353216]]،["جمع"،0،0]،["تحويل"،["FP16"،0]،1]]
+اجعل ن = عتاد_دقة_اختر(تحويل_لاحق،[م("synthetic-GPU-cast"،["CPU"،"GPU"،"CPU"]،[""،وصل_رسومي،""]،[1،1،1])]،"GPU")
+يلزم(ن["نجاح"] و ن["نتيجة"]["قيم"][0]==16384،"host cast stays explicit")
+اجعل ن = عتاد_دقة_اختر(تحويل_لاحق،[م("synthetic-NPU-cast"،["CPU"،"NPU"،"CPU"]،[""،وصل_عصبي،""]،[1،1،1])]،"NPU")
+يلزم(ن["نجاح"] و ن["نتيجة"]["قيم"][0]==16384،"host cast stays explicit under NPU")
+اطبع في سطر "PASS strict GPU/NPU policy: synthetic protocol model only, no CPU arithmetic fallback"
 اطبع في سطر "PASS P4 typed policy, measured CPU and checked synthetic-provider fixtures"
