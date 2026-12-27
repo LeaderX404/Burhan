@@ -249,6 +249,6 @@ jobs:
           reject H201 "$d/adapter" "$f/bad-tail" --allow-software
           reject H270 "$d/npu" "$f/bad-nonfinite" --precision-cpu-test
           reject H201 "$d/npu" "$f/bad-tail" --precision-cpu-test
-          reject H210 "$d/adapter" "$f/g0-n2.job"
+          reject H211 "$d/adapter" "$f/g0-n2.job"
           reject H231 "$d/npu" "$f/g0-n2.job" --precision-npu
           timeout 180 "$RUNNER_TEMP/precision-test" verify "$f"
