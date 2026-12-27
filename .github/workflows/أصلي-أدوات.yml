@@ -85,6 +85,14 @@ jobs:
           env -i PATH=/not-present ./أدوات/برهان verify-local-capability "$RUNNER_TEMP/local-capability"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-attempt "$RUNNER_TEMP/agent-attempt"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-lifecycle "$RUNNER_TEMP/agent-lifecycle"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-wire "$RUNNER_TEMP/agent-wire"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-journal "$RUNNER_TEMP/agent-journal"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-provider "$RUNNER_TEMP/agent-provider"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-workflow "$RUNNER_TEMP/agent-workflow"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-authority "$RUNNER_TEMP/agent-authority"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-inference "$RUNNER_TEMP/agent-inference"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-syntax "$RUNNER_TEMP/agent-syntax"
+          env -i PATH=/not-present ./أدوات/برهان verify-agent-integrated "$RUNNER_TEMP/agent-integrated"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
