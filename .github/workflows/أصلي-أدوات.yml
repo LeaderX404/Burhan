@@ -29,6 +29,15 @@ jobs:
         run: env -i PATH=/not-present ./أدوات/برهان verify-tls "$RUNNER_TEMP/burhan-tls"
       - name: Independent cryptographic and TLS interoperability checks
         run: env -i PATH=/not-present ./أدوات/برهان verify-tls-openssl /usr/bin/openssl "$RUNNER_TEMP/tls-oracle"
+  memory-reclaim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Native ticket map lifetime, page reclamation and exhaustion
+        run: env -i PATH=/not-present ./أدوات/برهان verify-memory-reclaim "$RUNNER_TEMP/memory-reclaim"
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

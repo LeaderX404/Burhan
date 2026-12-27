@@ -119,6 +119,18 @@
     ضع_بايت(حرف،رقم+48)
     أرجع أد_مسار(خ،أد_وصل(أد_وصل("g"،حرف)،لاحقة))
 نهاية
+# The internal compiler can omit its own runtime trace instructions, never
+# the diagnostics or IR emitted for its users. Preserve the BRHAPP1 cap.
+دالة أد_ضغط_مترجم(بذ،خ)
+    اجعل برنامج = أد_مسار(خ،"compiler-ir-compact")
+    أد_ترجمة(بذ،أد_من_جذر("أدوات/أصلي/ضغط_وسيط_مترجم.برهان")،برنامج)
+    أرجع برنامج
+نهاية
+دالة أد_حزمة_مترجم(بذ،ضغط،وسيط،حزمة)
+    اجعل مضغوط = أد_وصل(حزمة،".compact.ir")
+    أد_نفذ(أد_حجج(ضغط،0،0،0،0،0)،وسيط،مضغوط،0)
+    أد_أمر(بذ،"--pack-ir"،مضغوط،حزمة)
+نهاية
 دالة أد_تحقق_تطبيقات(خ)
     اجعل خ = أد_مطلق(خ)
     أد_مجلد_جديد(خ)
@@ -127,8 +139,12 @@
     اجعل مرجع = أد_من_جذر("تطبيقات/مترجم.stage1")
     اجعل أول = أد_جيل(خ،0،".brh")
     اجعل أصلي = أد_مسار(خ،"native.brh")
-    أد_أمر(بذ،"--pack-ir"،مرجع،أول)
-    أد_أمر(بذ،"--package"،مصدر،أصلي)
+    اجعل ضغط = أد_ضغط_مترجم(بذ،خ)
+    أد_حزمة_مترجم(بذ،ضغط،مرجع،أول)
+    اجعل وسيط_أصلي = أد_مسار(خ،"native.ir")
+    أد_خرج_أمر(بذ،"--lower"،مصدر،0،وسيط_أصلي)
+    أد_قارن(مرجع،وسيط_أصلي)
+    أد_حزمة_مترجم(بذ،ضغط،وسيط_أصلي،أصلي)
     أد_قارن(أول،أصلي)
     اجعل مسبار = أد_مسار(خ،"probe.برهان")
     أد_ملف_نص(مسبار،أد_أضف_سطر("اطبع ٢١ * ٢"))
@@ -148,11 +164,11 @@
         اجعل تال_حزمة = أد_جيل(خ،ي+1،".brh")
         أد_نفذ(أد_حجج(بذ،"--run-app"،حزمة،0،0،0)،مصدر،تال،0)
         أد_قارن(مرجع،تال)
-        أد_أمر(بذ،"--pack-ir"،تال،تال_حزمة)
+        أد_حزمة_مترجم(بذ،ضغط،تال،تال_حزمة)
         أد_قارن(أول،تال_حزمة)
         اجعل ي = ي+1
     نهاية
-    أد_سطر(1،"PASS app compiler: three successor IR/package generations and probe=42")
+    أد_سطر(1،"PASS app compiler: three exact full IR and compact internal package generations; probe=42, unchanged BRHAPP1 limit")
 نهاية
 دالة أد_بناء_محاكي(خ)
     اجعل خ = أد_مطلق(خ)
@@ -204,9 +220,14 @@
     # Internal source compaction preserves executable bytes and the original input ceiling.
     اجعل خام_مترجم = أد_مسار(خ،"compiler-raw.برهان")
     اجعل خام_حزمة = أد_مسار(خ،"package-raw.برهان")
+    اجعل خام_نواة = أد_مسار(خ،"core-raw.برهان")
+    أد_خرج_أمر(رابط،أد_جذر()،"core-raw"،0،خام_نواة)
+    اجعل نواة_خام = أد_مسار(خ،"core-raw")
+    أد_ترجمة(بذ،خام_نواة،نواة_خام)
+    أد_قارن(نواة،نواة_خام)
     أد_خرج_أمر(رابط،أد_جذر()،"compiler-raw"،0،خام_مترجم)
     أد_خرج_أمر(رابط،أد_جذر()،"package-raw"،0،خام_حزمة)
-    أد_يلزم(أد_حجم_ملف(أد_مسار(خ،"مترجم.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"package.برهان"))<=98304،"BIOS source exceeds original input cap")
+    أد_يلزم(أد_حجم_ملف(أد_مسار(خ،"مترجم.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"package.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"نواة.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"تشغيل.برهان"))<=98304،"BIOS source exceeds original input cap")
     اجعل خام_خرج = أد_مسار(خ،"compiler-raw.hex")
     أد_نفذ(أد_حجج(عابر،0،0،0،0،0)،خام_مترجم،خام_خرج،خ)
     أد_قارن(خرج،خام_خرج)
@@ -215,7 +236,7 @@
     أد_نفذ(أد_حجج(عابر،0،0،0،0،0)،أد_مسار(خ،"package.برهان")،خرج_حزمة،خ)
     أد_نفذ(أد_حجج(عابر،0،0،0،0،0)،خام_حزمة،خام_خرج_حزمة،خ)
     أد_قارن(خرج_حزمة،خام_خرج_حزمة)
-    أد_سطر(1،"PASS BIOS internal source compaction: identical compiler and package bytes within 96KiB")
+    أد_سطر(1،"PASS BIOS internal source compaction: identical compiler, core and package bytes within 96KiB")
     أد_سطر(1،"PASS BIOS application compiler: byte-identical pinned seed")
 نهاية
 دالة أد_بناء_بيوس(مصدر،خرج،خ،وضع،حجم)
@@ -330,14 +351,35 @@
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-تعبير.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-تعبير.برهان.err")،"N001")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-طول.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-طول.برهان.err")،"N004")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-استيراد.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-استيراد.برهان.err")،"N005")
-    أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-قديم.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-قديم.برهان.err")،"توقعت")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-محجوز.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-محجوز.برهان.err")،"توقعت")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-حد-وحدة.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-حد-وحدة.برهان.err")،"N003")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-إغلاق-زائد.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-إغلاق-زائد.برهان.err")،"N002")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-نص.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-نص.err")،"نص غير مغلق")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-تهريب.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-تهريب.err")،"تهريب غير صالح")
     أد_رفض_طبيعي(بذ،أد_مسار(ف،"خطأ-استيراد-فارغ.برهان")،مرفوض،أد_مسار(خطأ،"خطأ-استيراد-فارغ.err")،"مثال استيراد:")
-    أد_سطر(1،"PASS natural source: identical native binary, compound names, typed lists, import boundaries, input, CRLF, literals, 14 refusals")
+    أد_تحقق_افتراضي(بذ،ف،خ)
+    أد_سطر(1،"PASS natural source: explicit compatibility, default grammar, clarification and refusal")
+نهاية
+دالة أد_قبول_افتراضي(بذ،ف،خ،اسم)
+    اجعل مخرج = أد_مسار(خ،اسم)
+    اجعل خرج = أد_مسار(خ،أد_وصل(اسم،".out"))
+    أد_ترجمة(بذ،أد_مسار(ف،أد_وصل(اسم،".برهان"))،مخرج)
+    أد_خرج_أمر(مخرج،0،0،0،خرج)
+    أد_قارن(خرج،أد_مسار(ف،أد_وصل(اسم،".متوقع.txt")))
+نهاية
+دالة أد_رفض_افتراضي(بذ،ف،خ،اسم،متوقع)
+    أد_رفض_طبيعي(بذ،أد_مسار(ف،أد_وصل(اسم،".برهان"))،أد_مسار(خ،"default-must-not-exist")،أد_مسار(خ،أد_وصل(اسم،".err"))،متوقع)
+نهاية
+دالة أد_تحقق_افتراضي(بذ،ف،خ)
+    أد_قبول_افتراضي(بذ،ف،خ،"افتراضي")
+    أد_قبول_افتراضي(بذ،ف،خ،"اسم-افتراضي")
+    أد_رفض_افتراضي(بذ،ف،خ،"ملتبس-افتراضي"،"N006")
+    أد_رفض_افتراضي(بذ،ف،خ،"ملتبس-دالة-لاحقة"،"N006")
+    أد_رفض_افتراضي(بذ،ف،خ،"اقتراح-افتراضي"،"هل تقصد «صافي الربح»؟")
+    أد_رفض_افتراضي(بذ،ف،خ،"قيد-افتراضي"،"R001")
+    أد_رفض_افتراضي(بذ،ف،خ،"دالة-افتراضية"،"هل تقصد «احسب الربح»؟")
+    أد_رفض_افتراضي(بذ،ف،خ،"طول-افتراضي"،"N004")
+    أد_سطر(1،"PASS marker-free source: 2 programs, legacy contextual names, 6 safe refusals")
 نهاية
 دالة أد_رفض_طبيعي(بذ،مصدر،مخرج،خطأ،متوقع)
     أد_يلزم(أد_تشغيل_قنوات(أد_حجج(بذ،مصدر،مخرج،0،0،0)،0،-1،خطأ،0)==1،"natural negative case did not fail closed")
@@ -494,7 +536,7 @@
     أد_سطر(1،"verify-dns NEW_DIR | verify-isolation NEW_DIR | verify-bios-output-links NEW_DIR | verify-approvals NEW_DIR | verify-snapshot NEW_DIR | verify-bios-integrity NEW_DIR")
     أد_سطر(1،"benchmark-p0 NEW_DIR REPEATS [BASELINE|-] [SULTANC] | verify-rv32-legacy-host NEW_DIR | verify-rv32-app-emulator NEW_DIR | verify-rv32-wasm-apps QEMU SEED NEW_DIR | verify-rv32-emulator NEW_DIR | verify-rv32-poc RUNNER NEW_DIR | verify-rv32-float GENERATION_DIR RUNNER NEW_DIR | verify-rv32-float-fixture NEW_DIR [ORACLE_OUTPUT] | build-rv32-float-probe NATIVE_CORE NEW_DIR")
     أد_سطر(1،"verify-stage1-service NEW_DIR | verify-arm64-cross NEW_DIR | verify-bios-cross NEW_DIR")
-    أد_سطر(1،"verify-x64 NEW_DIR | verify-natural NEW_DIR | verify-natural-rules NEW_DIR | verify-natural-lexicon NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
+    أد_سطر(1،"verify-x64 NEW_DIR | verify-memory NEW_DIR | verify-memory-reclaim NEW_DIR | verify-natural NEW_DIR | verify-natural-rules NEW_DIR | verify-natural-lexicon NEW_DIR | verify [NEW_DIR] | verify-apps [NEW_DIR] | verify-stage1 NEW_DIR | verify-bios-stage1 QEMU NEW_DIR | verify-bios-native-apps QEMU NEW_DIR | verify-bios-native-stage1 QEMU NEW_DIR | verify-bios-channel NEW_DIR | verify-bios-fixtures NEW_DIR | bios-a20-fixtures IMAGE NEW_DIR | verify-bios-a20 QEMU IMAGE EXPECTED MEMORY NEW_DIR | verify-i386-link NEW_DIR | verify-bfs NEW_DIR | verify-stdlib | stdlib-package OUTPUT.tar.gz | sha256 FILE | verify-bios-image IMAGE TRUSTED_SHA256")
     أد_سطر(1،"release-linux-x64 NEW_DIR | verify-release-linux-x64 NEW_DIR")
 نهاية
 دالة أد_خطأ_وسائط()
@@ -1073,6 +1115,12 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_معجم_طبيعي(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-memory-reclaim")
+        أد_يلزم(أ1!=0 و أ2==0،"verify-memory-reclaim NEW_DIR")
+        أد_تحقق_استرداد(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-memory")
+        أد_يلزم(أ1!=0 و أ2==0،"verify-memory NEW_DIR")
+        أد_تحقق_ذاكرة(أ1)
     وإلا إن أد_مساوي(أمره،"verify-natural")
         إن ن!=1
             أد_خطأ_وسائط()

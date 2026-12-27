@@ -2,6 +2,12 @@
 # use a private, open-addressed index of ordinals (not moving pointers).
 # The two extra words of a dictionary header are table pointer and capacity.
 دالة وس_تجزئة_مفتاح(ك)
+    # String headers reserve word +12 (unused by immutable text values).
+    # A zero hash remains a cache miss; equality always checks the bytes.
+    اجعل محفوظ = كلمة(ك + 12)
+    إن محفوظ != 0
+        أرجع محفوظ
+    نهاية
     اجعل ب = بيانات(ك)
     اجعل حد = ب + حجم(ك)
     اجعل ح = 5381
@@ -9,6 +15,7 @@
         اجعل ح = ح * 33 + بايت(ب)
         اجعل ب = ب + 1
     نهاية
+    ضع(ك + 12، ح)
     أرجع ح
 نهاية
 دالة وس_خانة_مفتاح(س، ك)

@@ -1,1 +1,3 @@
-اطبع_سطر 9223372036854775807 + 1
+# Test the execution failure, not a compile-time constant overflow.
+اجعل حد = 9223372036854775807
+اطبع_سطر حد + 1

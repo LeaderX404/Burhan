@@ -1,0 +1,21 @@
+# Internal compiler package only. Preserve all executable instructions and
+# user-program diagnostics; omit internal runtime line tracing (service 9xxxxxx).
+# The full lowered source remains the canonical reproducibility artifact.
+اجعل أسطر = قسم(اقرأ_الكل()، "\n")
+لكل سطر في أسطر
+    إن طول(سطر) == 12 و جزء(سطر، 0، 6) == "خدمة 9"
+        اجعل رقمية = حق
+        لكل حرف في حروف(جزء(سطر، 6، 12))
+            إن ليس يحتوي("0123456789"، حرف)
+                اجعل رقمية = باطل
+                توقف
+            نهاية
+        نهاية
+        إن رقمية
+            تابع
+        نهاية
+    نهاية
+    إن سطر != ""
+        اطبع_سطر سطر
+    نهاية
+نهاية

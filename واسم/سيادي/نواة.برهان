@@ -189,6 +189,27 @@
     اجعل عدد_كتل = طول(كتل)
     اجعل حافظة = [{},4096,[]]
     # param pc, 39 i32 locals (indices 1..39), then two f64 (40..41).
+    # The sovereign loader resolves branch depths while loading. A direct
+    # table eliminates executed division/remainder and the extra table
+    # lookup on each dispatch. Keep the existing grouped path when the
+    # fixed loader's declared structural bound could be approached.
+    إن عدد_كتل <= 16380
+        اجعل قطع = ["02277f027c02400340"]
+        لكل ي في مدى(0،عدد_كتل)
+            أضف(قطع،"0240")
+        نهاية
+        أضف(قطع،"20000e"+وس_طبيعي(عدد_كتل))
+        لكل ي في مدى(0،عدد_كتل)
+            أضف(قطع،وس_طبيعي(ي))
+        نهاية
+        أضف(قطع،وس_طبيعي(عدد_كتل+1))
+        لكل ي في مدى(0،عدد_كتل)
+            أضف(قطع،"0b")
+            وس_خطوة_نواة(قطع،كتل،علامات،تحليل[2]،حافظة،ي،عدد_كتل،وس_طبيعي(عدد_كتل-ي-1))
+        نهاية
+        أضف(قطع،"0b0b0b")
+        أرجع صل([صل(قطع,"")،صل(حافظة[2],"")،نص(علامات[أسماء["مدخل"]])،نص(علامات[أسماء["خدمة_آلة"]])]،"\n")
+    نهاية
     # Preserve the same block order and constant pool. Dispatch only across
     # one group of 64, rather than entering the whole runtime on each service.
     اجعل قطع = ["02277f027c02400340"]
