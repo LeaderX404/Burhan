@@ -78,6 +78,7 @@ jobs:
         run: |
           env -i PATH=/not-present ./أدوات/برهان verify-epistemic "$RUNNER_TEMP/epistemic"
           env -i PATH=/not-present ./أدوات/برهان verify-probability "$RUNNER_TEMP/probability"
+          env -i PATH=/not-present ./أدوات/برهان verify-distribution "$RUNNER_TEMP/distribution"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
