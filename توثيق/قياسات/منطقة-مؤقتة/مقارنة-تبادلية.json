@@ -1,0 +1,362 @@
+[
+  {
+    "candidate": "old",
+    "cycles": 1000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 16384,
+    "wall": 0.2496,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 1000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.1883,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 1000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.2485,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 1000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 16384,
+    "wall": 0.1906,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 1000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.3182,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 1000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.2402,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 1000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 16384,
+    "wall": 0.1579,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 1000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.3298,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 1000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4616,
+    "wall": 0.1432,
+    "stdout": "4096000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 4000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 65792,
+    "wall": 1.3089,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 4000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4620,
+    "wall": 0.8029,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 4000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4624,
+    "wall": 0.9657,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 4000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 65792,
+    "wall": 1.013,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 4000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4624,
+    "wall": 0.7123,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 4000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4624,
+    "wall": 0.5552,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 4000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 65792,
+    "wall": 1.0741,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 4000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4628,
+    "wall": 0.8119,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 4000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4628,
+    "wall": 1.0894,
+    "stdout": "16384000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 8000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 131712,
+    "wall": 1.9408,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 8000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4628,
+    "wall": 1.6494,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 8000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4628,
+    "wall": 1.1043,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 8000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 131712,
+    "wall": 1.5823,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 8000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 1.3752,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 8000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 1.0994,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 8000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 131712,
+    "wall": 1.6555,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v1",
+    "cycles": 8000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 1.6391,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 8000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 3.5437,
+    "stdout": "32768000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 16000,
+    "rep": 1,
+    "exit": 1,
+    "rssKiB": 241536,
+    "wall": 2.6313,
+    "stdout": "",
+    "stderr": "تجاوز مخزن تشغيل برهان"
+  },
+  {
+    "candidate": "v1",
+    "cycles": 16000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 3.3211,
+    "stdout": "65536000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 16000,
+    "rep": 1,
+    "exit": 0,
+    "rssKiB": 4632,
+    "wall": 2.1124,
+    "stdout": "65536000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 16000,
+    "rep": 2,
+    "exit": 1,
+    "rssKiB": 241408,
+    "wall": 2.9671,
+    "stdout": "",
+    "stderr": "تجاوز مخزن تشغيل برهان"
+  },
+  {
+    "candidate": "v1",
+    "cycles": 16000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4636,
+    "wall": 2.9328,
+    "stdout": "65536000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 16000,
+    "rep": 2,
+    "exit": 0,
+    "rssKiB": 4636,
+    "wall": 2.3968,
+    "stdout": "65536000",
+    "stderr": ""
+  },
+  {
+    "candidate": "old",
+    "cycles": 16000,
+    "rep": 3,
+    "exit": 1,
+    "rssKiB": 241536,
+    "wall": 2.7225,
+    "stdout": "",
+    "stderr": "تجاوز مخزن تشغيل برهان"
+  },
+  {
+    "candidate": "v1",
+    "cycles": 16000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4636,
+    "wall": 3.3494,
+    "stdout": "65536000",
+    "stderr": ""
+  },
+  {
+    "candidate": "v2",
+    "cycles": 16000,
+    "rep": 3,
+    "exit": 0,
+    "rssKiB": 4636,
+    "wall": 2.3735,
+    "stdout": "65536000",
+    "stderr": ""
+  }
+]
