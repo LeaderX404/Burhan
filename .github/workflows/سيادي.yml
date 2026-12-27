@@ -32,6 +32,16 @@ jobs:
             test ! -s "$RUNNER_TEMP/pack-bad.out"
             grep -Fx 'بايت تشغيل غير صالح' "$RUNNER_TEMP/pack-bad.err"
           done
+      - name: Sovereign runner nested i32 and float call parity
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان build-wasm-runner "$RUNNER_TEMP/stack-runner"
+          cmp "$RUNNER_TEMP/stack-runner/wasm-run" واسم/مشغل/واسم-تشغيل
+          env -i PATH=/not-present ./لينكس/إكس86_64/بذرة1 اختبارات/أصلي/واسم-مكدس/تداخل.برهان "$RUNNER_TEMP/stack-native"
+          env -i PATH=/not-present ./واسم/مشغل/واسم-تشغيل --build-fuel واسم/سيادي/بذرة1.wasm اختبارات/أصلي/واسم-مكدس/تداخل.برهان "$RUNNER_TEMP/stack.wasm"
+          env -i PATH=/not-present "$RUNNER_TEMP/stack-native" > "$RUNNER_TEMP/stack-native.out"
+          env -i PATH=/not-present ./واسم/مشغل/واسم-تشغيل "$RUNNER_TEMP/stack.wasm" > "$RUNNER_TEMP/stack-wasm.out"
+          cmp "$RUNNER_TEMP/stack-native.out" "$RUNNER_TEMP/stack-wasm.out"
+          cmp "$RUNNER_TEMP/stack-wasm.out" اختبارات/أصلي/واسم-مكدس/تداخل.متوقع.txt
       - name: Burhan-only Linux generation proofs (no shell script)
         run: |
           env -i PATH=/not-present ./أدوات/برهان verify-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/i386"

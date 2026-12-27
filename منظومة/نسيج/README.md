@@ -37,7 +37,7 @@ env -i PATH=/not-present /tmp/nasij-tests
 | --- | --- |
 | id | هوية ثابتة ASCII صغيرة (حتى 64 محرفًا؛ حروف وأرقام وشرطات) |
 | repo | اسم المستودع `owner/name` وليس URL أو أمرًا |
-| revision | معرّف commit مرصود كامل، 40 رقمًا سداسيًا صغيرًا |
+| revision | معرّف commit مرصود كامل، 40 (Git SHA-1) أو 64 (Git SHA-256) رقمًا سداسيًا صغيرًا |
 | visibility | public أو private، تصنيف صريح من المسؤول |
 | kind | تصنيف قابل للتوسعة بالهوية نفسها: compiler، library، os، editor… |
 | status | planned، snapshot، preview، stable؛ وصف معلن لا شهادة تحقق |
