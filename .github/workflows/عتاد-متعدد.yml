@@ -1,7 +1,7 @@
 name: Burhan heterogeneous hardware candidate
 on:
   push:
-    branches: [main, feature/unified-cpu-gpu-npu-20261226, feature/hardware-kernel-fusion-20261227]
+    branches: [main, feature/unified-cpu-gpu-npu-20261226, feature/hardware-kernel-fusion-20261227, feature/hardware-adaptive-scheduler-20261227]
   pull_request:
     branches: [main]
     paths:
@@ -61,6 +61,47 @@ jobs:
           "$d/probe-core" < "$d/npu.برهان" > "$d/probe-npu.hex"
           cmp "$d/driver.hex" "$d/probe-driver.hex"
           cmp "$d/npu.hex" "$d/probe-npu.hex"
+      - name: Build and qualify standalone empirical scheduler (no Vulkan/OpenVINO dependency)
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          f="$d/scheduler-fixtures"
+          mkdir "$f"
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          "$d/gen" source-scheduler "$PWD" > "$d/scheduler.برهان"
+          "$d/core" < "$d/scheduler.برهان" > "$d/scheduler.hex"
+          "$seed" إكس86/ربط.برهان -o "$d/link-gen"
+          "$d/link-gen" "$PWD" > "$d/link.برهان"
+          "$seed" "$d/link.برهان" -o "$d/link"
+          "$d/link" "$d/scheduler.hex" "$d/scheduler"
+          "$d/core" < حزم_مضمنة/عتاد/اختبار_جدولة_مهلة.برهان > "$d/hang.hex"
+          "$d/link" "$d/hang.hex" "$d/hang"
+          "$seed" حزم_مضمنة/عتاد/اختبار_جدولة_مزور.برهان -o "$d/forged"
+          "$seed" حزم_مضمنة/عتاد/اختبار_جدولة.برهان -o "$d/scheduler-test"
+          "$d/scheduler-test" create "$f"
+          for job in "$f/"*.job; do
+            env -i PATH=/not-present "$d/scheduler" "$job" - - --physical - - > "${job%.job}.cpu"
+          done
+          "$d/scheduler" "$f/small.job" "$d/nonexistent" "$d/nonexistent" --physical - - > "$f/missing.out"
+          timeout 45 "$d/scheduler" "$f/small.job" - "$d/hang" --physical - - > "$f/timeout.out"
+          reject() {
+            local expected="$1" rc=0
+            shift
+            timeout 5 "$d/scheduler" "$@" > "$f/reject.out" 2> "$f/reject.err" || rc=$?
+            test "$rc" = 1
+            test ! -s "$f/reject.out"
+            grep -F "$expected" "$f/reject.err"
+          }
+          reject H251 "$f/small.job" - "$d/forged" --physical - -
+          reject H220 "$d/fixtures/bad-graph" - - --physical - -
+          reject H203 "$d/fixtures/bad-graph-overflow" - - --physical - -
+          reject H220 "$d/fixtures/bad-graph-tail" - - --physical - -
+          reject H250 "$f/small.job" "$d/adapter" - --software-test - -
+          reject H250 "$f/small.job" - - --wrong-policy - -
+          mkfifo "$f/nonregular"
+          reject H250 "$f/nonregular" - - --physical - -
+          ln -s "$f/small.job" "$f/symlink"
+          reject H250 "$f/symlink" - - --physical - -
+          timeout 180 "$d/scheduler-test" verify-cpu "$f"
       - name: Actual Vulkan dispatch via explicitly selected software ICD (not physical GPU)
         run: |
           sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
@@ -157,3 +198,15 @@ jobs:
           reject H220 "$f/bad-graph-tail" --cpu-test
           reject H230 "$f/input-only.job" --cpu-test
           timeout 120 "$d/test" verify-npu-cpu "$f"
+      - name: Adaptive empirical CPU/Vulkan/OpenVINO portfolio and independent BGA3 replay
+        run: |
+          d="$RUNNER_TEMP/vulkan"
+          f="$d/scheduler-fixtures"
+          icd="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          libs="$d/openvino/openvino/libs"
+          for job in "$f/"*.job; do
+            timeout 240 "$d/scheduler" "$job" "$d/adapter" "$d/npu" --software-test "$icd" "$libs" > "${job%.job}.software"
+          done
+          timeout 120 "$d/scheduler" "$f/mixed.job" "$d/adapter" "$d/npu" --physical "$icd" "$libs" > "$f/strict.out"
+          timeout 300 "$d/scheduler-test" verify-software "$f"
