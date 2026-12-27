@@ -2559,3 +2559,17 @@
     أد_احتمال_صالح(خ،مج،"تحقق_سلطة")
     أد_سطر(1،"PASS 265 agent authority cases with explicit evidence, scope, denial and hostile output")
 نهاية
+
+دالة أد_تحقق_استدلال_وكيل(خ)
+    اجعل خ = أد_مطلق(خ)
+    أد_مجلد_جديد(خ)
+    اجعل مج = أد_من_جذر("حزم_مضمنة/استدلال")
+    أد_احتمال_صالح(خ،مج،"تحقق_محمول")
+    اجعل برنامج = أد_مسار(خ،"inference-large")
+    اجعل خرج = أد_مسار(خ،"inference-large.out")
+    أد_ترجمة(أد_بذرة()،أد_مسار(مج،"تحقق.برهان")،برنامج)
+    أد_خرج_أمر(برنامج،0،0،0،خرج)
+    أد_قارن(خرج،أد_مسار(مج،"تحقق.متوقع.txt"))
+    أد_معرفي_رفض(خ،مج،"رفض_فيض"،"E004")
+    أد_سطر(1،"PASS 1320 exact inference cases, integer reference, frontier elimination and explicit overflow refusal")
+نهاية
