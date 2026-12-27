@@ -21,6 +21,17 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y qemu-user qemu-system-x86
+      - name: Independent exhaustive runtime packing and malformed input oracle
+        run: |
+          env -i PATH=/not-present ./لينكس/إكس86_64/بذرة1 اختبارات/أصلي/واسم-حزم/ربط.برهان "$RUNNER_TEMP/pack-link"
+          env -i PATH=/not-present "$RUNNER_TEMP/pack-link" "$PWD" > "$RUNNER_TEMP/pack-test.برهان"
+          env -i PATH=/not-present ./لينكس/إكس86_64/بذرة1 "$RUNNER_TEMP/pack-test.برهان" "$RUNNER_TEMP/pack-test"
+          env -i PATH=/not-present "$RUNNER_TEMP/pack-test"
+          for bad in 00G 0_0 abcZ; do
+            if env -i PATH=/not-present "$RUNNER_TEMP/pack-test" bad "$bad" > "$RUNNER_TEMP/pack-bad.out" 2> "$RUNNER_TEMP/pack-bad.err"; then exit 1; fi
+            test ! -s "$RUNNER_TEMP/pack-bad.out"
+            grep -Fx 'بايت تشغيل غير صالح' "$RUNNER_TEMP/pack-bad.err"
+          done
       - name: Burhan-only Linux generation proofs (no shell script)
         run: |
           env -i PATH=/not-present ./أدوات/برهان verify-target i386 /usr/bin/qemu-i386 "$RUNNER_TEMP/i386"
