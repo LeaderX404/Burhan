@@ -66,3 +66,10 @@
 اجعل ع["status"] = "planned"
 اجعل ع["provides"] = []
 يلزم(ليس ن_بوابة(ن_فهرس({"schema":"nasij.catalog.v1"،"components":[ع]})،[])["qualification_ready"]،"roadmap is not qualification")
+
+اجعل سجل_256 = سجل()
+اجعل معرف_256 = "238c90476c2c93d68b0beaea12a4a2b46a4ae095cabbca80328c7eb28dfaf2ae"
+اجعل سجل_256["components"][0]["revision"] = معرف_256
+اجعل وصفة_256 = مثال()
+اجعل وصفة_256["cases"][0]["revision"] = معرف_256
+يلزم(ن_وصفة(ن_فهرس(سجل_256)،وصفة_256)==""،"full Git SHA-256 recipe revision")

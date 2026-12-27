@@ -12,20 +12,24 @@
 
 ## جرّبها في 30 ثانية | Try it in 30 seconds
 
-```text
-اجعل مجموع = 6 + 7
-اطبع_سطر مجموع
-```
-
-**النتيجة / Output:** `13`
-
-نزّل [حزمة البداية Linux x86-64](https://github.com/LeaderX404/Burhan/raw/refs/heads/main/release-preview/2026-12-25-public/Burhan-Linux-x86_64.tar.gz) (لقطة 25 ديسمبر 2026). [تحقّق من بصمة الأرشيف قبل الاستخراج](release-preview/2026-12-25-public/README.md)، ثم نفّذ الأمر التالي من داخل المجلد المستخرج:
+نزّل [حزمة Linux x86-64](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/Burhan-Linux-x86_64.tar.gz) و[SHA256SUMS](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/SHA256SUMS) لإصدار 27 ديسمبر 2026، ثم نفّذ من مجلد التنزيل:
 
 ```sh
-sha256sum -c SHA256SUMS && ./burhan 'مرحبا.برهان' -o hello && ./hello
+grep -F '  Burhan-Linux-x86_64.tar.gz' SHA256SUMS | sha256sum -c - &&
+tar -xzf Burhan-Linux-x86_64.tar.gz &&
+cd Burhan-Linux-x86_64 &&
+sha256sum -c SHA256SUMS &&
+cat > طبيعي.برهان <<'BURHAN' &&
+اجعل سعر المنتج = 50
+اجعل عدد المنتجات = 3
+اطبع في سطر سعر المنتج * عدد المنتجات
+BURHAN
+./burhan طبيعي.برهان -o natural-demo && ./natural-demo
 ```
 
-لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة لقطة مؤهلة على Linux x86-64؛ لا تشمل كل تطويرات main، ولم تُؤهّل فعليًا على Windows/WSL في تلك اللقطة.
+**النتيجة / Output:** `150`
+
+لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة مؤهلة على Linux x86-64؛ لم تُؤهّل على Windows/WSL. [المصدر الكامل](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/Burhan-Source.tar.gz) · [سجل التأهيل](https://github.com/LeaderX404/Burhan/tree/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public) · [حزمة 25 ديسمبر السابقة](release-preview/2026-12-25-public/README.md).
 
 ## المعمارية والقدرات | Architecture & capabilities
 
