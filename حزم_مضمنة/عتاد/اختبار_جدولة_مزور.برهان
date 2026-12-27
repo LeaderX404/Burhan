@@ -1,0 +1,2 @@
+# Test-only false success: the adapter exits zero with a truncated BGR4.
+اطبع_سطر "42475234"
