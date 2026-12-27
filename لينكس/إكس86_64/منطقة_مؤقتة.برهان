@@ -1,6 +1,78 @@
-# Experimental x64 runtime region. One zero-argument frame at a time.
+# Experimental x64 runtime region. Nested frames with immutable primitive arguments.
 # 28=mark,29=depth,30=last ticket on entry,31=live ticket count on entry.
 # Any non-whitelisted effect retains allocations. No collector, no user opcode.
+# Private pointer in reserved static arena 0x200000F8 (536871160),
+# beyond bool constants and integer scratch, before the allocator base.
+# Do NOT use slot 17: its first byte is the native newline at 536870980.
+# Saved-region table: 4-byte maximum depth + 1024*16 bytes.
+# Allocated before entering any region; never exposed to source programs.
+دالة منطقة_تهيئة()
+    ضع(536871160،احجز(16388))
+    سجل_ضع(28،0)
+    سجل_ضع(29،0)
+    سجل_ضع(30،0)
+    سجل_ضع(31،0)
+نهاية
+دالة منطقة_موضع(عمق)
+    أرجع كلمة(536871160) + 4 + عمق * 16
+نهاية
+دالة منطقة_إلغاء()
+    سجل_ضع(28،0)
+    إن كلمة(536871160) == 0
+        أرجع 0
+    نهاية
+    اجعل ي = 0
+    طالما ي < سجل(7)
+        ضع(منطقة_موضع(ي)،0)
+        اجعل ي = ي + 1
+    نهاية
+    أرجع 0
+نهاية
+دالة منطقة_قبل_نداء()
+    # At the root there are no suspended ancestor regions. Any previous
+    # cached frame storage precedes this call's new allocation mark.
+    إن سجل(7) == 0
+        ضع(كلمة(536871160)،0)
+    نهاية
+    اجعل ط = منطقة_موضع(سجل(7))
+    ضع(ط، سجل(28))
+    ضع(ط + 4، سجل(29))
+    ضع(ط + 8، سجل(30))
+    ضع(ط + 12، سجل(31))
+    سجل_ضع(28،0)
+نهاية
+دالة منطقة_بعد_عودة()
+    اجعل عمق = سجل(7) - 1
+    اجعل ط = منطقة_موضع(عمق)
+    اجعل حد = كلمة(ط)
+    سجل_ضع(28،0)
+    إن حد != 0
+        إن كلمة(ط + 4) == عمق و حد <= سجل(0)
+            سجل_ضع(28،حد)
+            سجل_ضع(29،كلمة(ط + 4))
+            سجل_ضع(30،كلمة(ط + 8))
+            سجل_ضع(31،كلمة(ط + 12))
+        وإلا
+            منطقة_إلغاء()
+        نهاية
+    نهاية
+    ضع(ط،0)
+نهاية
+# Only a container whose header belongs to the current region may be
+# accessed by these operations. All its mutable backing stores are allocated
+# later by the same arena; there is no header sharing or slice-view mutation.
+دالة منطقة_وعاء(ن)
+    اجعل موضع = سجل(5)
+    إن موضع < كلمة(إطار() + 12) + ن * 4
+        أرجع 0
+    نهاية
+    اجعل ق = كلمة(موضع - ن * 4)
+    إن ق < سجل(28) أو ق >= سجل(0)
+        أرجع 0
+    نهاية
+    اجعل نوع = وسم(ق)
+    أرجع نوع == 4 أو نوع == 5
+نهاية
 دالة منطقة_أثر(ر)
     إن سجل(28) == 0
         أرجع 0
@@ -11,6 +83,25 @@
     إن (ر >= 1000000 و ر < 5000000) أو (ر >= 8000000 و ر < 10000000)
         أرجع 0
     نهاية
+    # A call is not itself an effect. The parent is suspended before the
+    # frame transition; any unproven child effect cancels every ancestor.
+    إن ر >= 7000000 و ر < 8000000
+        أرجع 0
+    نهاية
+    # Literal list/dictionary allocation initializes a fresh header.
+    إن (ر >= 6000000 و ر < 7000000) أو (ر >= 10000000 و ر < 11000000)
+        أرجع 0
+    نهاية
+    # Get, append, remove take receiver+operand; indexed assignment takes 3.
+    إن ر == 22 أو ر == 33 أو ر == 42
+        إن منطقة_وعاء(2)
+            أرجع 0
+        نهاية
+    وإلا إن ر == 23
+        إن منطقة_وعاء(3)
+            أرجع 0
+        نهاية
+    نهاية
     إن ر == 121 أو ر == 123
         إن سجل(5) >= كلمة(إطار() + 12) + 4
             اجعل ق = كلمة(سجل(5) - 4)
@@ -19,15 +110,82 @@
             نهاية
         نهاية
     نهاية
-    سجل_ضع(28، 0)
+    منطقة_إلغاء()
     أرجع 0
 نهاية
+# The caller removed n argument words from the operand stack. Their old
+# addresses remain available at its current top until the callee copies them.
+# Immutable scalar/text values can be borrowed; handles and containers cannot.
 دالة منطقة_ابدأ(ن)
-    إن ن == 0
-        سجل_ضع(28، سجل(0))
-        سجل_ضع(29، سجل(7))
-        سجل_ضع(30، سجل(16))
-        سجل_ضع(31، سجل(18))
+    سجل_ضع(28، 0)
+    إن سجل(7) > كلمة(كلمة(536871160))
+        ضع(كلمة(536871160)،سجل(7))
+    نهاية
+    إن ن < 0 أو ن > 65536
+        منطقة_إلغاء()
+        أرجع 0
+    نهاية
+    اجعل حد = سجل(0)
+    اجعل موضع = سجل(5)
+    إن موضع < سجل(4) أو ن * 4 > سجل(4) + 262144 - موضع
+        منطقة_إلغاء()
+        أرجع 0
+    نهاية
+    اجعل ي = 0
+    طالما ي < ن
+        اجعل ق = كلمة(موضع + ي * 4)
+        إن ق < 0 أو ق >= حد
+            منطقة_إلغاء()
+            أرجع 0
+        نهاية
+        اجعل نوع = وسم(ق)
+        إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 3 و نوع != 6
+            منطقة_إلغاء()
+            أرجع 0
+        نهاية
+        اجعل ي = ي + 1
+    نهاية
+    سجل_ضع(28، حد)
+    سجل_ضع(29، سجل(7))
+    سجل_ضع(30، سجل(16))
+    سجل_ضع(31، سجل(18))
+    أرجع 0
+نهاية
+# Clear aligned words only; callers keep any compacted prefix intact.
+دالة منطقة_صفر(بدء،حد)
+    اجعل حجم_مسح = حد - بدء
+    إن حجم_مسح > 0
+        ضع(بدء، 0)
+        اجعل مسح = 4
+        طالما مسح < حجم_مسح
+            اجعل دفعة = مسح
+            إن دفعة > حجم_مسح - مسح
+                اجعل دفعة = حجم_مسح - مسح
+            نهاية
+            انسخ(بدء + مسح، بدء، دفعة)
+            اجعل مسح = مسح + دفعة
+        نهاية
+    نهاية
+نهاية
+# Clear all cached frame roots whose storage may have been in this region.
+# Live ancestor frames are excluded; the maximum entered depth is bounded.
+دالة منطقة_مسح_أطر(حد)
+    اجعل عمق = سجل(7)
+    طالما عمق <= كلمة(كلمة(536871160))
+        اجعل ط = سجل(6) + عمق * 20
+        اجعل قاعدة = كلمة(ط)
+        إن قاعدة >= حد
+            ضع(ط،0)
+            ضع(ط + 4،0)
+        وإلا
+            اجعل ي = 0
+            طالما ي < كلمة(ط + 8)
+                ضع(قاعدة + ي * 4،-1)
+                اجعل ي = ي + 1
+            نهاية
+        نهاية
+        ضع(ط + 8،0)
+        اجعل عمق = عمق + 1
     نهاية
 نهاية
 دالة منطقة_اختم()
@@ -37,53 +195,67 @@
     نهاية
     سجل_ضع(28، 0)
     إن سجل(29) != سجل(7) أو سجل(31) != سجل(18)
+        منطقة_إلغاء()
         أرجع 0
     نهاية
     اجعل موضع = سجل(5) - 4
     اجعل س = كلمة(موضع)
     اجعل نوع = وسم(س)
-    إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 6
+    إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 3 و نوع != 6
+        منطقة_إلغاء()
         أرجع 0
     نهاية
     اجعل منخفض = 0
     اجعل مرتفع = 0
+    اجعل نصي = 0
+    اجعل طول_راجع = 0
+    اجعل أصل = 0
+    اجعل نهاية_قديمة = سجل(0)
     إن س >= حد
-        إن نوع != 2 و نوع != 6
-            أرجع 0
+        إن نوع == 3
+            # Only compact the exact contiguous representation of فارغ.
+            # The destination is never above the source, even for overlap.
+            إن س > نهاية_قديمة - 16
+                منطقة_إلغاء()
+                أرجع 0
+            نهاية
+            اجعل طول_راجع = حجم(س)
+            اجعل أصل = بيانات(س)
+            إن أصل != س + 16 أو أصل > نهاية_قديمة - 1 أو طول_راجع < 0 أو طول_راجع > 4194304 أو طول_راجع > نهاية_قديمة - أصل - 1
+                منطقة_إلغاء()
+                أرجع 0
+            نهاية
+            اجعل نصي = 1
+        وإلا
+            إن نوع != 2 و نوع != 6
+                منطقة_إلغاء()
+                أرجع 0
+            نهاية
+            اجعل منخفض = كلمة(س + 8)
+            اجعل مرتفع = كلمة(س + 12)
         نهاية
-        اجعل منخفض = كلمة(س + 8)
-        اجعل مرتفع = كلمة(س + 12)
     نهاية
-    # Reused frame storage before the mark must not retain stale local values.
-    اجعل ط = إطار()
-    اجعل قاعدة = كلمة(ط)
-    إن قاعدة >= حد
-        ضع(ط، 0)
-        ضع(ط + 4، 0)
-    وإلا
-        اجعل ي = 0
-        طالما ي < كلمة(ط + 8)
-            ضع(قاعدة + ي * 4، -1)
+    منطقة_مسح_أطر(حد)
+    إن نصي
+        اجعل حفظ = حد + 16 + (طول_راجع + 4) // 4 * 4
+        # Move bytes down before rewriting metadata/zeroing the suffix.
+        انسخ(حد + 16، أصل، طول_راجع)
+        ضع(حد، 3)
+        ضع(حد + 4، طول_راجع)
+        ضع(حد + 8، حد + 16)
+        ضع(حد + 12، 0)
+        اجعل ي = حد + 16 + طول_راجع
+        طالما ي < حفظ
+            ضع_بايت(ي،0)
             اجعل ي = ي + 1
         نهاية
+        منطقة_صفر(حفظ،نهاية_قديمة)
+        سجل_ضع(0، حفظ)
+        ضع(موضع، حد)
+        أرجع 0
     نهاية
-    ضع(ط + 8، 0)
-    # The old allocator assumes freshly zeroed words, including integer high
-    # words and string terminators. Clear all reclaimed words before reuse.
-    اجعل حجم_مسح = سجل(0) - حد
-    إن حجم_مسح > 0
-        ضع(حد، 0)
-        اجعل مسح = 4
-        طالما مسح < حجم_مسح
-            اجعل دفعة = مسح
-            إن دفعة > حجم_مسح - مسح
-                اجعل دفعة = حجم_مسح - مسح
-            نهاية
-            # Disjoint copy from the zeroed prefix; native REP MOVSB.
-            انسخ(حد + مسح، حد، دفعة)
-            اجعل مسح = مسح + دفعة
-        نهاية
-    نهاية
+    # The old allocator assumes freshly zeroed words.
+    منطقة_صفر(حد،نهاية_قديمة)
     سجل_ضع(0، حد)
     إن س >= حد
         اجعل نسخة = أنشئ(نوع)

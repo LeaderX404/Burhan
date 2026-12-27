@@ -127,6 +127,32 @@
     أد_ترجمة(بذ،أد_من_جذر("أدوات/أصلي/ضغط_وسيط_مترجم.برهان")،برنامج)
     أرجع برنامج
 نهاية
+دالة أد_اختبار_ضغط_وسيط(خ،بذ،ضغط)
+    أد_مجلد_جديد(خ)
+    اجعل مج = أد_من_جذر("اختبارات/أصلي/ضغط-وسيط")
+    اجعل جدول = أد_مسار(خ،"builtin-table")
+    اجعل تقرير_جدول = أد_مسار(خ،"builtin-table.out")
+    أد_ترجمة(بذ،أد_مسار(مج،"جدول_خدمات.برهان")،جدول)
+    أد_خرج_أمر(جدول،أد_من_جذر("تطبيقات/مترجم.برهان")،أد_مسار(مج،"خدمات-مرجع.txt")،0،تقرير_جدول)
+    أد_توقع(تقرير_جدول،أد_أضف_سطر("PASS 120 exact native built-in service rows"))
+    اجعل خام = أد_مسار(مج,"صالح.ir")
+    اجعل مضغوط = أد_مسار(خ،"compact.ir")
+    أد_نفذ(أد_حجج(ضغط،0،0،0،0،0)،خام،مضغوط،0)
+    أد_قارن(مضغوط،أد_مسار(مج,"صالح.expected"))
+    اجعل أ = أد_مسار(خ،"raw.brh")
+    اجعل ب = أد_مسار(خ،"compact.brh")
+    أد_أمر(بذ،"--pack-ir"،خام،أ)
+    أد_أمر(بذ،"--pack-ir"،مضغوط،ب)
+    اجعل خرج_أ = أد_مسار(خ،"raw.out")
+    اجعل خرج_ب = أد_مسار(خ،"compact.out")
+    أد_خرج_أمر(بذ،"--run-app"،أ،0،خرج_أ)
+    أد_خرج_أمر(بذ،"--run-app"،ب،0،خرج_ب)
+    أد_قارن(خرج_أ،خرج_ب)
+    أد_توقع(خرج_ب،أد_وصل(أد_أضف_سطر("11")،أد_أضف_سطر("33")))
+    أد_يلزم(أد_تشغيل(أد_حجج(ضغط،0،0،0،0،0)،أد_مسار(مج,"رفض-خدمة.ir")،-1،0)!=0،"dead invalid service accepted")
+    أد_يلزم(أد_تشغيل(أد_حجج(ضغط،0،0،0،0،0)،أد_مسار(مج,"رفض-هدف.ir")،-1،0)!=0،"dead missing target accepted")
+    أد_سطر(1،"PASS internal IR reachability compaction leaves constant indices, rejects invalid dead instructions")
+نهاية
 دالة أد_حزمة_مترجم(بذ،ضغط،وسيط،حزمة)
     اجعل مضغوط = أد_وصل(حزمة،".compact.ir")
     أد_نفذ(أد_حجج(ضغط،0،0،0،0،0)،وسيط،مضغوط،0)
@@ -141,6 +167,7 @@
     اجعل أول = أد_جيل(خ،0،".brh")
     اجعل أصلي = أد_مسار(خ،"native.brh")
     اجعل ضغط = أد_ضغط_مترجم(بذ،خ)
+    أد_اختبار_ضغط_وسيط(أد_مسار(خ،"compact-check")،بذ،ضغط)
     أد_حزمة_مترجم(بذ،ضغط،مرجع،أول)
     اجعل وسيط_أصلي = أد_مسار(خ،"native.ir")
     أد_خرج_أمر(بذ،"--lower"،مصدر،0،وسيط_أصلي)
@@ -226,6 +253,11 @@
     اجعل نواة_خام = أد_مسار(خ،"core-raw")
     أد_ترجمة(بذ،خام_نواة،نواة_خام)
     أد_قارن(نواة،نواة_خام)
+    اجعل خام_تشغيل = أد_مسار(خ،"runtime-raw.برهان")
+    اجعل سد_خام = أد_مسار(خ،"runtime-raw.hex")
+    أد_خرج_أمر(رابط،أد_جذر()،"runtime-raw"،0،خام_تشغيل)
+    أد_نفذ(أد_حجج(نواة،0،0،0،0،0)،خام_تشغيل،سد_خام،0)
+    أد_قارن(سد_خام،أد_مسار(خ،"runtime.hex"))
     أد_خرج_أمر(رابط،أد_جذر()،"compiler-raw"،0،خام_مترجم)
     أد_خرج_أمر(رابط،أد_جذر()،"package-raw"،0،خام_حزمة)
     أد_يلزم(أد_حجم_ملف(أد_مسار(خ،"مترجم.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"package.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"نواة.برهان"))<=98304 و أد_حجم_ملف(أد_مسار(خ،"تشغيل.برهان"))<=98304،"BIOS source exceeds original input cap")
@@ -237,12 +269,7 @@
     أد_نفذ(أد_حجج(عابر،0،0،0،0،0)،أد_مسار(خ،"package.برهان")،خرج_حزمة،خ)
     أد_نفذ(أد_حجج(عابر،0،0،0،0،0)،خام_حزمة،خام_خرج_حزمة،خ)
     أد_قارن(خرج_حزمة،خام_خرج_حزمة)
-    اجعل خام_تشغيل = أد_مسار(خ،"runtime-raw.برهان")
-    اجعل خام_سد = أد_مسار(خ،"runtime-raw.hex")
-    أد_خرج_أمر(رابط،أد_جذر()،"runtime-raw"،0،خام_تشغيل)
-    أد_نفذ(أد_حجج(نواة،0،0،0،0،0)،خام_تشغيل،خام_سد،0)
-    أد_قارن(أد_مسار(خ،"runtime.hex")،خام_سد)
-    أد_سطر(1،"PASS BIOS internal source compaction: identical compiler, core, package and runtime bytes within 96KiB")
+    أد_سطر(1،"PASS BIOS internal source compaction: identical compiler, core, runtime and package bytes within 96KiB")
     أد_سطر(1،"PASS BIOS application compiler: byte-identical pinned seed")
 نهاية
 دالة أد_بناء_بيوس(مصدر،خرج،خ،وضع،حجم)
@@ -397,6 +424,53 @@
     نهاية
 نهاية
 
+# These internally generated sources were validated as UTF-8 by the link
+# producer; count non-continuation bytes independently of the compiler lexer.
+دالة أد_محارف_مصدر(مس)
+    اجعل م = أد_فتح(مس)
+    اجعل عدد = 0
+    طالما حق
+        اجعل ن = أد_اقرأ(م،570425344،65536)
+        إن ن==0
+            توقف
+        نهاية
+        اجعل ي = 0
+        طالما ي<ن
+            اجعل ح = بايت(570425344+ي)
+            إن ح<128 أو ح>=192
+                اجعل عدد = عدد+1
+            نهاية
+            اجعل ي = ي+1
+        نهاية
+    نهاية
+    أد_أغلق(م)
+    أرجع عدد
+نهاية
+دالة أد_تحقق_ضغط_x64(خ،بذ،بناء)
+    أد_مجلد_جديد(خ)
+    اجعل خام = أد_مسار(خ،"raw.برهان")
+    اجعل مضغوط = أد_مسار(بناء،"مترجم.برهان")
+    أد_خرج_أمر(أد_مسار(بناء،"link-seed")،أد_جذر()،أد_مسار(بناء،"runtime.hex")،"--raw"،خام)
+    أد_يلزم(أد_محارف_مصدر(مضغوط)<=524288 و أد_محارف_مصدر(مضغوط)<أد_محارف_مصدر(خام)،"native linked source cap or compaction")
+    اجعل رابط = أد_مسار(خ،"reference-link")
+    أد_ترجمة(بذ،أد_من_جذر("اختبارات/أصلي/ضغط-داخلي/ربط_مرجع.برهان")،رابط)
+    اجعل مصدر = أد_مسار(خ،"host-reference.برهان")
+    اجعل تمهيد_خام = أد_مسار(خ،"bootstrap-raw.برهان")
+    أد_خرج_أمر(أد_مسار(بناء،"link-seed")،أد_جذر()،"--bootstrap"،"--raw"،تمهيد_خام)
+    أد_خرج_أمر(رابط،تمهيد_خام،0،0،مصدر)
+    اجعل مرجع = أد_مسار(خ،"host-reference")
+    أد_ترجمة(بذ،مصدر،مرجع)
+    اجعل وهمي = أد_مسار(خ،"probe.برهان")
+    أد_ملف_نص(وهمي،"")
+    اجعل أ = أد_مسار(خ،"raw.ir")
+    اجعل ب = أد_مسار(خ،"compact.ir")
+    # Test reference reads only our generated internal sources via stdin;
+    # production builds continue enforcing the original import limit.
+    أد_نفذ(أد_حجج(مرجع،"--lower"،وهمي،0،0،0)،خام،أ،0)
+    أد_نفذ(أد_حجج(مرجع،"--lower"،وهمي،0،0،0)،مضغوط،ب،0)
+    أد_قارن(أ،ب)
+    أد_سطر(1،"PASS x64 generated compact source: original scalar cap and exact raw/compact IR")
+نهاية
 دالة أد_تحقق_أجيال_x64(خ،بذ)
     أد_تحقق_بذرة(أد_من_جذر("لينكس/إكس86_64")،"بذرة1")
     اجعل ج2 = أد_مسار(خ،"native-g2")
@@ -418,6 +492,7 @@
     أد_قارن(أد_مسار(ج2،"stage1.hex")،أد_مسار(ج3،"stage1.hex"))
     أد_سطر(1،أد_وصل("SHA256 seed: "،أد_هاش(بذ)))
     أد_سطر(1،"PASS complete native compiler and runtime: three byte-identical generations")
+    أد_تحقق_ضغط_x64(أد_مسار(خ،"native-source-compaction")،بذ،ج2)
     اجعل فحص = أد_مسار(خ،"imtidad")
     أد_مجلد_جديد(فحص)
     أد_تحقق_لاحقة(فحص،بذ،".برهان")
@@ -549,7 +624,7 @@
     أد_سطر(1،"run SOURCE [ARGS...] | run-guest SOURCE [--disk IMAGE] | exec PACKAGE [--disk IMAGE] | run-package PACKAGE [--bfs IMAGE]")
     أد_سطر(1،"pkg ARGS... | logic | build NEW_DIR | cross TARGET NEW_DIR | build-driver NEW_DIR | build-emulator NEW_DIR | build-bios-apps NEW_DIR")
     أد_سطر(1،"bios-image SOURCE IMAGE [--compile|--run|--vga] | --run-stage1 SOURCE | --emit-stage1 SOURCE OUTPUT | --self-host [OUTPUT]")
-    أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-na7w-wire NEW_DIR | verify-na7w-wasm-wire NEW_DIR | verify-retirement NEW_DIR | verify-network NEW_DIR | verify-tls NEW_DIR | verify-tls-openssl OPENSSL NEW_DIR | verify-elf NEW_DIR")
+    أد_سطر(1،"run-wasm MODULE [ARGS...] | run-wasm-isolated AGENT_SHA256 RUNNER_SHA256 MODULE_SHA256 MODULE NEW_DIR [ARGS...] | build-wasm-runner NEW_DIR | verify-wasm NEW_DIR | rebuild-wasm SEED NEW_DIR | verify-wasm-generations NEW_DIR | verify-runtime TARGET NEW_DIR | verify-libraries NEW_DIR | verify-files NEW_DIR | verify-packages NEW_DIR | verify-na7w NEW_DIR | verify-na7w-wire NEW_DIR | verify-na7w-wasm-wire NEW_DIR | verify-retirement NEW_DIR | verify-network NEW_DIR | verify-tasks NEW_DIR | verify-receipts NEW_DIR | effects SOURCE NEW_DIR | verify-effects NEW_DIR | verify-continuations NEW_DIR | verify-tls NEW_DIR | verify-tls-openssl OPENSSL NEW_DIR | verify-elf NEW_DIR")
     أد_سطر(1،"rebuild-target TARGET SEED RUNNER NEW_DIR | verify-target TARGET RUNNER NEW_DIR | rebuild-x64-wasm SEED NEW_DIR")
     أد_سطر(1،"verify-legacy-wasm NEW_DIR | compile-legacy-wasm SOURCE OUTPUT NEW_DIR")
     أد_سطر(1،"compile-target TARGET RUNNER SEED SOURCE OUTPUT | boot-demo SOURCE IMAGE QEMU [--headless]")
@@ -1048,6 +1123,31 @@
             أد_خطأ_وسائط()
         نهاية
         أد_تحقق_ELF_مضيف(أ1)
+    وإلا إن أد_مساوي(أمره،"effects")
+        إن ن!=2
+            أد_خطأ_وسائط()
+        نهاية
+        أد_آثار(أ1،أ2)
+    وإلا إن أد_مساوي(أمره،"verify-effects")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_آثار(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-continuations")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_تعليق(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-tasks")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_مهام(أ1)
+    وإلا إن أد_مساوي(أمره،"verify-receipts")
+        إن ن!=1
+            أد_خطأ_وسائط()
+        نهاية
+        أد_تحقق_إيصالات(أ1)
     وإلا إن أد_مساوي(أمره،"verify-network")
         إن ن!=1
             أد_خطأ_وسائط()

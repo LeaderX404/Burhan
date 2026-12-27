@@ -149,7 +149,17 @@
 نهاية
 # Single immutable source reference used by cross and actual i386 checks.
 دالة أد_i386_مرجع_مصدر(مس)
-    أد_يلزم(أد_حجم_ملف(مس)==357169 و أد_مساوي(أد_هاش(مس)،"6b65f527e909d580cf5b16c17afecae1eaf8cbe0e1dc3815e511b2e60e33b6d1")،"i386 linked source IMTIDAD migration reference digest")
+    أد_يلزم(أد_حجم_ملف(مس)==372219 و أد_مساوي(أد_هاش(مس)،"209cb7830ad8c55f1741b28381c93c7b2256524271211f8c45c8b43ac4064b5b")،"i386 linked source IMTIDAD migration reference digest")
+نهاية
+دالة أد_i386_ترميز_خدمة(خ)
+    اجعل ملف = أد_مسار(خ،"service-i386.برهان")
+    اجعل برنامج = أد_مسار(خ،"service-i386")
+    اجعل خرج = أد_مسار(خ،"service-i386.out")
+    أد_ملف_نص(ملف،أد_وصل(أد_نص_ملف(أد_من_جذر("لينكس/إكس86/مترجم_لينكس.برهان"))،أد_نص_ملف(أد_من_جذر("اختبارات/أصلي/أهداف/ترميز-خدمة-إي386.برهان"))))
+    أد_ترجمة(أد_بذرة()،ملف،برنامج)
+    أد_خرج_أمر(برنامج،0،0،0،خرج)
+    أد_توقع(خرج،أد_أضف_سطر("I386_SERVICE_ENCODING_OK"))
+    أد_سطر(1،"PASS i386 push imm8 boundary and branch relocation")
 نهاية
 دالة أد_اختبار_عابر(خ،هدف،بذ،اسم)
     اجعل مس = أد_مسار(خ،هدف)
@@ -159,7 +169,22 @@
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
         أد_i386_مرجع_مصدر(أد_مسار(مس،"مترجم.برهان"))
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 357169 bytes")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 372219 bytes")
+        أد_i386_ترميز_خدمة(مس)
+    نهاية
+    إن أد_مساوي(هدف،"rv32i")
+        اجعل خام = أد_مسار(مس،"bootstrap-raw.برهان")
+        اجعل مضغوط = أد_مسار(مس،"bootstrap-compact.برهان")
+        اجعل رابط = أد_مسار(مس،"link-seed")
+        أد_خرج_أمر(رابط،أد_جذر()،"--bootstrap"،"--raw"،خام)
+        أد_خرج_أمر(رابط،أد_جذر()،"--bootstrap"،0،مضغوط)
+        أد_يلزم(أد_محارف_مصدر(أد_مسار(مس،"مترجم.برهان"))<=524288،"RV32I linked source exceeds original limit")
+        اجعل أ = أد_مسار(مس،"bootstrap-raw.ir")
+        اجعل ب = أد_مسار(مس،"bootstrap-compact.ir")
+        أد_خرج_أمر(أد_بذرة()،"--lower"،خام،0،أ)
+        أد_خرج_أمر(أد_بذرة()،"--lower"،مضغوط،0،ب)
+        أد_قارن(أ،ب)
+        أد_سطر(1،"PASS RV32I compact source cap and exact raw/compact bootstrap IR")
     نهاية
     أد_سطر(1،أد_وصل("PASS byte-identical cross emission: "،هدف))
 نهاية
@@ -619,13 +644,13 @@
 
 
 # Exact independent A20 fixture digests. Stage-1 pins are unchanged.
-# Application pins reflect the new 99050-byte runtime; verified byte patches
+# Application pins reflect the new 100365-byte runtime; verified byte patches
 # are independently checked against the deterministic unmodified disk.
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"3d957b9bf6ec36e8de7ec8def583d40e062a079424433f7b419fe2e40daed412")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"7c083ec84a9f487926c8d2afa7578682e2b937b8e5d2a4e77082463c38c8aa5c")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"5354ee944ee1c845240fed4b97212b64791f0643c417ff3dfc6ec7a03d5ad6f9")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"127a6b65464e3dbaa3e669e073c02022e1bade6dc13f3452c0274ead4a43cbbc")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
