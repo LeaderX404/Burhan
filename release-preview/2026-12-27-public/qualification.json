@@ -1,0 +1,27 @@
+{
+  "release_date": "2026-12-27",
+  "merged_revision": "8e14fb0984df48016d5bd2893e599b1bf5708ef0",
+  "qualified_pr_head": "a90127aa4d3b3d3a5326d3f5505348b9bbb50d62",
+  "git_tree": "f7dba5910c83bb3b2dc75980ee86c98b339fa2e8",
+  "source_paths_verified": 1233,
+  "qualified_pr_checks": {
+    "native_x86": {"run": 52147492601, "conclusion": "success"},
+    "bios": {"run": 52147492626, "conclusion": "success"},
+    "hardware": {"run": 52147492580, "conclusion": "success"},
+    "sovereign": {"run": 52147492589, "conclusion": "success", "jobs": {
+      "verify": 161250450374,
+      "native_wasm_generations": 161250450473,
+      "native_wasm_cross": 161250450475
+    }}
+  },
+  "post_merge_workflow_checks": "started on unchanged tree, not yet reported complete at release preparation",
+  "packages": {
+    "Burhan-Linux-x86_64.tar.gz": {"size": 250283, "sha256": "725df9ce52fbce355a3ba620616327e9142f00f1dd3fb6794f8803fdf372d595"},
+    "Burhan-Source.tar.gz": {"size": 9636246, "sha256": "ea01905651737c6ff2951541d0248488f04b287a7b7842e9cf3bfbaeba80a0f7"}
+  },
+  "native_seed": "2bf8b757ac5de1b908733e8420bac08eaed0a55f3fd4264dad34e674d1e2e6f9",
+  "native_driver": "c78299cbcf4b05377151f41a6a91c9bd4f501b5953680637ff30ca1cf905c2a4",
+  "wasm_seed": "ea0d5f54a7f0107e255ac25c31dbfc5ee604741b974ce2e8b316e2cec55d1974",
+  "package_evidence": ["two identical source archives", "two identical native archives", "exact source path/blob/mode/symlink verification", "manifest verified on clean extraction", "hello 13", "natural space identifier example 150", "integrated agent 164", "tampered archive rejected"],
+  "scope": "Linux x86-64 starter; no Windows/WSL or physical GPU/NPU qualification"
+}
