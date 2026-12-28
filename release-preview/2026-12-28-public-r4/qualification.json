@@ -1,0 +1,148 @@
+{
+  "state": "qualified-public-release",
+  "main_merge": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+  "main_merge_tree": "4261c0166b61cf9944efdc009a99c9b604b3ff5c",
+  "source_paths_verified": 1420,
+  "integration_head": "9eef3d3ce41ee22bc220b54acebf992951b2eb27",
+  "previous_main": "718fbd1a387486d0f341cfe6321ca2cb46d4ac06",
+  "integration_pr": 172,
+  "integration_head_runs": {
+    "native": 52303060621,
+    "batch": 52303060500,
+    "hardware": 52303060573,
+    "bios": 52303060512,
+    "sovereign": 52303060587
+  },
+  "integration_head_conclusions": "all 12 jobs success",
+  "post_merge_runs": {
+    "native": {
+      "run_id": 52318673412,
+      "url": "https://github.com/LeaderX404/Burhan/actions/runs/52318673412",
+      "head_sha": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+      "conclusion": "success",
+      "jobs": {
+        "verify": "success",
+        "tls-deadline-proof": "success",
+        "runner-probe": "success",
+        "legacy-wasm": "success",
+        "memory-reclaim": "success",
+        "tls": "success"
+      }
+    },
+    "batch": {
+      "run_id": 52318673470,
+      "url": "https://github.com/LeaderX404/Burhan/actions/runs/52318673470",
+      "head_sha": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+      "conclusion": "success",
+      "jobs": {
+        "exact-elf-publication": "success"
+      }
+    },
+    "hardware": {
+      "run_id": 52318673428,
+      "url": "https://github.com/LeaderX404/Burhan/actions/runs/52318673428",
+      "head_sha": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+      "conclusion": "success",
+      "jobs": {
+        "native-and-artifact-validation": "success"
+      }
+    },
+    "bios": {
+      "run_id": 52318673464,
+      "url": "https://github.com/LeaderX404/Burhan/actions/runs/52318673464",
+      "head_sha": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+      "conclusion": "success",
+      "jobs": {
+        "verify": "success"
+      }
+    },
+    "sovereign": {
+      "run_id": 52318673489,
+      "url": "https://github.com/LeaderX404/Burhan/actions/runs/52318673489",
+      "head_sha": "1fd7ba6f35a12581f06f146aa591a9acb84e03cf",
+      "conclusion": "success",
+      "jobs": {
+        "native-wasm-cross": "success",
+        "native-wasm-generations": "success",
+        "verify": "success"
+      }
+    }
+  },
+  "qualification_basis": "All twelve jobs on the exact PR head and exact merged source commit passed, and the merged tree and archive paths were independently matched.",
+  "compiler_seed_sha256": "cc8e6980781c74150e27253c3b059fd2c1a226c4bdc645f1c13468d67c6a2bf8",
+  "driver_sha256": "2e4c0859af8aba6d4cac44aa223449625fa4cbc01260427facbf1d58da7d9046",
+  "local_evidence": {
+    "native_full": "pass",
+    "wasm_to_x64_byte_identical": "pass",
+    "memory": {
+      "nested_frames": 1023,
+      "payload_cycles": 16000,
+      "independent_oracle_operations": 20000,
+      "releases": 1048577,
+      "mincore_reclamation": "pass",
+      "stale_forged_exhaustion_refusal": "pass"
+    },
+    "formal": {
+      "accepted_outputs": [
+        1,
+        -2,
+        4,
+        5
+      ],
+      "refused_R002": 4,
+      "independent_oracle": [
+        5850,
+        52650,
+        1678
+      ],
+      "test_table_equivalence": {
+        "rows": 36,
+        "fields": 108,
+        "sha256": "d20d3acc3e990058ba33937f945da7394753e6be43b741edc4dc2005ce42cd9c"
+      }
+    },
+    "tls": {
+      "authenticated_loopback": true,
+      "handshake_modes": 5,
+      "OpenSSL_interop": "3.5.10 passed",
+      "bounded_handshake_budget_ms": 200,
+      "not_TCP_connect_or_hard_realtime": true
+    },
+    "starter_stdout": [
+      13,
+      150
+    ],
+    "consumer_examples": {
+      "Burhan-DB": {
+        "commit": "f3f7eaae9f77ccad15794781c82db1b424405df2",
+        "database_bytes": 534,
+        "database_sha256": "20440771b668d97037d00ca3d86dd1c4294d34083bd607de4996fad878331ee6",
+        "read_stdout_sha256": "e9918cdba783ef3df4aacefd58a08b89da1875653290cbae066e9eacad4696f1"
+      },
+      "Jadhwa": {
+        "commit": "e39682c1e53608d556e972c126335e4a1c2296f4",
+        "matrix_stdout_sha256": "40b5db54fc3960ca5e848409c536f159fb7f64e8d41203587e3368d8d65b7c56"
+      }
+    }
+  },
+  "limits": [
+    "Linux x86-64 starter; no native Windows or WSL qualification",
+    "CPU software and artifact validation; no physical GPU or NPU claim",
+    "Bounded memory/proof and distribution evidence, not general absolute safety or performance guarantees",
+    "ARM64 emission is not local execution evidence",
+    "Consumer examples only, no change to their compiler pins",
+    "Bounded incremental worker profiles are not the general compiler; no arbitrary dynamic divisors or refinement contracts"
+  ],
+  "release": "2026-12-28-public-r4",
+  "artifacts": {
+    "Burhan-Linux-x86_64.tar.gz": {
+      "bytes": 249404,
+      "sha256": "a334b505097c10df157ed6283bca5d4c66344c0e7c10e45481a550a54edcfb10"
+    },
+    "Burhan-Source.tar.gz": {
+      "bytes": 9751705,
+      "sha256": "d2e103a03c5528de4cb0a2e9898ea6ac6c2f65106ab7b767acd2a44865d23e50"
+    }
+  },
+  "deterministic_archive_pairs": true
+}
