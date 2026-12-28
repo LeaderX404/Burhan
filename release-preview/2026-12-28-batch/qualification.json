@@ -1,0 +1,38 @@
+{
+  "state": "qualified-bounded-batch-linux-x86_64",
+  "main": "a330e616ad5899ddbbe1c9ad8725a1341b8d1043",
+  "tree": "4fc3b7575c3303e32f4b9962ba491d5540e76bd5",
+  "integration_head": "a303ab578cddda7f20c28400e1d48bc16c259b16",
+  "hosted_success": {
+    "native": 52198895482,
+    "bios": 52198895444,
+    "batch": 52198895477,
+    "sovereign": 52198895545,
+    "post_merge_batch": 52213059074
+  },
+  "archive": {
+    "name": "Burhan-Bounded-Batch-Linux-x86_64.tar.gz",
+    "bytes": 284401,
+    "sha256": "a604aec26f6a97b975a39a3ffad85256637043b202c86fab78932e32179d55c5"
+  },
+  "worker_sha256": "8d042c76fd77ce83a89365aa06efa983c851a818ba00dd792ed879d530f97890",
+  "supervisor_sha256": "3f53d43c38ad6d8013e04e0d6b802b4a7f5e3d16f8f644343381f4e4a48a0b4a",
+  "runtime_sha256": "49fa2bca51eed3c73262c09e72f6a49396b06fe83d72b4c3be46fadd46fc87bc",
+  "local": {
+    "exact_main_paths": 1323,
+    "deterministic_exports": 2,
+    "relocated_exact_ELF_outputs": [
+      28,
+      33,
+      95,
+      110
+    ],
+    "invalid_source_no_ELF": true
+  },
+  "scope": {
+    "linux_x86_64": true,
+    "windows_wsl_qualified": false,
+    "general_compiler": false,
+    "divmod_signed_successor_included": false
+  }
+}
