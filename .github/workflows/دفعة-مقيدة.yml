@@ -51,6 +51,8 @@ jobs:
           env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/core" < "$RUNNER_TEMP/batch-gate.برهان" > "$RUNNER_TEMP/batch-gate.hex"
           env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/link-elf" "$RUNNER_TEMP/batch-gate.hex" "$RUNNER_TEMP/batch-gate"
           env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-proof"
+      - name: Verify separate bounded unary conditional profile
+        run: env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-conditional-proof" --conditional
       - name: Verify exported relocated preview and fail-closed manifest
         run: |
           env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-release" --export
