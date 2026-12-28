@@ -54,9 +54,11 @@ BURHAN
 | المشروع | ما يقدّمه |
 | --- | --- |
 | **[Burhan-DB](https://github.com/LeaderX404/Burhan-DB)** · [الموقع](https://brhan.info/en/) | قاعدة بيانات معرفية تعيد الادعاء وحالته وبرهانه؛ معاينة تطويرية. |
-| **[جذوة / Jadhwa](https://github.com/VALCRYPTIA/jadhwa)** | إطار تعلم عميق ومُوترات واشتقاق عكسي مكتوب ببرهان؛ 1.2.0 المستقر على CPU FP64. |
+| **[جذوة / Jadhwa](https://github.com/VALCRYPTIA/jadhwa/tree/release/1.2.0-stable)** | إطار تعلم عميق ومُوترات واشتقاق عكسي مكتوب ببرهان؛ 1.2.0 المستقر على CPU FP64. |
 | [حَزْم](https://github.com/LeaderX404/Hazm) · [Burhan-Web](https://github.com/LeaderX404/Burhan-Web) · [LSP](https://github.com/LeaderX404/Burhan-LSP) · [التشخيص](https://github.com/LeaderX404/Burhan-Diagnostics) | إدارة حزم، إطار ويب، خادم لغة وتشخيص. |
 | [امتداد](https://github.com/LeaderX404/imtidad) · [نَسيج](منظومة/نسيج/README.md) | معيار امتداد عربي مقترح وتنسيق اعتماديات المشاريع. |
+
+[دليل تجربة التوافق مع قاعدة البرهان وجذوة](توثيق/توافق_المنظومة_20261228.md): مثالان موثقان نجحا بالإصدارين العامين r2 وr3 والناتج مطابق للمترجمين المثبتين؛ لا تغيير لمثبتات المشاريع.
 
 ## خريطة التوثيق | Documentation
 
