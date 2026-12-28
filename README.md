@@ -12,7 +12,7 @@
 
 ## جرّبها في 30 ثانية | Try it in 30 seconds
 
-نزّل [حزمة Linux x86-64](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/Burhan-Linux-x86_64.tar.gz) و[SHA256SUMS](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/SHA256SUMS) لإصدار 28 ديسمبر 2026، ثم نفّذ من مجلد التنزيل:
+افتح [التنزيلات المؤهلة | Qualified downloads](توثيق/تنزيلات.md) ونزّل حزمة المترجم الحالية على Linux x86-64 وملف SHA256SUMS المطابق من الصفحة نفسها إلى مجلد تنزيل جديد؛ ثم نفّذ:
 
 ```sh
 grep -F '  Burhan-Linux-x86_64.tar.gz' SHA256SUMS | sha256sum -c - &&
@@ -30,7 +30,7 @@ BURHAN
 
 **النتيجة / Output:** `150`
 
-لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة مؤهلة على Linux x86-64؛ لم تُؤهّل على Windows/WSL. [المصدر الكامل](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/Burhan-Source.tar.gz) · [سجل التأهيل](https://github.com/LeaderX404/Burhan/tree/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public) · [حزمة 27 ديسمبر السابقة](https://github.com/LeaderX404/Burhan/tree/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public) · [حزمة 25 ديسمبر السابقة](release-preview/2026-12-25-public/README.md).
+لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة مؤهلة على Linux x86-64؛ لم تُؤهّل على Windows/WSL. [المصدر الكامل وسجل التأهيل والإصدارات السابقة](توثيق/تنزيلات.md) · [دليل البدء العربي](توثيق/بدء_سريع_لينكس_إكس64.md).
 
 ## المعمارية والقدرات | Architecture & capabilities
 
