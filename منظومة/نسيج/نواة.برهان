@@ -61,6 +61,10 @@
     أرجع طول(س)==حجم
 نهاية
 
+دالة ن_مراجعة(س)
+    أرجع ن_سداسي(س،40) أو ن_سداسي(س،64)
+نهاية
+
 دالة ن_مسار(س،مطلوب)
     إن ليس ن_حروف(س،"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/"،256)
         أرجع باطل
@@ -143,7 +147,7 @@
             أرجع "duplicate-repository"
         نهاية
         أضف(مستودعات،ن_اسم_مستودع(وحدة["repo"]))
-        إن ليس ن_سداسي(وحدة["revision"]،40)
+        إن ليس ن_مراجعة(وحدة["revision"])
             أرجع "revision"
         نهاية
         إن ليس يحتوي(["public"،"private"]،وحدة["visibility"]) أو ليس يحتوي(["preview"،"planned"،"snapshot"،"stable"]،وحدة["status"])
@@ -182,7 +186,7 @@
             إن ليس يحتوي(["build"،"embed"،"snapshot"،"verify"]،حافة["relation"])
                 أرجع "edge-relation"
             نهاية
-            إن حافة["revision"]!="" و ليس ن_سداسي(حافة["revision"]،40)
+            إن حافة["revision"]!="" و ليس ن_مراجعة(حافة["revision"])
                 أرجع "edge-revision"
             نهاية
             اجعل مفتاح = حافة["provider"]+"/"+حافة["capability"]+"/"+حافة["relation"]

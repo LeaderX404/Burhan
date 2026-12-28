@@ -1,0 +1,98 @@
+name: Burhan bounded incremental ELF batch
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'أدوات/أصلي/دفعة_مقيدة.برهان'
+      - 'أدوات/برهان'
+      - 'توثيق/بدء_دفعة.md'
+      - 'توثيق/تزايد_الوسيط_المقيد.md'
+      - 'أدوات/أصلي/نشر_حصري.برهان'
+      - 'اختبارات/أصلي/تزايد/**'
+      - 'تطبيقات/مترجم.برهان'
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/إكس86/**'
+      - 'أدوات/أصلي/مضيف.برهان'
+      - 'أدوات/أصلي/بصمة.برهان'
+      - '.github/workflows/دفعة-مقيدة.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'أدوات/أصلي/دفعة_مقيدة.برهان'
+      - 'أدوات/برهان'
+      - 'توثيق/بدء_دفعة.md'
+      - 'توثيق/تزايد_الوسيط_المقيد.md'
+      - 'أدوات/أصلي/نشر_حصري.برهان'
+      - 'اختبارات/أصلي/تزايد/**'
+      - 'تطبيقات/مترجم.برهان'
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/إكس86/**'
+      - 'أدوات/أصلي/مضيف.برهان'
+      - 'أدوات/أصلي/بصمة.برهان'
+      - '.github/workflows/دفعة-مقيدة.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-elf-publication:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build native compiler and bare-metal host tools
+        run: |
+          env -i PATH=/not-present ./أدوات/برهان build "$RUNNER_TEMP/batch-native"
+          env -i PATH=/not-present ./أدوات/برهان build-driver "$RUNNER_TEMP/batch-driver"
+      - name: Compile and execute the Burhan-only independent batch proof
+        run: |
+          cat أدوات/أصلي/مضيف.برهان أدوات/أصلي/بصمة.برهان اختبارات/أصلي/تزايد/دفعة/تحقق.برهان > "$RUNNER_TEMP/batch-gate.برهان"
+          env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/core" < "$RUNNER_TEMP/batch-gate.برهان" > "$RUNNER_TEMP/batch-gate.hex"
+          env -i PATH=/not-present "$RUNNER_TEMP/batch-driver/link-elf" "$RUNNER_TEMP/batch-gate.hex" "$RUNNER_TEMP/batch-gate"
+          env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-proof"
+      - name: Verify exported relocated preview and fail-closed manifest
+        run: |
+          env -i PATH=/not-present "$RUNNER_TEMP/batch-gate" "$PWD" "$RUNNER_TEMP/batch-native" "$RUNNER_TEMP/batch-driver" "$RUNNER_TEMP/batch-release" --export
+          cp -a "$RUNNER_TEMP/batch-release/bundle" "$RUNNER_TEMP/batch relocated"
+          cp -a "$RUNNER_TEMP/batch-release/bundle" "$RUNNER_TEMP/batch tampered"
+          cd "$RUNNER_TEMP/batch relocated"
+          sha256sum -c SHA256SUMS &&
+          W=$(sha256sum عامل | cut -d' ' -f1) &&
+          R=$(sha256sum تشغيل.hex | cut -d' ' -f1) &&
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/قبل.برهان ./قبل.x64 ./أمثلة/بعد.برهان ./بعد.x64 &&
+          test "$(./قبل.x64)" = 28 && test "$(./بعد.x64)" = 33 &&
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/حجج-أصل.برهان ./أصل.x64 ./أمثلة/حجج-تعديل.برهان ./تعديل.x64 ./أمثلة/حجج-مختلط.برهان ./مختلط.x64 ./أمثلة/حجج-هدف.برهان ./هدف.x64 &&
+          test "$(./أصل.x64)" = 31 && test "$(./تعديل.x64)" = 37 && test "$(./مختلط.x64)" = 34 && test "$(./هدف.x64)" = 36
+          for name in قبل بعد حجج-أصل حجج-تعديل حجج-مختلط حجج-هدف; do
+            target="${name#حجج-}"
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$target.clean.x64"
+            cmp "./$target.x64" "./$target.clean.x64"
+          done
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/مجمع-أصل.برهان ./مجمع-أصل.x64 ./أمثلة/مجمع-تهيئة.برهان ./مجمع-تهيئة.x64 ./أمثلة/مجمع-مختلط.برهان ./مجمع-مختلط.x64 ./أمثلة/مجمع-عامل.برهان ./مجمع-عامل.x64
+          test "$(./مجمع-أصل.x64)" = 45 && test "$(./مجمع-تهيئة.x64)" = 95 && test "$(./مجمع-مختلط.x64)" = 120 && test "$(./مجمع-عامل.x64)" = 204
+          for name in مجمع-أصل مجمع-تهيئة مجمع-مختلط مجمع-عامل; do
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$name.clean.x64"
+            cmp "./$name.x64" "./$name.clean.x64"
+          done
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/مجمعان-أصل.برهان ./مجمعان-أصل.x64 ./أمثلة/مجمعان-ثان.برهان ./مجمعان-ثان.x64 ./أمثلة/مجمعان-مختلط.برهان ./مجمعان-مختلط.x64 ./أمثلة/مجمعان-هدف.برهان ./مجمعان-هدف.x64
+          test "$(./مجمعان-أصل.x64)" = "$(printf '15\n20')" && test "$(./مجمعان-ثان.x64)" = "$(printf '15\n33')" && test "$(./مجمعان-مختلط.x64)" = "$(printf '28\n32')" && test "$(./مجمعان-هدف.x64)" = "$(printf '91\n23')"
+          for name in مجمعان-أصل مجمعان-ثان مجمعان-مختلط مجمعان-هدف; do
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$name.clean.x64"
+            cmp "./$name.x64" "./$name.clean.x64"
+          done
+          env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/ثنائي-أصل.برهان ./ثنائي-أصل.x64 ./أمثلة/ثنائي-حجج.برهان ./ثنائي-حجج.x64 ./أمثلة/ثنائي-مختلط.برهان ./ثنائي-مختلط.x64 ./أمثلة/ثنائي-عامل.برهان ./ثنائي-عامل.x64
+          test "$(./ثنائي-أصل.x64)" = 95 && test "$(./ثنائي-حجج.x64)" = 110 && test "$(./ثنائي-مختلط.x64)" = 116 && test "$(./ثنائي-عامل.x64)" = 180
+          for name in ثنائي-أصل ثنائي-حجج ثنائي-مختلط ثنائي-عامل; do
+            env -i PATH=/not-present "$RUNNER_TEMP/batch-native/seed" "./أمثلة/$name.برهان" "./$name.clean.x64"
+            cmp "./$name.x64" "./$name.clean.x64"
+          done
+          cd "$RUNNER_TEMP/batch tampered"
+          printf '\nindependent benign manifest mismatch test\n' >> README.md
+          if (sha256sum -c SHA256SUMS &&
+              W=$(sha256sum عامل | cut -d' ' -f1) &&
+              R=$(sha256sum تشغيل.hex | cut -d' ' -f1) &&
+              env -i PATH=/not-present ./دفعة ./عامل "$W" ./تشغيل.hex "$R" ./أمثلة/حجج-أصل.برهان ./should-not-launch.x64); then
+            exit 1
+          fi
+          test ! -e ./should-not-launch.x64

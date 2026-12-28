@@ -1,0 +1,18 @@
+اجعل مصدر = لينكس_وسيط(1)
+اجعل موضع = لينكس_وسيط(2)
+إن مصدر==لاشيء أو موضع==لاشيء أو لينكس_وسيط(3)!=لاشيء
+    ارفض("usage: SUPERVISOR_SOURCE before|after")
+نهاية
+اجعل س = لينكس_اقرأ_ملف(مصدر)
+اجعل علامة = "    اجعل ق = نداء_خمسة(265،م،\"\"،د،اسم،4096)"
+إن موضع=="after"
+    اجعل علامة = "    زد_مزامنة(د)\n    أد_أغلق(د)"
+وإلا إن موضع!="before"
+    ارفض("invalid interruption position")
+نهاية
+اجعل ق = قسم(س،علامة)
+إن طول(ق)!=2
+    ارفض("exclusive publication marker changed")
+نهاية
+# Simulation of an abruptly terminated publishing child, not a graceful refusal.
+اطبع ق[0]+"    نداء(60،99،0،0)\n"+علامة+ق[1]

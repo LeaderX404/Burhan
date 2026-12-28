@@ -85,3 +85,11 @@
 اجعل س["components"][0]["repo"] = "EXAMPLE/MID"
 يلزم_نسيج(ن_تحقق(س)=="duplicate-repository"،"case-insensitive repository identity")
 يلزم_نسيج(ليس ن_مسار("/absolute"،0) و ليس ن_مسار("dir/"،0) و ليس ن_مسار("a//b"،0)،"reject empty path segments")
+
+اجعل بصمة_جيت = "238c90476c2c93d68b0beaea12a4a2b46a4ae095cabbca80328c7eb28dfaf2ae"
+يلزم_نسيج(ن_مراجعة(بصمة_جيت)،"full SHA-256 Git revision")
+يلزم_نسيج(ليس ن_مراجعة(جزء(بصمة_جيت،0،63)) و ليس ن_مراجعة(بصمة_جيت+"0")،"reject shortened or oversized revision")
+اجعل س = أساس()
+اجعل س["components"][0]["revision"] = بصمة_جيت
+اجعل س["components"][0]["requires"][0]["revision"] = بصمة_جيت
+يلزم_نسيج(ن_تحقق(س)==""،"catalog admits full SHA-256 provider and edge")
