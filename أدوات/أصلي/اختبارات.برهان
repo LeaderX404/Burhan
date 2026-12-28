@@ -149,7 +149,7 @@
 نهاية
 # Single immutable source reference used by cross and actual i386 checks.
 دالة أد_i386_مرجع_مصدر(مس)
-    أد_يلزم(أد_حجم_ملف(مس)==375039 و أد_مساوي(أد_هاش(مس)،"cfefc4b49185c698c1bb82992f2f006b54480a57b6140496af599439c85bec45")،"i386 linked source IMTIDAD migration reference digest")
+    أد_يلزم(أد_حجم_ملف(مس)==376506 و أد_مساوي(أد_هاش(مس)،"85e2ab624bed8d05a9352c440a0401268675f1a6059ecddcf465f2cb1141f589")،"i386 linked source IMTIDAD migration reference digest")
 نهاية
 دالة أد_i386_ترميز_خدمة(خ)
     اجعل ملف = أد_مسار(خ،"service-i386.برهان")
@@ -169,7 +169,7 @@
     أد_قارن(أد_مسار(أصل،بذ)،أد_مسار(مس،اسم))
     إن أد_مساوي(هدف،"i386")
         أد_i386_مرجع_مصدر(أد_مسار(مس،"مترجم.برهان"))
-        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 375039 bytes")
+        أد_سطر(1،"PASS i386 IMTIDAD linked source reference: 376506 bytes")
         أد_i386_ترميز_خدمة(مس)
     نهاية
     إن أد_مساوي(هدف،"rv32i")
@@ -644,13 +644,13 @@
 
 
 # Exact independent A20 fixture digests. Stage-1 pins are unchanged.
-# Application pins reflect the rebuilt 181978-byte compiler and 100365-byte runtime; verified byte patches
+# Application pins reflect the rebuilt 181450-byte compiler and 100365-byte runtime; verified byte patches
 # are independently checked against the deterministic unmodified disk.
 دالة أد_A20_بصمات(أ،ب)
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-bios.img"))،"d739bcf1e7629d21f7ba400775101a9115ea271295be80c7f5bc67cc0bc4afb0")،"Stage-1 A20 fallback vector")
     أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(أ،"a20-force-failure.img"))،"3b812a4bdf7f86a471753e8f6bb88965e3488da187b953b2dcfc3480709ea4ff")،"Stage-1 A20 failure vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"52486fd24a0866442f43c01430c89ebf16687e59ad816ea1001feb5ef9e56d0d")،"application A20 fallback vector")
-    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"fe1669d4a2fee6f254ec26efd4c55cee3b49cb0c67818756f473ee973431d159")،"application A20 failure vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-bios.img"))،"2b4b60999b4e3ad918a82c7afb5299069f7832af5ae4a0034b1f0df709b52930")،"application A20 fallback vector")
+    أد_يلزم(أد_مساوي(أد_هاش(أد_مسار(ب،"a20-force-failure.img"))،"623b3e56861997ef72be1b73551ad128c7c70a5779827c792fd231523565f37b")،"application A20 failure vector")
     أد_سطر(1،"PASS 4 independent A20 fixture digests")
 نهاية
 
@@ -733,7 +733,7 @@
     ضع(م+16،قيمة)
 نهاية
 دالة أد_جدول_حساب()
-    اجعل جدول = أد_حجز(480)
+    اجعل جدول = أد_حجز(696)
     أد_سجل_حساب(جدول،0،"قيد-قسمة-صفر-مستثنى"،"division-excluded-zero"،"-4")
     أد_سجل_حساب(جدول،1،"قيد-قسمة-إشارتان"،"division-two-signs"،"-2")
     أد_سجل_حساب(جدول،2،"قيد-قسمة-صفر"،"division-zero-refusal"،0)
@@ -754,5 +754,14 @@
     أد_سجل_حساب(جدول،17،"قيد-باقي-ضيق"،0،0)
     أد_سجل_حساب(جدول،18،"قيد-باقي-إشارة-مخالفة"،0،0)
     أد_سجل_حساب(جدول،19،"قيد-باقي-مجال-واسع"،0،0)
+    أد_سجل_حساب(جدول،20،"قيد-باقي-هوية-موجب"،0،"5")
+    أد_سجل_حساب(جدول،21،"قيد-باقي-هوية-سالب"،0،"-4")
+    أد_سجل_حساب(جدول،22،"قيد-باقي-هوية-إشارتان"،0،"3")
+    أد_سجل_حساب(جدول،23،"قيد-باقي-هوية-مفتوح"،0،"4")
+    أد_سجل_حساب(جدول،24،"قيد-باقي-هوية-حد-مساو"،0،0)
+    أد_سجل_حساب(جدول،25،"قيد-باقي-هوية-فرع-صغير"،0،0)
+    أد_سجل_حساب(جدول،26،"قيد-باقي-هوية-صفر-محتمل"،0،0)
+    أد_سجل_حساب(جدول،27،"قيد-باقي-هوية-قيد-ضيق"،0،0)
+    ضع(جدول+672،0)
     أرجع جدول
 نهاية
