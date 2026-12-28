@@ -1,0 +1,57 @@
+{
+  "state": "qualified-merged-release",
+  "candidate_tree": "2cd1238e417d1660c5c020f25af9765de5ea7da9",
+  "integration_head": "03990c4760ac4ea6e3a7fb6c2d2da022b0ad20bb",
+  "main_at_preparation": "5207f0da1a4ade486b9239f0b88cea636b03a457",
+  "hosted_runs": {
+    "native": 52190111683,
+    "bios": 52190111687,
+    "hardware": 52190111705,
+    "incremental": 52190111664,
+    "sovereign": 52190111626
+  },
+  "publish_only_after_verified_merge": true,
+  "main_merge": "182bc660681d2b80adb613e1fe23609fb884bf2a",
+  "main_merge_tree": "2cd1238e417d1660c5c020f25af9765de5ea7da9",
+  "hosted_run_conclusions": {
+    "native": "success",
+    "bios": "success",
+    "hardware": "success",
+    "incremental": "success",
+    "sovereign": "success"
+  },
+  "post_merge_runs_at_receipt": {
+    "native": 52204565950,
+    "bios": 52204565928,
+    "hardware": 52204566070,
+    "incremental": 52204565921,
+    "sovereign": 52204565917,
+    "status": "in_progress"
+  },
+  "local_evidence": {
+    "deterministic_archives": true,
+    "source_paths_verified": 1311,
+    "natural_stdout": "150",
+    "signed_division_stdout": "-6",
+    "unproved_R002_no_executable": true,
+    "cross_interactions": [
+      "hardware",
+      "incremental_700_exact"
+    ]
+  },
+  "archives": {
+    "Burhan-Linux-x86_64.tar.gz": {
+      "sha256": "f2c1871580c06451e786bb573dd2fed96b18185d010e70a4204d7324d1d8a1cb",
+      "bytes": 246295
+    },
+    "Burhan-Source.tar.gz": {
+      "sha256": "2e8624e4e12e8f27d39ff66d0cb1eef06fe3b01b106ecca720ef547b8c0b0821",
+      "bytes": 9635627
+    }
+  },
+  "scope": {
+    "native_starter": "Linux x86-64",
+    "Windows_WSL_qualified": false,
+    "physical_GPU_NPU_qualified": false
+  }
+}
