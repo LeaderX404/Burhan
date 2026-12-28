@@ -73,6 +73,43 @@
     اجعل نوع = وسم(ق)
     أرجع نوع == 4 أو نوع == 5
 نهاية
+# Existing list/dictionary storage is read-only within a child region.
+# Its live backing must fit entirely before that child's allocation mark.
+دالة منطقة_وعاء_قديم(ق،حد)
+    إن ق < 536871168 أو ق > حد - 16
+        أرجع 0
+    نهاية
+    اجعل نوع = وسم(ق)
+    إن نوع != 4 و نوع != 5
+        أرجع 0
+    نهاية
+    اجعل ن = حجم(ق)
+    إن ن < 0 أو ن > 1000000
+        أرجع 0
+    نهاية
+    إن ن == 0
+        أرجع 1
+    نهاية
+    اجعل ب = بيانات(ق)
+    إن ب < 536871168 أو ب > حد
+        أرجع 0
+    نهاية
+    اجعل خطوة = 4
+    إن نوع == 5
+        اجعل خطوة = 8
+    نهاية
+    أرجع ن <= (حد - ب) // خطوة
+نهاية
+دالة منطقة_قراءة_وعاء()
+    إن منطقة_وعاء(2)
+        أرجع 1
+    نهاية
+    اجعل موضع = سجل(5)
+    إن موضع < كلمة(إطار() + 12) + 8
+        أرجع 0
+    نهاية
+    أرجع منطقة_وعاء_قديم(كلمة(موضع - 8)،سجل(28))
+نهاية
 دالة منطقة_أثر(ر)
     إن سجل(28) == 0
         أرجع 0
@@ -93,7 +130,11 @@
         أرجع 0
     نهاية
     # Get, append, remove take receiver+operand; indexed assignment takes 3.
-    إن ر == 22 أو ر == 33 أو ر == 42
+    إن ر == 22
+        إن منطقة_قراءة_وعاء()
+            أرجع 0
+        نهاية
+    وإلا إن ر == 33 أو ر == 42
         إن منطقة_وعاء(2)
             أرجع 0
         نهاية
@@ -115,7 +156,8 @@
 نهاية
 # The caller removed n argument words from the operand stack. Their old
 # addresses remain available at its current top until the callee copies them.
-# Immutable scalar/text values can be borrowed; handles and containers cannot.
+# Immutable scalars/text and existing bounded read-only containers may enter.
+# Handles and mutations of older containers still revoke the region.
 دالة منطقة_ابدأ(ن)
     سجل_ضع(28، 0)
     إن سجل(7) > كلمة(كلمة(536871160))
@@ -140,8 +182,10 @@
         نهاية
         اجعل نوع = وسم(ق)
         إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 3 و نوع != 6
-            منطقة_إلغاء()
-            أرجع 0
+            إن ليس منطقة_وعاء_قديم(ق،حد)
+                منطقة_إلغاء()
+                أرجع 0
+            نهاية
         نهاية
         اجعل ي = ي + 1
     نهاية
