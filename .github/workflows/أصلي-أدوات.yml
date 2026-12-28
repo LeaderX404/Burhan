@@ -56,6 +56,34 @@ jobs:
           persist-credentials: false
       - name: Native ticket map lifetime, page reclamation and exhaustion
         run: env -i PATH=/not-present ./أدوات/برهان verify-memory-reclaim "$RUNNER_TEMP/memory-reclaim"
+      - name: Bounded independent plain values and legacy compatibility
+        run: |
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          src="$PWD/اختبارات/أصلي/قيم-مستقلة"
+          d="$RUNNER_TEMP/independent-values"
+          mkdir -p "$d/مكتبة"
+          cp مكتبة/قيم.برهان "$d/مكتبة/"
+          cp "$src/"*.برهان "$d/"
+          for expected in "$src/"*.out; do
+            name=$(basename "$expected" .out)
+            "$seed" "$d/$name.برهان" -o "$d/$name"
+            "$d/$name" >"$d/$name.stdout" 2>"$d/$name.stderr"
+            cmp "$expected" "$d/$name.stdout"
+            test ! -s "$d/$name.stderr"
+          done
+          for expected in "$src/"*.err; do
+            name=$(basename "$expected" .err)
+            "$seed" "$d/$name.برهان" -o "$d/$name"
+            rc=0
+            "$d/$name" >"$d/$name.stdout" 2>"$d/$name.stderr" || rc=$?
+            test "$rc" = 1
+            test ! -s "$d/$name.stdout"
+            cmp "$expected" "$d/$name.stderr"
+          done
+          "$seed" اختبارات/أصلي/ذاكرة-منطقة/رجوع-حاويات-سابقة.برهان -o "$d/legacy"
+          "$d/legacy" >"$d/legacy.stdout" 2>"$d/legacy.stderr"
+          cmp اختبارات/أصلي/ذاكرة-منطقة/رجوع-حاويات-سابقة.out "$d/legacy.stdout"
+          test ! -s "$d/legacy.stderr"
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
