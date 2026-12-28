@@ -2677,7 +2677,7 @@
     أد_معرفي_رفض(خ،مج،"رفض-مقام"،"E002")
     أد_معرفي_رفض(خ،مج،"رفض-مئة"،"E002")
     اجعل خرج = أد_مسار(خ،"contract.json")
-    أد_خرج_أمر("/proc/self/exe"،"agent-language-contract"،0،0،خرج)
+    أد_خرج_أمر("/proc/self/exe"،"--root"،أد_جذر()،"agent-language-contract"،خرج)
     أد_قارن(خرج،أد_مسار(مج،"عقد.متوقع.json"))
     أد_سطر(1،"PASS epistemic syntax: 15 native cases, 6 refusals, stable editor contract")
 نهاية
