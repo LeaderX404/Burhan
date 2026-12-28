@@ -209,6 +209,18 @@ jobs:
           reject H220 "$f/bad-graph-tail" --cpu-test
           reject H230 "$f/input-only.job" --cpu-test
           timeout 120 "$d/test" verify-npu-cpu "$f"
+          # CPU-only precision preflight; no physical NPU reservation or execution.
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          "$seed" حزم_مضمنة/عتاد/اختبار_حدود_I32.برهان -o "$d/i32-boundary"
+          timeout 30 "$d/i32-boundary" self-test
+          timeout 30 "$d/i32-boundary" create "$f/i32-boundary.job"
+          timeout 30 "$d/npu" "$f/i32-boundary.job" --cpu-test > "$f/i32-boundary.cpu.out"
+          timeout 30 "$d/i32-boundary" verify-cpu "$f/i32-boundary.cpu.out"
+          rc=0
+          timeout 30 "$d/i32-boundary" verify-npu "$f/i32-boundary.cpu.out" > "$f/i32-boundary.wrong.out" 2> "$f/i32-boundary.wrong.err" || rc=$?
+          test "$rc" = 1
+          test ! -s "$f/i32-boundary.wrong.out"
+          grep -F 'حدود i32: رفض أو عدم تطابق إيصال المزود' "$f/i32-boundary.wrong.err"
       - name: Adaptive empirical CPU/Vulkan/OpenVINO portfolio and independent BGA3 replay
         run: |
           d="$RUNNER_TEMP/vulkan"
