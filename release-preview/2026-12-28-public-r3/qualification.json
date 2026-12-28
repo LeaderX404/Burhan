@@ -1,0 +1,171 @@
+{
+  "state": "qualified-public-release",
+  "main_merge": "c338b0945849e001193f4f621624db3e4483c64c",
+  "main_merge_tree": "be1a84acbf2874ce3c1f5e8a9518cfa62a490ff1",
+  "integration_head": "540da8ddbfde3a7aaf80611f78b2890a7f04c380",
+  "previous_main": "3c70f5348842c7d720c8d7b4ccbe5c1f0b81e3ab",
+  "hosted_runs": {
+    "native": 52239296190,
+    "bios": 52239296163,
+    "hardware": 52239296166,
+    "batch": 52239296180,
+    "sovereign": 52239296209
+  },
+  "hosted_head_conclusions": "all success",
+  "post_merge_runs": {
+    "native": 52250891137,
+    "bios": 52250891102,
+    "hardware": 52250891191,
+    "batch": 52250891082,
+    "sovereign": 52250891086,
+    "status_at_preparation": "native, BIOS, hardware, batch success; sovereign cancelled",
+    "sovereign_cancelled": true,
+    "replacement_docs_only_commit": "60e1c6e0d73538b22ac49d10cadde80d348f65ae",
+    "replacement_sovereign": 52256522675,
+    "replacement_status": "all three sovereign jobs success",
+    "replacement_source_equivalence": {
+      "old_tree": "be1a84acbf2874ce3c1f5e8a9518cfa62a490ff1",
+      "new_tree": "2a7f30181c3fef4bccd925967e76b9ffd8ddc300",
+      "old_leaves": 1358,
+      "new_leaves": 1359,
+      "delta": {
+        "README.md": [
+          [
+            "100644",
+            "f317f3859fe78108834dd1bf9376eb35cffcf21c"
+          ],
+          [
+            "100644",
+            "a3b8162786459eec0d8457b6df2e03dd760ef310"
+          ]
+        ],
+        "توثيق/بدء_بدء_إنجليزي.md": [
+          [
+            "100644",
+            "17f425b803d17cf93e5b8dc2697fab007664d544"
+          ],
+          [
+            "100644",
+            "f9520d018d574dbdd8497b7358430ce033ad02d3"
+          ]
+        ],
+        "توثيق/بدء_سريع_لينكس_إكس64.md": [
+          [
+            "100644",
+            "041fe60eb59594f80e47c10386f641c7f1aa794a"
+          ],
+          [
+            "100644",
+            "db4521a1b5b3eeebab48e1f3a171a8f6b9b5c60f"
+          ]
+        ],
+        "توثيق/تنزيلات.md": [
+          null,
+          [
+            "100644",
+            "64a261acf7e691966f87315fb9616bc958ae85e9"
+          ]
+        ]
+      }
+    },
+    "replacement_jobs": {
+      "verify": "success",
+      "native-wasm-cross": "success",
+      "native-wasm-generations": "success"
+    },
+    "replacement_additional_runs": {
+      "native": 52256522683,
+      "bios": 52256522677,
+      "hardware": 52256522720,
+      "conclusions": "all success"
+    },
+    "qualification_basis": "Exact integration head passed all five hosted workflows, merged tree independently verified, native/BIOS/hardware/batch push runs succeeded; original sovereign run canceled by a docs-only main push, and replacement sovereign run succeeded on identical non-Markdown inputs."
+  },
+  "local_evidence": {
+    "deterministic_starter_archives": true,
+    "source_paths_verified": 1358,
+    "seed_sha256": "9db1936f46d667c82298c9788e73461a8362eaa7d5bade8a3aedde1862933c2c",
+    "native_release_verification": "passed",
+    "starter_stdout": "13",
+    "memory_read_16000_stdout": "65728000\n7\n5\n",
+    "memory_return_16000_stdout": "192000\n19\n23\n",
+    "mutation_alias_stdout": "1\nجديد\nجديد!\n",
+    "DB_example_db_sha256": "20440771b668d97037d00ca3d86dd1c4294d34083bd607de4996fad878331ee6",
+    "DB_example_stdout_sha256": "e9918cdba783ef3df4aacefd58a08b89da1875653290cbae066e9eacad4696f1",
+    "Jadhwa_example_stdout_sha256": "40b5db54fc3960ca5e848409c536f159fb7f64e8d41203587e3368d8d65b7c56",
+    "source_archive_independent_download_identical": true,
+    "memory_comparison": {
+      "baseline": "2026-12-28-public-r2, seed 15aae287b11121b12498c8e75aefa9045ba75a4d6ea32d3f15b623d895124f52",
+      "candidate": "2026-12-28-public-r3, seed 9db1936f46d667c82298c9788e73461a8362eaa7d5bade8a3aedde1862933c2c",
+      "source": "اختبارات/أصلي/ذاكرة-منطقة/قراءة-حاويات-سابقة.برهان; changed loop count only for smaller tests",
+      "source_sha256": {
+        "2000": "6cec5de41f4de93b7c920cb3712cd229d6395de608bc1639d0fbda3a730c3e8a",
+        "4000": "70526a727b5f3a690ae7f80bd73ef7b30317456bd5a700c5b003fdac4c83e354",
+        "16000": "a96935452702e168a51e6f590fa57066588522df148f31be7c2b6772f4ed85e4"
+      },
+      "measurement": "same Linux x86-64 cloud host, child wait4 peak RSS KiB includes pre-exec upper-bound floor, four alternating runs per compiler at each smaller size, exact same outputs; concurrently running qualification jobs make timings descriptive only",
+      "median": {
+        "2000": {
+          "old": {
+            "runs": 4,
+            "peak_rss_kib_median": 33024.0,
+            "time_seconds_median": 0.17386000000000001
+          },
+          "new": {
+            "runs": 4,
+            "peak_rss_kib_median": 8484.0,
+            "time_seconds_median": 0.27766
+          }
+        },
+        "4000": {
+          "old": {
+            "runs": 4,
+            "peak_rss_kib_median": 66048.0,
+            "time_seconds_median": 0.603
+          },
+          "new": {
+            "runs": 4,
+            "peak_rss_kib_median": 8484.0,
+            "time_seconds_median": 0.54952
+          }
+        }
+      },
+      "pressure_16000": [
+        {
+          "compiler": "old",
+          "cycles": 16000,
+          "status": 1,
+          "rss_kib": 241408,
+          "seconds": 2.57914,
+          "stdout": "",
+          "stderr": "تجاوز مخزن تشغيل برهان\n"
+        },
+        {
+          "compiler": "new",
+          "cycles": 16000,
+          "status": 0,
+          "rss_kib": 8488,
+          "seconds": 2.21715,
+          "stdout": "65728000\n7\n5\n",
+          "stderr": ""
+        }
+      ]
+    }
+  },
+  "scope": {
+    "native_starter": "Linux x86-64",
+    "Windows_WSL_qualified": false,
+    "physical_GPU_NPU_qualified": false,
+    "consumer_examples": "exact documented examples only; no pin changes or full product qualification"
+  },
+  "archives": {
+    "Burhan-Linux-x86_64.tar.gz": {
+      "sha256": "563e2c7bcc256facb475bcd51393ba49f0efc91403c1bc33b057678735c9d4b2",
+      "bytes": 248372
+    },
+    "Burhan-Source.tar.gz": {
+      "sha256": "6e66d5d6e11967b3ea3868277b34bd54ef46d04d13d359e77fc8d81c8b9c601b",
+      "bytes": 9719350
+    }
+  }
+}
