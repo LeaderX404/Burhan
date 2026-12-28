@@ -246,8 +246,12 @@
     اجعل س = كلمة(موضع)
     اجعل نوع = وسم(س)
     إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 3 و نوع != 6
-        منطقة_إلغاء()
-        أرجع 0
+        # A pre-existing container may return unchanged, never a newly
+        # allocated container or one with backing crossing the saved mark.
+        إن ليس منطقة_وعاء_قديم(س،حد)
+            منطقة_إلغاء()
+            أرجع 0
+        نهاية
     نهاية
     اجعل منخفض = 0
     اجعل مرتفع = 0
