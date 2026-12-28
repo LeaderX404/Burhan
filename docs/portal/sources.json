@@ -1,0 +1,930 @@
+{
+  "repository": "LeaderX404/Burhan",
+  "source_commit": "1ad59acc053551f3a4263d7e1b951ed47cb5db4d",
+  "entries": [
+    {
+      "path": "README.md",
+      "git_blob": "329e68764f76e5f2bc5d49e611aff803d60a84ea",
+      "size": 7082,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/README.md",
+      "reader": "portal/read/001.html"
+    },
+    {
+      "path": "توثيق/أداء_مفسر_واسم.md",
+      "git_blob": "def0431a9a64f5d0d605dbc7b674de0839d27f78",
+      "size": 4115,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D8%A7%D8%A1_%D9%85%D9%81%D8%B3%D8%B1_%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/انتقال_RC2_والرجوع.md",
+      "git_blob": "a8abc59c40d1437d0c234c9dee412a8a35d58c8b",
+      "size": 3017,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84_RC2_%D9%88%D8%A7%D9%84%D8%B1%D8%AC%D9%88%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/بيوس-سيادي-فيجا.png",
+      "git_blob": "30cf7a5a675f2d02ab870abda44078fe0d4b7e4e",
+      "size": 1000,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D8%A8%D9%8A%D9%88%D8%B3-%D8%B3%D9%8A%D8%A7%D8%AF%D9%8A-%D9%81%D9%8A%D8%AC%D8%A7.png",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/تحقق_ذكاء_اصطناعي-مرشح.md",
+      "git_blob": "3b546f874efcd331ae82e7e1ac9c0bb4ab61f597",
+      "size": 3025,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D8%AA%D8%AD%D9%82%D9%82_%D8%B0%D9%83%D8%A7%D8%A1_%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A-%D9%85%D8%B1%D8%B4%D8%AD.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/تركيب-الإصدار-20261227.md",
+      "git_blob": "7f188ad915d0c7cdb8bf253bdff5cc414c38c0ae",
+      "size": 6303,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D8%AA%D8%B1%D9%83%D9%8A%D8%A8-%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-20261227.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/حفظ_مرشح_125.md",
+      "git_blob": "4c226ebb4310e5da6ce2e36841e9a213701e1fdb",
+      "size": 920,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D8%AD%D9%81%D8%B8_%D9%85%D8%B1%D8%B4%D8%AD_125.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرجع_واجهة_125.md",
+      "git_blob": "8f9d4d634de7c4419de9d4cc8d4575bca851b299",
+      "size": 27052,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AC%D8%B9_%D9%88%D8%A7%D8%AC%D9%87%D8%A9_125.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرحلة12_محلي_تأهيل.md",
+      "git_blob": "d7a4868923759ee163944ac5ad85dcec6a3977ca",
+      "size": 3648,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AD%D9%84%D8%A912_%D9%85%D8%AD%D9%84%D9%8A_%D8%AA%D8%A3%D9%87%D9%8A%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرحلة13_قضية_مراجعة.md",
+      "git_blob": "30997855c2f13c1ed9fa3ad7801f5de744ef1389",
+      "size": 6315,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AD%D9%84%D8%A913_%D9%82%D8%B6%D9%8A%D8%A9_%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرحلة14_استيراد_حارس.md",
+      "git_blob": "3d036494c27ce8f2d53d765c2c87ffd3562b60f0",
+      "size": 5302,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AD%D9%84%D8%A914_%D8%A7%D8%B3%D8%AA%D9%8A%D8%B1%D8%A7%D8%AF_%D8%AD%D8%A7%D8%B1%D8%B3.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرحلة18_أصلي_ضيف_سلك.md",
+      "git_blob": "fc080a6b814b07370409266d3d7c5096a7b1e838",
+      "size": 2330,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AD%D9%84%D8%A918_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B6%D9%8A%D9%81_%D8%B3%D9%84%D9%83.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مرحلة19_أصلي_تقاعد.md",
+      "git_blob": "b293d2aa07484e487921a6214b133d40ac4430bd",
+      "size": 1970,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B1%D8%AD%D9%84%D8%A919_%D8%A3%D8%B5%D9%84%D9%8A_%D8%AA%D9%82%D8%A7%D8%B9%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مسارات-وتعليق-مرشح.md",
+      "git_blob": "ad9c06165deb33d0fabf712f25b85042ced53e11",
+      "size": 7465,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D8%B3%D8%A7%D8%B1%D8%A7%D8%AA-%D9%88%D8%AA%D8%B9%D9%84%D9%8A%D9%82-%D9%85%D8%B1%D8%B4%D8%AD.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مهام-مرشح.md",
+      "git_blob": "dd81a1e2b8d4ce71dbb470b8d9bc446932bafc6f",
+      "size": 3070,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D9%87%D8%A7%D9%85-%D9%85%D8%B1%D8%B4%D8%AD.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/مهام-موثقة-مرشح.md",
+      "git_blob": "6c08b2c9f4775542a8d2aea84d3a89d94c208747",
+      "size": 11867,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%85%D9%87%D8%A7%D9%85-%D9%85%D9%88%D8%AB%D9%82%D8%A9-%D9%85%D8%B1%D8%B4%D8%AD.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/أدلة/واسم_إعادة_بناء_ضمن_الوقود.md",
+      "git_blob": "ec012b7e10a6433b5de54c0a0367807628c29b34",
+      "size": 1642,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A3%D8%AF%D9%84%D8%A9/%D9%88%D8%A7%D8%B3%D9%85_%D8%A5%D8%B9%D8%A7%D8%AF%D8%A9_%D8%A8%D9%86%D8%A7%D8%A1_%D8%B6%D9%85%D9%86_%D8%A7%D9%84%D9%88%D9%82%D9%88%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/إحصاءات.md",
+      "git_blob": "2f4f6e9299d7e10b5cd2f7075e11addfde425a2c",
+      "size": 2392,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A5%D8%AD%D8%B5%D8%A7%D8%A1%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/إصدار_رخصة_أدلة.md",
+      "git_blob": "4b1fc941d86ab1c07caeab2cbde9458878a0f9f9",
+      "size": 5349,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1_%D8%B1%D8%AE%D8%B5%D8%A9_%D8%A3%D8%AF%D9%84%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/إصدار_عتاد_تأهيل.md",
+      "git_blob": "7bb22cfc85570b9424b91aa4577d510f13f721e9",
+      "size": 2577,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1_%D8%B9%D8%AA%D8%A7%D8%AF_%D8%AA%D8%A3%D9%87%D9%8A%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/إنسان_آلة_لغة_خارطة_طريق.md",
+      "git_blob": "8153c5584358f05d489af342979588a6b2f70742",
+      "size": 35197,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A5%D9%86%D8%B3%D8%A7%D9%86_%D8%A2%D9%84%D8%A9_%D9%84%D8%BA%D8%A9_%D8%AE%D8%A7%D8%B1%D8%B7%D8%A9_%D8%B7%D8%B1%D9%8A%D9%82.md",
+      "reader": "portal/read/011.html"
+    },
+    {
+      "path": "توثيق/استرداد_حاويات_محلية.md",
+      "git_blob": "b642de05272b6b6f73ec625870761aed884561e1",
+      "size": 5479,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D8%AD%D8%A7%D9%88%D9%8A%D8%A7%D8%AA_%D9%85%D8%AD%D9%84%D9%8A%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/استرداد_حمولة_مؤقتة.md",
+      "git_blob": "4c1b12ee534855d892d905b9dfee784af80d11c4",
+      "size": 9498,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D8%AD%D9%85%D9%88%D9%84%D8%A9_%D9%85%D8%A4%D9%82%D8%AA%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/استرداد_ذاكرة_المقابض.md",
+      "git_blob": "541caf28bda0c247b43732b49bdc2e8277d2cf31",
+      "size": 8984,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D8%B0%D8%A7%D9%83%D8%B1%D8%A9_%D8%A7%D9%84%D9%85%D9%82%D8%A7%D8%A8%D8%B6.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/استرداد_مناطق_متداخلة.md",
+      "git_blob": "a1b9f2735fc2ab6bc3b96158bf927fae06cc7c49",
+      "size": 3774,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D9%85%D9%86%D8%A7%D8%B7%D9%82_%D9%85%D8%AA%D8%AF%D8%A7%D8%AE%D9%84%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/استرداد_نص_راجع.md",
+      "git_blob": "f936d047a05d96b58a76aaf12cf9307cd092d6be",
+      "size": 2036,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D9%86%D8%B5_%D8%B1%D8%A7%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/استرداد_وسائط_بدائية.md",
+      "git_blob": "93de624cb7ee6235d9b3b69a58e8e977b783cf0e",
+      "size": 2424,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF_%D9%88%D8%B3%D8%A7%D8%A6%D8%B7_%D8%A8%D8%AF%D8%A7%D8%A6%D9%8A%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/الذاكرة_المبرهنة.md",
+      "git_blob": "0ebf257d2b29f1154ec484d96f9610ce141e715c",
+      "size": 11299,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D9%84%D8%B0%D8%A7%D9%83%D8%B1%D8%A9_%D8%A7%D9%84%D9%85%D8%A8%D8%B1%D9%87%D9%86%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/المكتبة_القياسية.md",
+      "git_blob": "bea4ddd7ae2ecb31dc8ff04f5075e1a4fca5eab7",
+      "size": 5931,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D9%84%D9%85%D9%83%D8%AA%D8%A8%D8%A9_%D8%A7%D9%84%D9%82%D9%8A%D8%A7%D8%B3%D9%8A%D8%A9.md",
+      "reader": "portal/read/009.html"
+    },
+    {
+      "path": "توثيق/امتداد.md",
+      "git_blob": "0eeb60aed7ce385144c7cef4b8987dc1e7971499",
+      "size": 1460,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D9%85%D8%AA%D8%AF%D8%A7%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/امتدادات.فقرة",
+      "git_blob": "981120f99f8f5af6040098352ad6ce918486d091",
+      "size": 2221,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A7%D9%85%D8%AA%D8%AF%D8%A7%D8%AF%D8%A7%D8%AA.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/بدء_بدء_إنجليزي.md",
+      "git_blob": "f9520d018d574dbdd8497b7358430ce033ad02d3",
+      "size": 2720,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%AF%D8%A1_%D8%A8%D8%AF%D8%A1_%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A.md",
+      "reader": "portal/read/003.html"
+    },
+    {
+      "path": "توثيق/بدء_دفعة.md",
+      "git_blob": "d3cd2e16a26be0ae09be1b98a47d197234ab6fab",
+      "size": 5836,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%AF%D8%A1_%D8%AF%D9%81%D8%B9%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/بدء_سريع_لينكس_إكس64.md",
+      "git_blob": "db4521a1b5b3eeebab48e1f3a171a8f6b9b5c60f",
+      "size": 3380,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%AF%D8%A1_%D8%B3%D8%B1%D9%8A%D8%B9_%D9%84%D9%8A%D9%86%D9%83%D8%B3_%D8%A5%D9%83%D8%B364.md",
+      "reader": "portal/read/002.html"
+    },
+    {
+      "path": "توثيق/برهان_انتقال.md",
+      "git_blob": "4aac32a451a806ab1b3553f4647bcfef7b03be0a",
+      "size": 7638,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%B1%D9%87%D8%A7%D9%86_%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/برهنة_القسمة_الصحيحة.md",
+      "git_blob": "19d251a2dfa576ab110a051d369388b629d2131f",
+      "size": 16527,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%B1%D9%87%D9%86%D8%A9_%D8%A7%D9%84%D9%82%D8%B3%D9%85%D8%A9_%D8%A7%D9%84%D8%B5%D8%AD%D9%8A%D8%AD%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/بشر_مرحلة0_بشر_مرحلة1_أولى_موجة.md",
+      "git_blob": "5d7d4c6f9750fbebee011aadfc407f2fdddc2b78",
+      "size": 8479,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%B4%D8%B1_%D9%85%D8%B1%D8%AD%D9%84%D8%A90_%D8%A8%D8%B4%D8%B1_%D9%85%D8%B1%D8%AD%D9%84%D8%A91_%D8%A3%D9%88%D9%84%D9%89_%D9%85%D9%88%D8%AC%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/بشر_مرحلة0_بشر_مرحلة1_ثانية_موجة.md",
+      "git_blob": "7d9980392aba3187a207d9e7ddecc56b92e87175",
+      "size": 22209,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%B4%D8%B1_%D9%85%D8%B1%D8%AD%D9%84%D8%A90_%D8%A8%D8%B4%D8%B1_%D9%85%D8%B1%D8%AD%D9%84%D8%A91_%D8%AB%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D9%88%D8%AC%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تأهيل_المسارات_المضغوطة.md",
+      "git_blob": "8a4898aafac85e65e7f01bec3b4f559e8a9e4d7c",
+      "size": 8666,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%A3%D9%87%D9%8A%D9%84_%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%B1%D8%A7%D8%AA_%D8%A7%D9%84%D9%85%D8%B6%D8%BA%D9%88%D8%B7%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تحقق_ذكاء_اصطناعي-وتزامن.md",
+      "git_blob": "fa8d47d15f4e7806b545452b386a2c8e76ba292f",
+      "size": 22005,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%AD%D9%82%D9%82_%D8%B0%D9%83%D8%A7%D8%A1_%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A-%D9%88%D8%AA%D8%B2%D8%A7%D9%85%D9%86.md",
+      "reader": "portal/read/010.html"
+    },
+    {
+      "path": "توثيق/ترميز_خدمات_إي386_مختصر.md",
+      "git_blob": "f6b283c327f5ca2abeaadf78d12b01da9c4d9391",
+      "size": 1964,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B1%D9%85%D9%8A%D8%B2_%D8%AE%D8%AF%D9%85%D8%A7%D8%AA_%D8%A5%D9%8A386_%D9%85%D8%AE%D8%AA%D8%B5%D8%B1.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تزايد_الوسيط_المقيد.md",
+      "git_blob": "21f41e2eb26f5f9edfcf5e9eb71d34f7bd64ad03",
+      "size": 59029,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B2%D8%A7%D9%8A%D8%AF_%D8%A7%D9%84%D9%88%D8%B3%D9%8A%D8%B7_%D8%A7%D9%84%D9%85%D9%82%D9%8A%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تسجيل_أخطاء.md",
+      "git_blob": "e83f093a4d1dfecd9b13f05d3252f32108577ec0",
+      "size": 3654,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B3%D8%AC%D9%8A%D9%84_%D8%A3%D8%AE%D8%B7%D8%A7%D8%A1.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تشخيص_مخزن.md",
+      "git_blob": "f05df69c51ba867f9d9d21055bd3fbedd86e6924",
+      "size": 2881,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B4%D8%AE%D9%8A%D8%B5_%D9%85%D8%AE%D8%B2%D9%86.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تشغيلي_جاهزية.md",
+      "git_blob": "e1b4ee7df819b4aa12b54f00bacf0856982c40a2",
+      "size": 7866,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B4%D8%BA%D9%8A%D9%84%D9%8A_%D8%AC%D8%A7%D9%87%D8%B2%D9%8A%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تطبيقات.md",
+      "git_blob": "96eb77d488431ee3e2c572a130aba88c707da7b5",
+      "size": 20628,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تعريب_المسارات.فقرة",
+      "git_blob": "3436e8aed122b7aaeef53b8a3ebaae3f63010c1d",
+      "size": 2126,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D8%B9%D8%B1%D9%8A%D8%A8_%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%B1%D8%A7%D8%AA.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/تنزيلات.md",
+      "git_blob": "7a517489bbc4c006a3306cfa405d51c81eb4fe36",
+      "size": 4872,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA.md",
+      "reader": "portal/read/004.html"
+    },
+    {
+      "path": "توثيق/توافق_المنظومة_20261228.md",
+      "git_blob": "349c09396054f110e781c2fa512a2dab1d2706e2",
+      "size": 4942,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D9%88%D8%A7%D9%81%D9%82_%D8%A7%D9%84%D9%85%D9%86%D8%B8%D9%88%D9%85%D8%A9_20261228.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/جاهزية_الشبكة.md",
+      "git_blob": "45cf64741b803799db13b44df79a680a57f670e9",
+      "size": 3259,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AC%D8%A7%D9%87%D8%B2%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/جيسون.md",
+      "git_blob": "3d74c6c80bc2db54f04880013062ac84ce8ebacf",
+      "size": 2975,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AC%D9%8A%D8%B3%D9%88%D9%86.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/خريطة_حسم_المقايضات.md",
+      "git_blob": "67dcdd5e727e5c0ddf36e2f3e8995981278af6c4",
+      "size": 4579,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AE%D8%B1%D9%8A%D8%B7%D8%A9_%D8%AD%D8%B3%D9%85_%D8%A7%D9%84%D9%85%D9%82%D8%A7%D9%8A%D8%B6%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/خطوات_الشبكة.md",
+      "git_blob": "720dd40aebdb5d9d27c21bb5e4795266e3f6ef26",
+      "size": 4173,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AE%D8%B7%D9%88%D8%A7%D8%AA_%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/خفض_مصدر_خريطة.md",
+      "git_blob": "1e2fc6e6ec16bca5d099ad6cced7378d973da046",
+      "size": 2119,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AE%D9%81%D8%B6_%D9%85%D8%B5%D8%AF%D8%B1_%D8%AE%D8%B1%D9%8A%D8%B7%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/خفض_وقود_واسم.md",
+      "git_blob": "19520319db9effbfdb2d9b4d8d128e781e847581",
+      "size": 9600,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AE%D9%81%D8%B6_%D9%88%D9%82%D9%88%D8%AF_%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/ذاتي_استضافة.md",
+      "git_blob": "ef2943919d3dc54e5e8b919b919f061d3c609317",
+      "size": 12294,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B0%D8%A7%D8%AA%D9%8A_%D8%A7%D8%B3%D8%AA%D8%B6%D8%A7%D9%81%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/ريسك_في.md",
+      "git_blob": "292c237c371f39fabc2d3102f3ab219cdd971f7a",
+      "size": 4887,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B1%D9%8A%D8%B3%D9%83_%D9%81%D9%8A.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/سيادة.md",
+      "git_blob": "ebc01f76d23dc275164e2329a4316d133ae0f56f",
+      "size": 5925,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B3%D9%8A%D8%A7%D8%AF%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/سيادي_أهداف.md",
+      "git_blob": "feafdfe99c35849fd9398fb1e7bdb3eadcad79cf",
+      "size": 16555,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B3%D9%8A%D8%A7%D8%AF%D9%8A_%D8%A3%D9%87%D8%AF%D8%A7%D9%81.md",
+      "reader": "portal/read/005.html"
+    },
+    {
+      "path": "توثيق/ضغط_ثوابت_المترجم.md",
+      "git_blob": "754ab455887d8bb3b60a02596888914e7754955c",
+      "size": 2035,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B6%D8%BA%D8%B7_%D8%AB%D9%88%D8%A7%D8%A8%D8%AA_%D8%A7%D9%84%D9%85%D8%AA%D8%B1%D8%AC%D9%85.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/ضغط_مصدر_x64.md",
+      "git_blob": "2bf691ae295505f609f6c84f2fd8c3ce141e9fdc",
+      "size": 1521,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B6%D8%BA%D8%B7_%D9%85%D8%B5%D8%AF%D8%B1_x64.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/عتاد_متعدد_خارطة.md",
+      "git_blob": "073e4488bc726beed3ba4de8191f001348cc7ff3",
+      "size": 6155,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B9%D8%AA%D8%A7%D8%AF_%D9%85%D8%AA%D8%B9%D8%AF%D8%AF_%D8%AE%D8%A7%D8%B1%D8%B7%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/عتاد_متعدد_دين_تقني.md",
+      "git_blob": "3a788c5a7451d41f46198abce5fda84663496e91",
+      "size": 2815,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B9%D8%AA%D8%A7%D8%AF_%D9%85%D8%AA%D8%B9%D8%AF%D8%AF_%D8%AF%D9%8A%D9%86_%D8%AA%D9%82%D9%86%D9%8A.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/عربي_لغة_أسس.md",
+      "git_blob": "82e305a03e1459d49e05e459511f556421a9af74",
+      "size": 10995,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B9%D8%B1%D8%A8%D9%8A_%D9%84%D8%BA%D8%A9_%D8%A3%D8%B3%D8%B3.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/عقد_محرر_معرفي.json",
+      "git_blob": "4b082f849d06a0ebf84684f1e3752ed602148c27",
+      "size": 1517,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B9%D9%82%D8%AF_%D9%85%D8%AD%D8%B1%D8%B1_%D9%85%D8%B9%D8%B1%D9%81%D9%8A.json",
+      "reader": null
+    },
+    {
+      "path": "توثيق/عقد_محلية_الأثر.md",
+      "git_blob": "99ec3e8605afdadc77ee3853b204f548b6431746",
+      "size": 4486,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%B9%D9%82%D8%AF_%D9%85%D8%AD%D9%84%D9%8A%D8%A9_%D8%A7%D9%84%D8%A3%D8%AB%D8%B1.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قديم_رست_مرجع.md",
+      "git_blob": "f2c8f4488bc3f9470ce8d7ffa068123084647dd4",
+      "size": 15046,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D8%AF%D9%8A%D9%85_%D8%B1%D8%B3%D8%AA_%D9%85%D8%B1%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قياسات/استرداد-ذاكرة/حدود-المقابض.json",
+      "git_blob": "3ccc5f42c49ac610647be5d448622ae216dc2e63",
+      "size": 621,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D9%8A%D8%A7%D8%B3%D8%A7%D8%AA/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF-%D8%B0%D8%A7%D9%83%D8%B1%D8%A9/%D8%AD%D8%AF%D9%88%D8%AF-%D8%A7%D9%84%D9%85%D9%82%D8%A7%D8%A8%D8%B6.json",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قياسات/استرداد-ذاكرة/رد-صفحات.json",
+      "git_blob": "514cb03be5af22a933aa9e4b23f3d26d65e571cc",
+      "size": 829,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D9%8A%D8%A7%D8%B3%D8%A7%D8%AA/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF-%D8%B0%D8%A7%D9%83%D8%B1%D8%A9/%D8%B1%D8%AF-%D8%B5%D9%81%D8%AD%D8%A7%D8%AA.json",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قياسات/استرداد-ذاكرة/مقارنة-ثلاثية.json",
+      "git_blob": "539f193800b045dfcfde6c364a5cab8a1a11bab3",
+      "size": 1139,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D9%8A%D8%A7%D8%B3%D8%A7%D8%AA/%D8%A7%D8%B3%D8%AA%D8%B1%D8%AF%D8%A7%D8%AF-%D8%B0%D8%A7%D9%83%D8%B1%D8%A9/%D9%85%D9%82%D8%A7%D8%B1%D9%86%D8%A9-%D8%AB%D9%84%D8%A7%D8%AB%D9%8A%D8%A9.json",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قياسات/منطقة-مؤقتة/مقارنة-تبادلية.json",
+      "git_blob": "d5fb657fb6394ef394da7d757dca6abcb11f2845",
+      "size": 6034,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D9%8A%D8%A7%D8%B3%D8%A7%D8%AA/%D9%85%D9%86%D8%B7%D9%82%D8%A9-%D9%85%D8%A4%D9%82%D8%AA%D8%A9/%D9%85%D9%82%D8%A7%D8%B1%D9%86%D8%A9-%D8%AA%D8%A8%D8%A7%D8%AF%D9%84%D9%8A%D8%A9.json",
+      "reader": null
+    },
+    {
+      "path": "توثيق/قياسية_مكتبة.md",
+      "git_blob": "f22fa100221d2264555cfe54542ffde43f892e65",
+      "size": 5610,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%82%D9%8A%D8%A7%D8%B3%D9%8A%D8%A9_%D9%85%D9%83%D8%AA%D8%A8%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/لغة_مواصفة_0.1.md",
+      "git_blob": "08ce07754f44ae4765e587fa8ff72118748b90a3",
+      "size": 6119,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%84%D8%BA%D8%A9_%D9%85%D9%88%D8%A7%D8%B5%D9%81%D8%A9_0.1.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/لينكس-إكس86.md",
+      "git_blob": "13cbac0dc9d69ceb4e19506f97fa9af9bdd0035c",
+      "size": 19962,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%84%D9%8A%D9%86%D9%83%D8%B3-%D8%A5%D9%83%D8%B386.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/محرر.md",
+      "git_blob": "42d729099ab0f77e9ca730cef77054787b02beaa",
+      "size": 611,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%AD%D8%B1%D8%B1.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرجع_واجهة_المستودع_السابق.md",
+      "git_blob": "da42027b5f06b76f034bbd31927fa8fdd82a66c8",
+      "size": 2669,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AC%D8%B9_%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%88%D8%AF%D8%B9_%D8%A7%D9%84%D8%B3%D8%A7%D8%A8%D9%82.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة0_تقني_تدقيق.md",
+      "git_blob": "b3627934df012484e254d5ff8c3f84905386c21f",
+      "size": 8030,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A90_%D8%AA%D9%82%D9%86%D9%8A_%D8%AA%D8%AF%D9%82%D9%8A%D9%82.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة10_أصلي_سلسلة_أدوات.md",
+      "git_blob": "2e99ba1a218ba76fb7e323e2318bcacf257b83a0",
+      "size": 5248,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A910_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B3%D9%84%D8%B3%D9%84%D8%A9_%D8%A3%D8%AF%D9%88%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة11_أصلي_واسم.md",
+      "git_blob": "2c2877a7cb71496cb21f9539b7fb67f99947e903",
+      "size": 9123,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A911_%D8%A3%D8%B5%D9%84%D9%8A_%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة15_أصلي_سلسلة_أدوات.md",
+      "git_blob": "3cb42c2cf68b136116320ce4ca5fa522170d6941",
+      "size": 7494,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A915_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B3%D9%84%D8%B3%D9%84%D8%A9_%D8%A3%D8%AF%D9%88%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة16_أصلي_أمن_بوابات.md",
+      "git_blob": "94bd4a28e870357d1f083967765f354e5f8706ab",
+      "size": 3836,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A916_%D8%A3%D8%B5%D9%84%D9%8A_%D8%A3%D9%85%D9%86_%D8%A8%D9%88%D8%A7%D8%A8%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة17_أصلي_أسماء_النطاق_بوابة.md",
+      "git_blob": "26a62ed50e4d64e38e9b3afe5f07da7ee40b4fe2",
+      "size": 996,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A917_%D8%A3%D8%B5%D9%84%D9%8A_%D8%A3%D8%B3%D9%85%D8%A7%D8%A1_%D8%A7%D9%84%D9%86%D8%B7%D8%A7%D9%82_%D8%A8%D9%88%D8%A7%D8%A8%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة1_رست_انتقال.md",
+      "git_blob": "b0473d85b7f10a1ee4c269751faef2742558004b",
+      "size": 6587,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A91_%D8%B1%D8%B3%D8%AA_%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة21_أصلي_جافاسكربت_تقاعد.md",
+      "git_blob": "02602451f58bce10fe280cb7cf4ce2ba4b0220d7",
+      "size": 4021,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A921_%D8%A3%D8%B5%D9%84%D9%8A_%D8%AC%D8%A7%D9%81%D8%A7%D8%B3%D9%83%D8%B1%D8%A8%D8%AA_%D8%AA%D9%82%D8%A7%D8%B9%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة22_أصلي_حزمة_ريسك_في.md",
+      "git_blob": "e951aa4ee6f14106b0c406d2b73d21dbd6fdbb2a",
+      "size": 2198,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A922_%D8%A3%D8%B5%D9%84%D9%8A_%D8%AD%D8%B2%D9%85%D8%A9_%D8%B1%D9%8A%D8%B3%D9%83_%D9%81%D9%8A.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة23_أصلي_عائم_مرجع.md",
+      "git_blob": "b59b930fc4aec086289655748c80d2ccd4a82bf7",
+      "size": 2048,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A923_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B9%D8%A7%D8%A6%D9%85_%D9%85%D8%B1%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة24_أصلي_أمن_النقل_مرجع.md",
+      "git_blob": "0219822b1da6538fc00be637a39028fde285c53b",
+      "size": 1789,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A924_%D8%A3%D8%B5%D9%84%D9%8A_%D8%A3%D9%85%D9%86_%D8%A7%D9%84%D9%86%D9%82%D9%84_%D9%85%D8%B1%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة25_أصلي_إكس86_مرجع.md",
+      "git_blob": "d93e642483de9bfd03041d01fbbf0d229079b56d",
+      "size": 1900,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A925_%D8%A3%D8%B5%D9%84%D9%8A_%D8%A5%D9%83%D8%B386_%D9%85%D8%B1%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة26_أ20_إي386_مراجع.md",
+      "git_blob": "26071b162a9ff1dd71bb4a8fcc722fc5893da2f8",
+      "size": 1870,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A926_%D8%A320_%D8%A5%D9%8A386_%D9%85%D8%B1%D8%A7%D8%AC%D8%B9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة27_أصلي_لينكس_انحدارات.md",
+      "git_blob": "a0b61f7d0644c65579bc58fde8f2f36f9ddb74a5",
+      "size": 1896,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A927_%D8%A3%D8%B5%D9%84%D9%8A_%D9%84%D9%8A%D9%86%D9%83%D8%B3_%D8%A7%D9%86%D8%AD%D8%AF%D8%A7%D8%B1%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة28_أصلي_ريسك_في_انحدارات.md",
+      "git_blob": "761d954cdbb9c4692841927b2e206cd9a8db7f5a",
+      "size": 1442,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A928_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B1%D9%8A%D8%B3%D9%83_%D9%81%D9%8A_%D8%A7%D9%86%D8%AD%D8%AF%D8%A7%D8%B1%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة29_أصلي_بيوس_انحدارات.md",
+      "git_blob": "ccc7c18df855a6ab5769895207ee7ebb2c6578c3",
+      "size": 1784,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A929_%D8%A3%D8%B5%D9%84%D9%8A_%D8%A8%D9%8A%D9%88%D8%B3_%D8%A7%D9%86%D8%AD%D8%AF%D8%A7%D8%B1%D8%A7%D8%AA.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة2_رست_انتقال.md",
+      "git_blob": "9d117692916333748e23ec796f2cfc6d5006cb42",
+      "size": 4036,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A92_%D8%B1%D8%B3%D8%AA_%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة30_جافاسكربت_تقاعد.md",
+      "git_blob": "3328f36feb2210fae1adecd03b9e9422206efacb",
+      "size": 4756,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A930_%D8%AC%D8%A7%D9%81%D8%A7%D8%B3%D9%83%D8%B1%D8%A8%D8%AA_%D8%AA%D9%82%D8%A7%D8%B9%D8%AF.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة3_رست_انتقال.md",
+      "git_blob": "7fc2c18a010eb819e8992656cab9feea676a6419",
+      "size": 4930,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A93_%D8%B1%D8%B3%D8%AA_%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة4_أصلي_شبكة_طرفية.md",
+      "git_blob": "3c4641b4144a525661a932bbc7c967c3c70aaf46",
+      "size": 6025,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A94_%D8%A3%D8%B5%D9%84%D9%8A_%D8%B4%D8%A8%D9%83%D8%A9_%D8%B7%D8%B1%D9%81%D9%8A%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرحلة5_مرحلة10_مراجعة.md",
+      "git_blob": "1d65a921f09b276d54cfd42efc8959c5fb66b4e8",
+      "size": 6205,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%AD%D9%84%D8%A95_%D9%85%D8%B1%D8%AD%D9%84%D8%A910_%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مرشح_المنتج_20261226.md",
+      "git_blob": "053966b1eba6414d7803246534e707d8ab113bf0",
+      "size": 14037,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B1%D8%B4%D8%AD_%D8%A7%D9%84%D9%85%D9%86%D8%AA%D8%AC_20261226.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مستضاف_أهداف.md",
+      "git_blob": "0f00b7e9120b6e2fc6e712b767799fce5acaee04",
+      "size": 14481,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B3%D8%AA%D8%B6%D8%A7%D9%81_%D8%A3%D9%87%D8%AF%D8%A7%D9%81.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_إسناد.فقرة",
+      "git_blob": "34a81b47e41b38479d06abe0ba538545718e4e54",
+      "size": 5905,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%A5%D8%B3%D9%86%D8%A7%D8%AF.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_استدلال_شبكي.فقرة",
+      "git_blob": "0274eb911e9042074f756ab705d5b72e704f8b35",
+      "size": 4828,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%A7%D8%B3%D8%AA%D8%AF%D9%84%D8%A7%D9%84_%D8%B4%D8%A8%D9%83%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_تأهيل_تكاملي.فقرة",
+      "git_blob": "fade913a956da54e1df6e85c04f4fc85732e036d",
+      "size": 6277,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%AA%D8%A3%D9%87%D9%8A%D9%84_%D8%AA%D9%83%D8%A7%D9%85%D9%84%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_تركيب_احتمالي.فقرة",
+      "git_blob": "282ed2dc9343eaf4edc29bf5ec02272a62c635c2",
+      "size": 3996,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%AA%D8%B1%D9%83%D9%8A%D8%A8_%D8%A7%D8%AD%D8%AA%D9%85%D8%A7%D9%84%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_توزيع.فقرة",
+      "git_blob": "5fe9a27bcc3cf0e41ec0f5b9292d317dae39856e",
+      "size": 2997,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%AA%D9%88%D8%B2%D9%8A%D8%B9.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_دفتر_وكيل.فقرة",
+      "git_blob": "e46977f248dfe4d5dffc80c5946c746f88409d5a",
+      "size": 2548,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%AF%D9%81%D8%AA%D8%B1_%D9%88%D9%83%D9%8A%D9%84.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_دورة_طلب.فقرة",
+      "git_blob": "659ce35f2a9c5c29dceff483a93a4679254fefb7",
+      "size": 2335,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%AF%D9%88%D8%B1%D8%A9_%D8%B7%D9%84%D8%A8.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_سلطة_وكيل.فقرة",
+      "git_blob": "cebbb2c23ca8c9966e64f9be9329a24b2c21b6c8",
+      "size": 3739,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B3%D9%84%D8%B7%D8%A9_%D9%88%D9%83%D9%8A%D9%84.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_سلك_معرفي.فقرة",
+      "git_blob": "59f9d7f2ba16b7f2b9fc3ec67e10b8625ce8b7a1",
+      "size": 1921,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B3%D9%84%D9%83_%D9%85%D8%B9%D8%B1%D9%81%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_سلك_وكيل.فقرة",
+      "git_blob": "ed67ddddda7390c1f25db54df536a7aa59332b4b",
+      "size": 2726,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B3%D9%84%D9%83_%D9%88%D9%83%D9%8A%D9%84.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_سياسة_إسناد.فقرة",
+      "git_blob": "8453c4c80482cafac476bec90b71433d669d73ce",
+      "size": 4134,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9_%D8%A5%D8%B3%D9%86%D8%A7%D8%AF.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_سير_وكيل.فقرة",
+      "git_blob": "426fdc56e54f8f81d93ae73393c69e6c8b9fb953",
+      "size": 3321,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B3%D9%8A%D8%B1_%D9%88%D9%83%D9%8A%D9%84.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_صيغة_أصيلة.فقرة",
+      "git_blob": "1de8f7d972e175c4fe5ee6a995a76a410ec09e0a",
+      "size": 3237,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D8%B5%D9%8A%D8%BA%D8%A9_%D8%A3%D8%B5%D9%8A%D9%84%D8%A9.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_قدرة_محلية.فقرة",
+      "git_blob": "2ed21f3d4ea663b3771c19830d86e03f4ea411ca",
+      "size": 3533,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D9%82%D8%AF%D8%B1%D8%A9_%D9%85%D8%AD%D9%84%D9%8A%D8%A9.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_محاولة_وكيل.فقرة",
+      "git_blob": "9a942c392da183e2be21a5f539145085af88b37f",
+      "size": 1776,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D9%85%D8%AD%D8%A7%D9%88%D9%84%D8%A9_%D9%88%D9%83%D9%8A%D9%84.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_مزود_محلي.فقرة",
+      "git_blob": "3d358b2820717a245fc6d4908e7651dfc347b3d9",
+      "size": 2616,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D9%85%D8%B2%D9%88%D8%AF_%D9%85%D8%AD%D9%84%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_وكيل_محلي.فقرة",
+      "git_blob": "1ea9996e78fbab1b201cb2272216917a9af2c8ca",
+      "size": 4644,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D9%88%D9%83%D9%8A%D9%84_%D9%85%D8%AD%D9%84%D9%8A.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/معرفية_وكيلة_خارطة.فقرة",
+      "git_blob": "5df2a39043922379065e30636a436327b8a75679",
+      "size": 13387,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D8%B9%D8%B1%D9%81%D9%8A%D8%A9_%D9%88%D9%83%D9%8A%D9%84%D8%A9_%D8%AE%D8%A7%D8%B1%D8%B7%D8%A9.%D9%81%D9%82%D8%B1%D8%A9",
+      "reader": null
+    },
+    {
+      "path": "توثيق/مكتبات_مراجعة.md",
+      "git_blob": "5212c21a5cd0166bcc2e0bd496e068b27d120e75",
+      "size": 2107,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D9%83%D8%AA%D8%A8%D8%A7%D8%AA_%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/ملكية_حزم_بيوس.md",
+      "git_blob": "d537b8058224e9d184a8a4522359596739290329",
+      "size": 4527,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%85%D9%84%D9%83%D9%8A%D8%A9_%D8%AD%D8%B2%D9%85_%D8%A8%D9%8A%D9%88%D8%B3.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نحو.md",
+      "git_blob": "fecf80914243276eae5965759f2d209e2bcff163",
+      "size": 28758,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D8%AD%D9%88.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نحو_افتراضي.md",
+      "git_blob": "fec55f9619ae4858982b6a0723674d0b17178e24",
+      "size": 3455,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D8%AD%D9%88_%D8%A7%D9%81%D8%AA%D8%B1%D8%A7%D8%B6%D9%8A.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نحو_تغطية.md",
+      "git_blob": "3a8f5e990bddda8ca185ca57505c024dd41c59f3",
+      "size": 15827,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D8%AD%D9%88_%D8%AA%D8%BA%D8%B7%D9%8A%D8%A9.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نحو_طبيعي_ترقية1.md",
+      "git_blob": "f912f75aa9de5b328e04d8f8d53dad6ed0b81458",
+      "size": 29407,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D8%AD%D9%88_%D8%B7%D8%A8%D9%8A%D8%B9%D9%8A_%D8%AA%D8%B1%D9%82%D9%8A%D8%A91.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نظام_تشغيل-خارطة_طريق.md",
+      "git_blob": "1bc6a36f9e0d72e2e60c721cf6ff9896959349fa",
+      "size": 4414,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D8%B8%D8%A7%D9%85_%D8%AA%D8%B4%D8%BA%D9%8A%D9%84-%D8%AE%D8%A7%D8%B1%D8%B7%D8%A9_%D8%B7%D8%B1%D9%8A%D9%82.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/نموذج_الذاكرة_تجريبي.md",
+      "git_blob": "05846056394037de218a2c3c207796dbd67d6cef",
+      "size": 48841,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%86%D9%85%D9%88%D8%B0%D8%AC_%D8%A7%D9%84%D8%B0%D8%A7%D9%83%D8%B1%D8%A9_%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/واجهة_تقنية_الأهداف_وواسم.md",
+      "git_blob": "1d24c9fd03ee402e1dc3940f06e687a644f97873",
+      "size": 5925,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%AA%D9%82%D9%86%D9%8A%D8%A9_%D8%A7%D9%84%D8%A3%D9%87%D8%AF%D8%A7%D9%81_%D9%88%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": "portal/read/008.html"
+    },
+    {
+      "path": "توثيق/واجهة_تقنية_الشبكة_والأمن.md",
+      "git_blob": "bb4147b6d91bfee7ad756ceb3af64959e48cdbb2",
+      "size": 2619,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%AA%D9%82%D9%86%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D8%A8%D9%83%D8%A9_%D9%88%D8%A7%D9%84%D8%A3%D9%85%D9%86.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/واجهة_تقنية_اللغة_والذاكرة.md",
+      "git_blob": "b5bbbfb27a991eda93e8a65c11acef04762c7a10",
+      "size": 4447,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%AA%D9%82%D9%86%D9%8A%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D9%88%D8%A7%D9%84%D8%B0%D8%A7%D9%83%D8%B1%D8%A9.md",
+      "reader": "portal/read/006.html"
+    },
+    {
+      "path": "توثيق/واجهة_تقنية_المترجم_والأدوات.md",
+      "git_blob": "5ff779ad92821298051c18d04de694068b0cd35e",
+      "size": 11997,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%AA%D9%82%D9%86%D9%8A%D8%A9_%D8%A7%D9%84%D9%85%D8%AA%D8%B1%D8%AC%D9%85_%D9%88%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D8%A7%D8%AA.md",
+      "reader": "portal/read/007.html"
+    },
+    {
+      "path": "توثيق/واجهة_تقنية_بيوس_والتخزين.md",
+      "git_blob": "0f267e6535a0de6e78e6a81f232fd492981428a6",
+      "size": 5678,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%AC%D9%87%D8%A9_%D8%AA%D9%82%D9%86%D9%8A%D8%A9_%D8%A8%D9%8A%D9%88%D8%B3_%D9%88%D8%A7%D9%84%D8%AA%D8%AE%D8%B2%D9%8A%D9%86.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/واسم.md",
+      "git_blob": "5d9a7bce4eec27122eebcd4ab2c37dc6e3528a65",
+      "size": 3432,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": null
+    },
+    {
+      "path": "توثيق/وقود_قوائم_ونصوص_واسم.md",
+      "git_blob": "8cc489798b906155f84a9e6f77671c570cbccb48",
+      "size": 2248,
+      "source": "https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D9%88%D9%82%D9%88%D8%AF_%D9%82%D9%88%D8%A7%D8%A6%D9%85_%D9%88%D9%86%D8%B5%D9%88%D8%B5_%D9%88%D8%A7%D8%B3%D9%85.md",
+      "reader": null
+    }
+  ]
+}

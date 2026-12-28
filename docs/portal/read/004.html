@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تنزيلات.md</title><link rel="stylesheet" href="../style.css"></head><body><header><a href="../../index.html">Burhan</a><h1>تنزيلات.md</h1></header><main><p class="muted">نسخة قراءة من مراجعة ثابتة <bdi>1ad59acc053551f3a4263d7e1b951ed47cb5db4d</bdi> · <a href="https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA.md">المصدر الأصلي</a> · <a href="../../index.html">فهرس التوثيق</a></p><article><h1 id="التنزيلات-المؤهلة--qualified-downloads">التنزيلات المؤهلة |
+Qualified downloads</h1>
+<p>هذه صفحة التوجيه للإصدارات التي اكتمل تأهيلها. The links below are
+pinned to exact published revisions; no development branch or unmerged
+candidate is a download recommendation.</p>
+<h2 id="المترجم-الحالي--current-compiler-starter">المترجم الحالي |
+Current compiler starter</h2>
+<p><strong>28 ديسمبر 2026، المراجعة 4 / 28 December 2026, revision
+4</strong> — <a
+href="https://github.com/LeaderX404/Burhan/pull/172">#172</a>.</p>
+<ul>
+<li><a
+href="https://raw.githubusercontent.com/LeaderX404/Burhan/42b524673ed3dc690eccb3a8652d73d02350a81a/release-preview/2026-12-28-public-r4/Burhan-Linux-x86_64.tar.gz">Linux
+x86-64 starter (.tar.gz)</a> — 249,404 bytes.</li>
+<li><a
+href="https://raw.githubusercontent.com/LeaderX404/Burhan/42b524673ed3dc690eccb3a8652d73d02350a81a/release-preview/2026-12-28-public-r4/SHA256SUMS">Matching
+SHA256SUMS</a>.</li>
+<li><a
+href="https://raw.githubusercontent.com/LeaderX404/Burhan/42b524673ed3dc690eccb3a8652d73d02350a81a/release-preview/2026-12-28-public-r4/Burhan-Source.tar.gz">Exact
+source snapshot (.tar.gz)</a>.</li>
+<li><a
+href="https://github.com/LeaderX404/Burhan/tree/42b524673ed3dc690eccb3a8652d73d02350a81a/release-preview/2026-12-28-public-r4">Qualification
+receipt and limits / التأهيل والحدود</a>.</li>
+<li><a
+href="https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%AF%D8%A1_%D8%B3%D8%B1%D9%8A%D8%B9_%D9%84%D9%8A%D9%86%D9%83%D8%B3_%D8%A5%D9%83%D8%B364.md">بدء
+سريع</a> · <a
+href="https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/%D8%AA%D9%88%D8%AB%D9%8A%D9%82/%D8%A8%D8%AF%D8%A1_%D8%A8%D8%AF%D8%A1_%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A.md">English
+quick start</a>.</li>
+</ul>
+<p>بصمة حزمة البداية / starter SHA-256:</p>
+<p><code>a334b505097c10df157ed6283bca5d4c66344c0e7c10e45481a550a54edcfb10</code></p>
+<p>الحزمة مخصصة لـ Linux x86-64؛ لم تُؤهّل Windows أو WSL. تحقق من البصمة
+الخارجية قبل الفك ومن البصمات الداخلية بعده. <strong>أنشئ مجلد تنزيل
+مستقل لكل مراجعة</strong> لأن أسماء الملفات قد تتكرر مع اختلاف المحتوى
+والبصمات.</p>
+<p>Use a fresh download directory for each revision: filenames can
+repeat while contents and hashes differ. Verify the external archive
+checksum before extraction and the internal checksums afterward.</p>
+<p>من مجلد التنزيل الجديد / from the new download directory:</p>
+<pre class="sh"><code>grep -F &#39;  Burhan-Linux-x86_64.tar.gz&#39; SHA256SUMS | sha256sum -c - &amp;&amp;
+mkdir Burhan-Linux-x86_64 &amp;&amp;
+tar -xzf Burhan-Linux-x86_64.tar.gz -C Burhan-Linux-x86_64 &amp;&amp;
+cd Burhan-Linux-x86_64 &amp;&amp;
+sha256sum -c SHA256SUMS</code></pre>
+<h2 id="أداة-اختيارية-منفصلة--separate-optional-tool">أداة اختيارية
+منفصلة | Separate optional tool</h2>
+<p><a
+href="https://raw.githubusercontent.com/LeaderX404/Burhan/5c28b955f26675ef421907443f579934b90f7df2/release-preview/2026-12-28-batch-r3/Burhan-Dual-Profile-Batch-Linux-x86_64.tar.gz">دفعة
+— المراجعة 3 بعاملين مستقلين / Dual-profile bounded batch archive —
+revision 3</a> · <a
+href="https://raw.githubusercontent.com/LeaderX404/Burhan/5c28b955f26675ef421907443f579934b90f7df2/release-preview/2026-12-28-batch-r3/SHA256SUMS">matching
+checksum</a> · <a
+href="https://github.com/LeaderX404/Burhan/tree/5c28b955f26675ef421907443f579934b90f7df2/release-preview/2026-12-28-batch-r3">scope
+and receipt</a>.</p>
+<p>تضم الحزمة العامل الحسابي وعامل التفرع الشرطي الأحادي المستقل. اختر
+عاملًا واحدًا مثبت البصمة لكل دفعة؛ لا يقبل أي منهما عقود الأنواع المقيدة
+أو قاسمًا ديناميكيًا غير مؤهل. ليست بديلًا عن المترجم العام. The archive
+contains two independently tested bounded worker binaries and their
+generated sources; select one per batch. It is not the general
+compiler.</p>
+<p>بصمة حزمة الدفعة / batch SHA-256:</p>
+<p><code>249167c4e5383c4515a1a2f5ebc1aff15e7126858407f269e539f7cdf47bce10</code></p>
+<h2 id="الإصدارات-السابقة--rollback-snapshots">الإصدارات السابقة |
+Rollback snapshots</h2>
+<ul>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/0001824c698cd4f9f68984f6e3bcb3786a862750/release-preview/2026-12-28-public-r3">28
+December, compiler revision 3</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/8d6c7531af1e4bfe6e532e53c7c63b02fd285440/release-preview/2026-12-28-batch-r2">دفعة
+اختيارية — المراجعة 2 / Optional batch revision 2</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/d89565dd98886dcc839f82cd6cbfbd3986725f44/release-preview/2026-12-28-batch">دفعة
+اختياريّة — المراجعة 1 / Optional batch revision 1</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/0a18c78e2dcbe4aea9b1231fdaec7d33561cae0f/release-preview/2026-12-28-public-r2">28
+December, revision 2</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public">28
+December, revision 1</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/tree/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public">27
+December</a>.</p></li>
+<li><p><a
+href="https://github.com/LeaderX404/Burhan/blob/1ad59acc053551f3a4263d7e1b951ed47cb5db4d/release-preview/2026-12-25-public/README.md">25
+December</a>.</p></li>
+</ul>
+<p>احتفظ بملف SHA256SUMS المطابق لكل إصدار. Always retain each
+snapshot's matching checksums.</p>
+</article></main></body></html>
