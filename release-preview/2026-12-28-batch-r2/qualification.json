@@ -1,0 +1,53 @@
+{
+  "state": "qualified-merged-bounded-batch-revision-2",
+  "main_merge": "3c70f5348842c7d720c8d7b4ccbe5c1f0b81e3ab",
+  "main_tree": "568da5189f83ca35b808a6cd3aa6705c181bf8ff",
+  "integration_head": "5d2dfd8b2763c7b743381feda26003cbaea1b1f2",
+  "hosted_head_runs": {
+    "native": 52222834685,
+    "bios": 52222834754,
+    "batch": 52222834650,
+    "sovereign": 52222834713
+  },
+  "hosted_head_conclusions": "all success",
+  "post_merge_batch_run": 52240705057,
+  "post_merge_batch_conclusion": "success",
+  "post_merge_other_runs_at_preparation": {
+    "bios": {
+      "id": 52240704873,
+      "conclusion": "success"
+    },
+    "hardware": {
+      "id": 52240704851,
+      "conclusion": "success"
+    },
+    "native": {
+      "id": 52240705023,
+      "conclusion": "in_progress"
+    },
+    "sovereign": {
+      "id": 52240704983,
+      "conclusion": "in_progress"
+    }
+  },
+  "source_paths_verified": 1350,
+  "prior_batch_local_proof": "700 functions, byte-exact ELF and restoration",
+  "deterministic_exports": true,
+  "archive_bytes": 286024,
+  "archive_sha256": "8c8d2f6b178cb606ef1c3424fec56c11715c6c4bcb6d0f111ee79efa82e2da45",
+  "worker_sha256": "96a87ac863a6b8308ed1a9cb2be337325928772040333d592f9f24f4f8363c73",
+  "supervisor_sha256": "3f53d43c38ad6d8013e04e0d6b802b4a7f5e3d16f8f644343381f4e4a48a0b4a",
+  "runtime_sha256": "49fa2bca51eed3c73262c09e72f6a49396b06fe83d72b4c3be46fadd46fc87bc",
+  "relocated_verified": {
+    "stdout": [
+      5,
+      10,
+      6
+    ],
+    "restoration_byte_exact": true,
+    "all_three_clean_ELF_exact": true,
+    "four_invalid_no_executable": true,
+    "prior_example_stdout": 28
+  },
+  "scope": "Linux x86-64 bounded scalar batch, not general compiler; positive literal divmod only, signed successor unmerged"
+}
