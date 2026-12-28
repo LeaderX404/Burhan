@@ -11,6 +11,11 @@
     أرجع ق[0]+ب+ق[1]
 نهاية
 اجعل س = لينكس_اقرأ_ملف(ملف)
+# This worker admits no refinement contracts. Keep the previously proved
+# conservative remainder analysis in this closed profile, not the new
+# fixed-quotient refinement rule. The full compiler source is untouched.
+# Exact single replacement fails closed if the canonical rule changes.
+اجعل س = مرة(س،"                إن ح==ص و يسار[0]//ح==يسار[1]//ح\n                    أرجع قيد_مجال_إلى_قيد([يسار[0]%ح،يسار[1]%ح])\n                نهاية\n"،"")
 # The supervisor passes a private, digest-checked copy as argument 1.
 اجعل س = مرة(س،"اجعل زه_نواة = لينكس_اقرأ_ملف(\""+تشغيل+"\")"،"اجعل زه_نواة = لينكس_اقرأ_ملف(لينكس_وسيط(1))")
 اجعل س = مرة(س،"اجعل زب_رقم = 1\n"،"اجعل زب_رقم = 2\n")
