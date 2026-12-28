@@ -29,6 +29,24 @@ jobs:
         run: env -i PATH=/not-present ./أدوات/برهان verify-tls "$RUNNER_TEMP/burhan-tls"
       - name: Independent cryptographic and TLS interoperability checks
         run: env -i PATH=/not-present ./أدوات/برهان verify-tls-openssl /usr/bin/openssl "$RUNNER_TEMP/tls-oracle"
+  tls-deadline-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Compile the independent Burhan TLS deadline proof
+        run: |
+          test "$(uname -m)" = x86_64
+          d="$RUNNER_TEMP/tls-deadline-driver"
+          p="$RUNNER_TEMP/tls-deadline-proof"
+          mkdir "$p"
+          env -i PATH=/not-present ./أدوات/برهان build-driver "$d"
+          cat أدوات/أصلي/مضيف.برهان اختبارات/أصلي/مهلة_TLS_مستقلة.برهان > "$p/gate.برهان"
+          env -i PATH=/not-present "$d/core" < "$p/gate.برهان" > "$p/gate.hex"
+          env -i PATH=/not-present "$d/link-elf" "$p/gate.hex" "$p/gate"
+          env -i PATH=/not-present "$p/gate" "$PWD" "$p/results"
   memory-reclaim:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

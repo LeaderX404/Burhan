@@ -15,7 +15,8 @@
 إن طلب["نوع"]!="بيانات" أو طول(طلب["بايتات"])!=12
     ارفض("request")
 نهاية
-اجعل إطار = [66،82،83،49،1،0،1،0،15،0،0،0]
+اجعل بايتات = طلب["بايتات"]
+اجعل إطار = [66،82،83،49،بايتات[4]،بايتات[5]،1،0،15،0،0،0]
 إن وضع=="forged"
     اجعل إطار[8] = 99
 وإلا إن وضع=="truncated"
@@ -23,7 +24,48 @@
 وإلا إن وضع=="extra"
     أضف(إطار،0)
 نهاية
-إن وضع=="cancel"
+إن وضع=="deadline-trickle"
+    اجعل رأس = [23،3،3،0،17]
+    اجعل مرسل = 0
+    لكل ي في مدى(0،طول(رأس))
+        إن ليس شبكة_اكتب_بايتات(م،[رأس[ي]])
+            ارفض("premature failure to write")
+        نهاية
+        اجعل مرسل = مرسل+1
+        اجعل جاهز = شبكة_انتظر_جاهزية([م]،180)
+        إن جاهز==لاشيء
+            ارفض("poll")
+        نهاية
+        إن يحتوي(جاهز،م)
+            توقف
+        نهاية
+    نهاية
+    إن مرسل<2 أو مرسل>=5
+        ارفض("deadline did not interrupt header")
+    نهاية
+    اجعل نتيجة = TLS_اقرأ(م)
+    إن نتيجة["نوع"]!="خطأ"
+        ارفض("expected abrupt deadline")
+    نهاية
+وإلا إن وضع=="deadline-record"
+    # A valid session with a deliberately incomplete record. No authentication
+    # data is fabricated: the independent peer simply withholds the suffix.
+    إن ليس شبكة_اكتب_بايتات(م،[23،3،3،0،17،0])
+        ارفض("partial record")
+    نهاية
+    اجعل نتيجة = TLS_اقرأ(م)
+    إن نتيجة["نوع"]!="خطأ"
+        ارفض("expected deadline disconnect")
+    نهاية
+وإلا إن وضع=="deadline-close"
+    إن ليس TLS_أرسل(م،إطار)
+        ارفض("send")
+    نهاية
+    اجعل نتيجة = TLS_اقرأ(م)
+    إن نتيجة["نوع"]!="خطأ"
+        ارفض("expected abandonment without close")
+    نهاية
+وإلا إن وضع=="cancel" أو وضع=="deadline-invalid"
     اجعل نتيجة = TLS_اقرأ(م)
     إن نتيجة["نوع"]!="خطأ"
         ارفض("expected abrupt cancellation")

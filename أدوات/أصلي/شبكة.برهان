@@ -577,7 +577,11 @@
     نهاية
     اجعل انتهى = أد_انتظر_اختبار(طفل،5000)
     أد_يلزم(حالة==0 و انتهى،أد_وصل("authenticated negative response: "،وضع))
-    أد_توقع(خرج،أد_أضف_سطر(أد_وصل("NEGATIVE OK "،وضع)))
+    إن أد_مساوي(وضع،"deadline-ready") أو أد_مساوي(وضع،"deadline-record") أو أد_مساوي(وضع،"deadline-close") أو أد_مساوي(وضع،"deadline-invalid")
+        أد_توقع(خرج،أد_أضف_سطر(أد_وصل("DEADLINE OK "،وضع)))
+    وإلا
+        أد_توقع(خرج،أد_أضف_سطر(أد_وصل("NEGATIVE OK "،وضع)))
+    نهاية
     أد_توقع(سجل،أد_وصل(أد_أضف_سطر("READY")،أد_أضف_سطر(أد_وصل("PEER OK "،وضع))))
     أد_سطر(1،أد_وصل("PASS authenticated task negative: "،وضع))
 نهاية
@@ -594,6 +598,10 @@
     أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"extra"،مفتاح)
     أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"unclean"،مفتاح)
     أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"cancel"،مفتاح)
+    أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"deadline-ready"،مفتاح)
+    أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"deadline-record"،مفتاح)
+    أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"deadline-close"،مفتاح)
+    أد_مهام_TLS_رفض_رد(خ،نظير،عميل،"deadline-invalid"،مفتاح)
 نهاية
 
 # Analyze the actual compiler-lowered IR, never execute the analyzed application.
