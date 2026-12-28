@@ -134,6 +134,18 @@
         إن منطقة_قراءة_وعاء()
             أرجع 0
         نهاية
+    # Enumerating dictionary keys only reads the receiver and creates a
+    # fresh list. Newly allocated returned lists still cancel reclamation.
+    وإلا إن ر == 34
+        اجعل موضع = سجل(5)
+        إن موضع >= كلمة(إطار() + 12) + 4
+            اجعل ق = كلمة(موضع - 4)
+            إن منطقة_وعاء(1) أو منطقة_وعاء_قديم(ق،سجل(28))
+                إن وسم(ق) == 5
+                    أرجع 0
+                نهاية
+            نهاية
+        نهاية
     وإلا إن ر == 33 أو ر == 42
         إن منطقة_وعاء(2)
             أرجع 0

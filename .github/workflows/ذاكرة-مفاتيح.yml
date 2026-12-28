@@ -1,0 +1,53 @@
+name: Native dictionary key regions
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/ذاكرة-منطقة/**'
+      - '.github/workflows/ذاكرة-مفاتيح.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/ذاكرة-منطقة/**'
+      - '.github/workflows/ذاكرة-مفاتيح.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  region-keys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rebuild seed, verify isolated key enumeration and original identities
+        run: |
+          test "$(uname -m)" = x86_64
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          src="$PWD/اختبارات/أصلي/ذاكرة-منطقة"
+          d="$RUNNER_TEMP/region-keys"
+          mkdir "$d"
+          env -i PATH=/not-present ./أدوات/برهان build "$d/build"
+          cmp "$seed" "$d/build/seed"
+          for name in ضغط-مفاتيح مفاتيح-محلية رجوع-مفاتيح تعديل-بعد-مفاتيح; do
+            "$seed" "$src/$name.برهان" -o "$d/$name"
+            "$d/$name" > "$d/$name.out" 2> "$d/$name.err"
+            cmp "$src/$name.out" "$d/$name.out"
+            test ! -s "$d/$name.err"
+          done
+          "$seed" أدوات/أصلي/ربط_اختبار_مخصص.برهان -o "$d/link-probe"
+          "$seed" إكس86/ربط.برهان -o "$d/link-source"
+          "$d/link-source" "$PWD" > "$d/link-elf.برهان"
+          "$seed" "$d/link-elf.برهان" -o "$d/link-elf"
+          "$d/link-probe" "$d/build/تشغيل.برهان" "$src/مفاتيح-منطقة.خام.برهان" > "$d/linked.برهان"
+          "$d/build/core" < "$d/linked.برهان" > "$d/probe.hex"
+          "$d/link-elf" "$d/probe.hex" "$d/probe"
+          "$d/probe" > "$d/probe.out" 2> "$d/probe.err"
+          printf 'REGION_KEYS_OK\n' | cmp - "$d/probe.out"
+          test ! -s "$d/probe.err"

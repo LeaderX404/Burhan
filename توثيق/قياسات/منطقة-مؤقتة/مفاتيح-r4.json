@@ -1,0 +1,142 @@
+{
+  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "warmup_rep": 0,
+  "summary": {
+    "r4": {
+      "seconds": 0.35918070600018837,
+      "peak_kib": 65280.0
+    },
+    "candidate": {
+      "seconds": 0.23828600349952467,
+      "peak_kib": 8348.0
+    }
+  },
+  "trials": [
+    {
+      "case": "r4",
+      "rep": 0,
+      "seconds": 0.5424074690017733,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 0,
+      "seconds": 0.42702853700029664,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 1,
+      "seconds": 0.22596159599925159,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 1,
+      "seconds": 0.5438738299999386,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 2,
+      "seconds": 0.42496054300136166,
+      "peak_kib": 65152,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 2,
+      "seconds": 0.24242578600387787,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 3,
+      "seconds": 0.23859791900031269,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 3,
+      "seconds": 0.5486307910032338,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 4,
+      "seconds": 0.2934008689990151,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 4,
+      "seconds": 0.2791901250020601,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 5,
+      "seconds": 0.22753894100605976,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 5,
+      "seconds": 0.28773485599958804,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "r4",
+      "rep": 6,
+      "seconds": 0.25764522700046655,
+      "peak_kib": 65280,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    },
+    {
+      "case": "candidate",
+      "rep": 6,
+      "seconds": 0.23797408799873665,
+      "peak_kib": 8348,
+      "exit": 0,
+      "stdout": "16390000\n5\n",
+      "stderr": ""
+    }
+  ]
+}
