@@ -36,6 +36,8 @@ jobs:
           env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" cpu
           env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" vector
           env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-test" matrix
+          "$PWD/لينكس/إكس86_64/بذرة1" حزم_مضمنة/عتاد/اختبار_دقة_جدولة.برهان -o "$RUNNER_TEMP/precision-selection-test"
+          env -i PATH=/not-present /usr/bin/timeout 180 "$RUNNER_TEMP/precision-selection-test"
       - name: Require independent Vulkan SPIR-V validation (not dispatch)
         run: |
           sudo apt-get update
@@ -255,3 +257,4 @@ jobs:
           reject H211 "$d/adapter" "$f/g0-n2.job"
           reject H231 "$d/npu" "$f/g0-n2.job" --precision-npu
           timeout 180 "$RUNNER_TEMP/precision-test" verify "$f"
+          timeout 180 "$RUNNER_TEMP/precision-test" verify-select "$f"

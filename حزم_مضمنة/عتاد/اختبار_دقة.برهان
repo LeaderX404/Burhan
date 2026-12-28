@@ -1,4 +1,4 @@
-استورد "دقة_بروتوكول.برهان"
+استورد "دقة_جدولة.برهان"
 
 دالة يلزم_دقة(شرط،رسالة)
     إن ليس شرط
@@ -215,6 +215,52 @@
     نهاية
     اطبع "PASS: "+نص(عد)+" verified typed node receipts (including mixed replay)"
 نهاية
+# Replay actual separately observed software provider receipts through the
+# typed selector. Durations below are intentionally fixed policy fixtures,
+# NOT measurements of these adapters or evidence of device performance.
+دالة تحقق_اختيار_دقة(وجهة)
+    اجعل رسوم = رسوم_دقة()
+    اجعل عد = 0
+    لكل رقم_رسم في مدى(0،طول(رسوم))
+        اجعل ر = رسوم[رقم_رسم]
+        اجعل مرجع = عتاد_دقة_نفذ(ر،"CPU")
+        اجعل خطة = عتاد_دقة_جهز(ر)
+        اجعل مرشحون = []
+        اجعل رقم = 0
+        لكل نمط في ["CPU"،"اختبار_برمجي"،"اختبار_CPU"،"مختلط"]
+            اجعل مسارات = []
+            اجعل إيصالات = []
+            لكل ي في مدى(0،طول(ر))
+                اجعل مسار = "CPU"
+                اجعل وصل = ""
+                إن نمط!="CPU" و خطة["طلبات"][ي]!=""
+                    اجعل مسار = نمط
+                    إن نمط=="مختلط"
+                        اجعل مسار = "اختبار_برمجي"
+                        إن ي%2==0
+                            اجعل مسار = "اختبار_CPU"
+                        نهاية
+                    نهاية
+                    اجعل طرف = ".gpu"
+                    إن مسار=="اختبار_CPU"
+                        اجعل طرف = ".npu"
+                    نهاية
+                    اجعل وصل = لينكس_اقرأ_ملف(اسم_دقة(وجهة،رقم_رسم،ي)+طرف)
+                    اجعل عد = عد+1
+                نهاية
+                أضف(مسارات،مسار)
+                أضف(إيصالات،وصل)
+            نهاية
+            اجعل زمن = 40-رقم*10
+            أضف(مرشحون،{"اسم":نمط،"مسارات":مسارات،"إيصالات":إيصالات،"عينات":[زمن+1،زمن-1،زمن]})
+            اجعل رقم = رقم+1
+        نهاية
+        اجعل ن = عتاد_دقة_اختر(ر،مرشحون،"اختبار")
+        يلزم_دقة(ن["نجاح"] و ن["اسم"]=="مختلط" و ن["وسيط_مبلغ"]==10 و عتاد_شكلان(ن["نتيجة"]["قيم"]،مرجع["قيم"])،"typed selection actual provider receipts")
+        يلزم_دقة(ليس عتاد_دقة_اختر(ر،مرشحون،"فيزيائي")["نجاح"]،"typed selection physical refusal")
+    نهاية
+    اطبع في سطر "PASS P4 selection replay: "+نص(عد)+" verified typed receipt slots; fixture durations only"
+نهاية
 # Separate runs avoid spending the VM's general step budget on unrelated
 # fixtures before the pressure test. The graph arithmetic contract is unchanged.
 دالة ضغط_دقة(وضع)
@@ -243,10 +289,12 @@
     إنشاء_دقة(لينكس_وسيط(2))
 وإلا إن وضع=="verify"
     تحقق_دقة(لينكس_وسيط(2))
+وإلا إن وضع=="verify-select"
+    تحقق_اختيار_دقة(لينكس_وسيط(2))
 وإلا إن وضع=="cpu"
     اختبارات_عددية()
 وإلا إن وضع=="matrix" أو وضع=="vector"
     ضغط_دقة(وضع)
 وإلا
-    ارفض("cpu | matrix | vector | create DIR | verify DIR")
+    ارفض("cpu | matrix | vector | create DIR | verify DIR | verify-select DIR")
 نهاية
