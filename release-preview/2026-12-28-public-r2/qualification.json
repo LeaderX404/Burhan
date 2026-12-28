@@ -1,0 +1,52 @@
+{
+  "state": "qualified-merged-release",
+  "main_merge": "bce4d9fbe51143fe753a6605ce0e9db19b836f99",
+  "main_merge_tree": "94f865f8837f346db1a0c9ea2ab9a929a5063cb5",
+  "integration_head": "a64731b1928d0590a26ef8f5bd26c81287ea73e8",
+  "previous_main": "fc7d2e21ecf95788128eb931ca50c3b52eca426e",
+  "hosted_runs": {
+    "native": 52219435158,
+    "bios": 52219435145,
+    "hardware": 52219435152,
+    "batch": 52219435153,
+    "sovereign": 52219435148
+  },
+  "hosted_head_conclusions": "all success",
+  "post_merge_runs": {
+    "native": 52230164433,
+    "bios": 52230164459,
+    "hardware": 52230164497,
+    "batch": 52230164384,
+    "sovereign": 52230164462,
+    "status_at_preparation": "in_progress"
+  },
+  "local_evidence": {
+    "deterministic_archives": true,
+    "source_paths_verified": 1342,
+    "natural_stdout": "150",
+    "identity_positive_stdout": "5",
+    "identity_open_stdout": "4",
+    "equality_R002_no_executable": true,
+    "native_release_verification": "passed",
+    "direct_cross_cases": 48,
+    "prior_cases_unchanged": 286,
+    "independent_oracle_outcomes": 50960,
+    "source_package_bytes": 97477,
+    "source_package_limit": 98304
+  },
+  "scope": {
+    "native_starter": "Linux x86-64",
+    "Windows_WSL_qualified": false,
+    "physical_GPU_NPU_qualified": false
+  },
+  "archives": {
+    "Burhan-Linux-x86_64.tar.gz": {
+      "sha256": "5c29da323746dc331952da6628cbfc4b2ea3986ca444d64ab463736c919f9466",
+      "bytes": 251742
+    },
+    "Burhan-Source.tar.gz": {
+      "sha256": "6f797b7353f126df101f314625ac2d47c48155c669d3947300a97a1a3d0ab9a9",
+      "bytes": 9716916
+    }
+  }
+}
