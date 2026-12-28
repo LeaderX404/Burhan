@@ -12,11 +12,12 @@
 
 ## جرّبها في 30 ثانية | Try it in 30 seconds
 
-نزّل [حزمة Linux x86-64](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/Burhan-Linux-x86_64.tar.gz) و[SHA256SUMS](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/SHA256SUMS) لإصدار 27 ديسمبر 2026، ثم نفّذ من مجلد التنزيل:
+نزّل [حزمة Linux x86-64](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/Burhan-Linux-x86_64.tar.gz) و[SHA256SUMS](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/SHA256SUMS) لإصدار 28 ديسمبر 2026، ثم نفّذ من مجلد التنزيل:
 
 ```sh
 grep -F '  Burhan-Linux-x86_64.tar.gz' SHA256SUMS | sha256sum -c - &&
-tar -xzf Burhan-Linux-x86_64.tar.gz &&
+mkdir Burhan-Linux-x86_64 &&
+tar -xzf Burhan-Linux-x86_64.tar.gz -C Burhan-Linux-x86_64 &&
 cd Burhan-Linux-x86_64 &&
 sha256sum -c SHA256SUMS &&
 cat > طبيعي.برهان <<'BURHAN' &&
@@ -29,7 +30,7 @@ BURHAN
 
 **النتيجة / Output:** `150`
 
-لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة مؤهلة على Linux x86-64؛ لم تُؤهّل على Windows/WSL. [المصدر الكامل](https://raw.githubusercontent.com/LeaderX404/Burhan/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public/Burhan-Source.tar.gz) · [سجل التأهيل](https://github.com/LeaderX404/Burhan/tree/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public) · [حزمة 25 ديسمبر السابقة](release-preview/2026-12-25-public/README.md).
+لا يلزم Rust أو Node أو اتصال بالشبكة **بعد التنزيل**. الحزمة مؤهلة على Linux x86-64؛ لم تُؤهّل على Windows/WSL. [المصدر الكامل](https://raw.githubusercontent.com/LeaderX404/Burhan/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public/Burhan-Source.tar.gz) · [سجل التأهيل](https://github.com/LeaderX404/Burhan/tree/853d22a82bccd9208f220d027c05341ff5e19396/release-preview/2026-12-28-public) · [حزمة 27 ديسمبر السابقة](https://github.com/LeaderX404/Burhan/tree/5906952ed12f54f67afd09e5c8fdae9d2e30a194/release-preview/2026-12-27-public) · [حزمة 25 ديسمبر السابقة](release-preview/2026-12-25-public/README.md).
 
 ## المعمارية والقدرات | Architecture & capabilities
 
