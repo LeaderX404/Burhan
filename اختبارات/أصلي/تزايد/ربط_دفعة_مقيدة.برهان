@@ -15,7 +15,10 @@
 اجعل س = مرة(س،"اجعل زه_نواة = لينكس_اقرأ_ملف(\""+تشغيل+"\")"،"اجعل زه_نواة = لينكس_اقرأ_ملف(لينكس_وسيط(1))")
 اجعل س = مرة(س،"اجعل زب_رقم = 1\n"،"اجعل زب_رقم = 2\n")
 # Standalone closed grammar only: no imports, effects or external IR.
-اجعل س = مرة(س،"    اجعل زق_محاولة = زق_حاول(زق_أسطر)"،"    اجعل زق_محاولة = زق_حاول(زق_أسطر)\n    إن ليس زق_محاولة[0] و ليس زق_قالب(زق_أسطر)[0]\n        ارفض(\"outside the proven scalar batch grammar\")\n    نهاية")
+اجعل س = مرة(س،"    اجعل زق_محاولة = زق_حاول(زق_أسطر)"،"    اجعل زق_محاولة = زق_حاول(زق_أسطر)\n    اجعل زق_قالب_بارد = [باطل،{}]\n    إن ليس زق_محاولة[0]\n        اجعل زق_قالب_بارد = زق_قالب(زق_أسطر)\n        إن ليس زق_قالب_بارد[0]\n            ارفض(\"outside the proven scalar batch grammar\")\n        نهاية\n    نهاية")
+# Cold proof is computed from the same private snapshot before the compiler;
+# preserve the independent compiler-IR binding and all refusal checks.
+اجعل س = مرة(س،"اجعل زق_مواقع = زق_حفظ(زق_أسطر،شيفرة)"،"اجعل زق_مواقع = زق_حفظ_بقالب(زق_أسطر،شيفرة،زق_قالب_بارد)")
 # Only ELF is an output of this standalone worker. IR and BRHAPP1 stay in
 # memory; their independent canonical checks are still performed.
 اجعل س = مرة(س،"        لينكس_أنشئ_ثنائي(زب_مخرج،لينكس_سداسي(صل(شيفرة،\"\\n\")+\"\\n\")،384)\n"،"")
