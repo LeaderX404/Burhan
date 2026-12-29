@@ -81,5 +81,17 @@ jobs:
           if scope "$p/nine" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" > "$p/nine.out" 2> "$p/nine.err"; then exit 1; fi
           if scope "$p/three" "$f/قصير.برهان" "$f/قصير.برهان" > "$p/existing.out" 2> "$p/existing.err"; then exit 1; fi
           test ! -e "$p/one" && test ! -e "$p/nine"
+          values() { clean "$p/a/scope" --values "$root" "$@"; }
+          values "$p/join-four" "$f/طويل.برهان" "$f/قصير.برهان" "$f/قيمة-سالبة.برهان" "$f/قيمة-صفر.برهان" > "$p/values-four.out"
+          values "$p/join-eight" "$f/طويل.برهان" "$f/قصير.برهان" "$f/قيمة-سالبة.برهان" "$f/قيمة-صفر.برهان" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" "$f/قصير.برهان" "$f/طويل.برهان" > "$p/values-eight.out"
+          values "$p/join-two" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" > "$p/values-two.out"
+          for n in قيمة-نص قيمة-متعددة قيمة-غائبة قيمة-دون-سطر; do
+            if values "$p/join-run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/join-$n.out" 2> "$p/join-$n.err"; then exit 1; fi
+            test ! -s "$p/join-$n.out"
+          done
+          if values "$p/join-fail" "$f/قصير.برهان" "$f/فشل.برهان" > "$p/join-failed.out" 2> "$p/join-failed.err"; then exit 1; fi
+          test ! -s "$p/join-failed.out"
+          if clean "$p/a/scope" > "$p/no-argv.out" 2> "$p/no-argv.err"; then exit 1; fi
+          test ! -s "$p/no-argv.out"
           compile "$f/تحقق.برهان" "$p/oracle"
           clean "$p/oracle" "$p"
