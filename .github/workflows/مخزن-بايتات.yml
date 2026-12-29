@@ -1,0 +1,51 @@
+name: Native byte buffers and reusable stdin
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/مخزن-بايتات.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/مخزن-بايتات.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  raw-buffer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify rebuilt seed and buffer contracts
+        run: |
+          set -eu
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          src="$PWD/اختبارات/أصلي/مخزن-بايتات"
+          d="$RUNNER_TEMP/raw-buffer"
+          mkdir "$d"
+          env -i PATH=/not-present ./أدوات/برهان build "$d/build"
+          cmp "$seed" "$d/build/seed"
+          for n in سلوك قديم حد قيمة سداسي تدفق سعة عدد مدخل-كبير; do
+            "$seed" "$src/$n.برهان" -o "$d/$n"
+          done
+          "$d/سلوك" > "$d/result"
+          printf 'RAW_BUFFER_OK\n' | cmp - "$d/result"
+          for pair in قديم:B001 حد:B006 قيمة:B008 سداسي:سداسي سعة:B002 عدد:B005; do
+            n=${pair%:*}
+            expected=${pair#*:}
+            if "$d/$n" > "$d/out" 2> "$d/err"; then exit 1; fi
+            grep -F "$expected" "$d/err"
+          done
+          awk 'BEGIN {for(i=0;i<640;i++){for(j=0;j<8192;j++)printf "%s",i?"b":"a";printf "\n"};printf "tail"}' > "$d/input"
+          "$d/تدفق" < "$d/input" > "$d/result"
+          printf 'STREAM_WINDOW_OK\n' | cmp - "$d/result"
+          head -c 4194305 /dev/zero | tr '\000' 'x' > "$d/oversize"
+          if "$d/مدخل-كبير" < "$d/oversize" > "$d/out" 2> "$d/err"; then exit 1; fi
+          grep -F 'المدخل كبير جدا' "$d/err"

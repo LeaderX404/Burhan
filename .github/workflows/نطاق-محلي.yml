@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'تطبيقات/جدولة.برهان'
+      - 'تطبيقات/نداءات_محلية.برهان'
       - 'أدوات/أصلي/*نطاق*.برهان'
       - 'أدوات/أصلي/مضيف.برهان'
       - 'أدوات/برهان'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'تطبيقات/جدولة.برهان'
+      - 'تطبيقات/نداءات_محلية.برهان'
       - 'أدوات/أصلي/*نطاق*.برهان'
       - 'أدوات/أصلي/مضيف.برهان'
       - 'أدوات/برهان'
@@ -106,5 +108,45 @@ jobs:
           test ! -s "$p/division-float.out"
           if clean "$p/division/scheduler" "$p/division/task-1" 1234 "$p/division/task-2" 1235 > "$p/division-legacy.out" 2> "$p/division-legacy.err"; then exit 1; fi
           test ! -s "$p/division-legacy.out"
+          calls() { clean "$p/a/scope" --calls "$root" "$@"; }
+          c="$f/نداءات"
+          calls "$p/calls-eight" "$c/وحدة.برهان" "$c/ثمانية.نداءات" > "$p/calls-eight.out"
+          calls "$p/calls-two" "$c/وحدة.برهان" "$c/اثنان.نداءات" > "$p/calls-two.out"
+          for n in فشل مجهول وسائط أثر; do
+            unit=وحدة
+            if test "$n" = أثر; then unit=أثر; fi
+            if calls "$p/calls-run-$n" "$c/$unit.برهان" "$c/$n.نداءات" > "$p/calls-$n.out" 2> "$p/calls-$n.err"; then exit 1; fi
+            test ! -s "$p/calls-$n.out"
+          done
+          for n in بتر فراغ إضافة حد زيادة تسعة; do
+            if calls "$p/calls-run-$n" "$c/وحدة.برهان" "$c/$n.نداءات" > "$p/calls-$n.out" 2> "$p/calls-$n.err"; then exit 1; fi
+            test ! -s "$p/calls-$n.out"
+            test ! -e "$p/calls-run-$n/module.برهان"
+            test ! -e "$p/calls-run-$n/call-1.برهان"
+          done
+          if calls "$p/calls-eight" "$c/وحدة.برهان" "$c/اثنان.نداءات" > "$p/calls-existing.out" 2> "$p/calls-existing.err"; then exit 1; fi
+          test ! -s "$p/calls-existing.out"
+          parallel() { clean "$p/a/scope" --parallel-values "$root" "$@"; }
+          parallel "$p/parallel-eight" "$f/طويل.برهان" "$f/قصير.برهان" "$f/قيمة-سالبة.برهان" "$f/قيمة-صفر.برهان" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" "$f/قصير.برهان" "$f/طويل.برهان" > "$p/parallel-eight.out"
+          parallel "$p/parallel-two" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" > "$p/parallel-two.out"
+          parallel "$p/parallel-division" "$f/قسمة-1.برهان" "$f/قسمة-2.برهان" "$f/قسمة-3.برهان" "$f/قسمة-4.برهان" "$f/قسمة-5.برهان" "$f/قسمة-6.برهان" "$f/قسمة-7.برهان" "$f/قسمة-8.برهان" > "$p/parallel-division.out"
+          clean "$p/a/scope" --parallel-calls "$root" "$p/parallel-calls" "$c/وحدة.برهان" "$c/ثمانية.نداءات" > "$p/parallel-calls.out"
+          for n in فشل وقود خدمة-غير-محلية قسمة-صفر قيمة-نص قيمة-دون-سطر; do
+            if parallel "$p/parallel-run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/parallel-$n.out" 2> "$p/parallel-$n.err"; then exit 1; fi
+            test ! -s "$p/parallel-$n.out"
+            test ! -e "$p/parallel-run-$n/workers-ready"
+            test -z "$(find "$p/parallel-run-$n" -maxdepth 1 -name 'value-*' -print)"
+          done
+          if parallel "$p/parallel-siblings" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/فشل.برهان" > "$p/parallel-siblings.out" 2> "$p/parallel-siblings.err"; then exit 1; fi
+          test ! -s "$p/parallel-siblings.out"
+          test ! -e "$p/parallel-siblings/workers-ready"
+          test -z "$(find "$p/parallel-siblings" -maxdepth 1 -name 'value-*' -print)"
+          for n in eight two division calls; do
+            test -z "$(find "$p/parallel-$n" -maxdepth 1 -name 'value-*' -print)"
+          done
+          clean "$p/parallel-two/scheduler" --local-check "$p/parallel-two/task-1" "$p/parallel-two/task-2" > "$p/parallel-check.out"
+          if clean "$p/parallel-two/scheduler" --local-single "$p/parallel-two/task-1" "$p/parallel-two/task-2" > "$p/parallel-single-bad.out" 2> "$p/parallel-single-bad.err"; then exit 1; fi
+          test ! -s "$p/parallel-check.out"
+          test ! -s "$p/parallel-single-bad.out"
           compile "$f/تحقق.برهان" "$p/oracle"
           clean "$p/oracle" "$p"
