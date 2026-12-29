@@ -1,0 +1,53 @@
+name: Native long-run live values
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/ذاكرة-حية/**'
+      - '.github/workflows/ذاكرة-حية.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'اختبارات/أصلي/ذاكرة-حية/**'
+      - '.github/workflows/ذاكرة-حية.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-values:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Rebuild and exercise guarded long-run profile
+        run: |
+          set -eu
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          src="$PWD/اختبارات/أصلي/ذاكرة-حية"
+          d="$RUNNER_TEMP/live-values"
+          mkdir "$d"
+          env -i PATH=/not-present ./أدوات/برهان build "$d/build"
+          cmp "$seed" "$d/build/seed"
+          "$seed" "$src/ضغط.برهان" -o "$d/pressure" --fuel-blocks 100
+          "$d/pressure" > "$d/out" 2> "$d/err"
+          cmp "$src/ضغط.out" "$d/out"
+          test ! -s "$d/err"
+          "$seed" "$src/رفض.برهان" -o "$d/refuse" --fuel-blocks 100
+          if "$d/refuse" > "$d/out" 2> "$d/err"; then exit 1; fi
+          grep -F 'G006:' "$d/err"
+          "$seed" "$src/وقود.برهان" -o "$d/default"
+          if "$d/default" > "$d/out" 2> "$d/err"; then exit 1; fi
+          grep -F 'تجاوز حد خطوات التنفيذ' "$d/err"
+          "$seed" "$src/وقود.برهان" -o "$d/long" --fuel-blocks 4
+          "$d/long" > "$d/out" 2> "$d/err"
+          printf '12498500\n' | cmp - "$d/out"
+          test ! -s "$d/err"
+          for value in 0 1001 -1 1.0 01 abc; do
+            if "$seed" "$src/وقود.برهان" -o "$d/bad-$value" --fuel-blocks "$value" > "$d/out" 2> "$d/err"; then exit 1; fi
+            test ! -e "$d/bad-$value"
+            grep -F -- '--fuel-blocks 1..1000' "$d/err"
+          done
