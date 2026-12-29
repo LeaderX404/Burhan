@@ -1,0 +1,85 @@
+name: Burhan bounded local source scopes
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'تطبيقات/جدولة.برهان'
+      - 'أدوات/أصلي/*نطاق*.برهان'
+      - 'أدوات/أصلي/مضيف.برهان'
+      - 'أدوات/برهان'
+      - 'لينكس/إكس86_64/**'
+      - 'إكس86/ربط.برهان'
+      - 'اختبارات/آثار/نطاق-محلي/**'
+      - '.github/workflows/نطاق-محلي.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'تطبيقات/جدولة.برهان'
+      - 'أدوات/أصلي/*نطاق*.برهان'
+      - 'أدوات/أصلي/مضيف.برهان'
+      - 'أدوات/برهان'
+      - 'لينكس/إكس86_64/**'
+      - 'إكس86/ربط.برهان'
+      - 'اختبارات/آثار/نطاق-محلي/**'
+      - '.github/workflows/نطاق-محلي.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Deterministic source-only local build and acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          p="$RUNNER_TEMP/burhan-local-scope"
+          f="$root/اختبارات/آثار/نطاق-محلي"
+          mkdir "$p" "$p/bounds"
+          clean() { env -i PATH=/not-present "$@"; }
+          compile() { clean "$root/أدوات/برهان" --root "$root" compile "$1" "$2" >/dev/null; }
+          for d in a b; do
+            k="$p/$d"
+            mkdir "$k"
+            compile "$root/لينكس/إكس86_64/ربط_نواة.برهان" "$k/link-core"
+            clean "$k/link-core" "$root" > "$k/core.برهان"
+            compile "$k/core.برهان" "$k/core"
+            compile "$root/أدوات/أصلي/ربط_نطاق.برهان" "$k/link-scope"
+            clean "$k/link-scope" "$root" "$root/أدوات/أصلي/نطاق_محلي.برهان" > "$k/scope.برهان"
+            clean "$k/core" < "$k/scope.برهان" > "$k/scope.hex"
+            compile "$root/إكس86/ربط.برهان" "$k/link-source"
+            clean "$k/link-source" "$root" > "$k/link-elf.برهان"
+            compile "$k/link-elf.برهان" "$k/link-elf"
+            clean "$k/link-elf" "$k/scope.hex" "$k/scope"
+          done
+          cmp "$p/a/scope" "$p/b/scope"
+          scope() { clean "$p/a/scope" "$root" "$@"; }
+          scope "$p/three" "$f/حساب-مرجعي.برهان" "$f/حساب-مغاير.برهان" "$f/حساب-مرجعي.برهان" > "$p/context-ok.out"
+          scope "$p/two" "$f/قصير.برهان" "$f/طويل.برهان" > "$p/legacy-context.out"
+          # Compatibility path: purely arithmetic tasks, no socket use.
+          clean "$p/two/scheduler" "$p/two/task-1" 1234 "$p/two/task-2" 1235 > "$p/legacy.out"
+          cmp "$p/legacy-context.out" "$p/legacy.out"
+          scope "$p/eight" "$f/حساب-مرجعي.برهان" "$f/حساب-مغاير.برهان" "$f/حساب-مرجعي.برهان" "$f/حساب-مغاير.برهان" "$f/حساب-مرجعي.برهان" "$f/حساب-مغاير.برهان" "$f/حساب-مرجعي.برهان" "$f/حساب-مغاير.برهان" > "$p/eight.out"
+          for n in فشل وقود وسيط خدمة-غير-محلية; do
+            if scope "$p/run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/$n.out" 2> "$p/$n.err"; then exit 1; fi
+            test ! -s "$p/$n.out"
+          done
+          for n in عمق-62 خرج-64; do
+            scope "$p/run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/bounds/$n.out"
+          done
+          for n in عمق-63 خرج-65; do
+            if scope "$p/run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/bounds/$n.out" 2> "$p/bounds/$n.err"; then exit 1; fi
+            test ! -s "$p/bounds/$n.out"
+          done
+          if scope "$p/bad" "$f/قصير.برهان" "$f/باطل.برهان" > "$p/bad.out" 2> "$p/bad.err"; then exit 1; fi
+          if scope "$p/one" "$f/قصير.برهان" > "$p/one.out" 2> "$p/one.err"; then exit 1; fi
+          if scope "$p/nine" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" "$f/قصير.برهان" > "$p/nine.out" 2> "$p/nine.err"; then exit 1; fi
+          if scope "$p/three" "$f/قصير.برهان" "$f/قصير.برهان" > "$p/existing.out" 2> "$p/existing.err"; then exit 1; fi
+          test ! -e "$p/one" && test ! -e "$p/nine"
+          compile "$f/تحقق.برهان" "$p/oracle"
+          clean "$p/oracle" "$p"
