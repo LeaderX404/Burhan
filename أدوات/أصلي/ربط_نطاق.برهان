@@ -1,0 +1,6 @@
+# Compose the existing host primitives with one explicit local-scope entry.
+اجعل جذر = لينكس_وسيط(1)
+اجعل مصدر = لينكس_وسيط(2)
+اطبع لينكس_اقرأ_ملف(جذر + "/أدوات/أصلي/مضيف.برهان")
+اطبع "\n"
+اطبع لينكس_اقرأ_ملف(مصدر)
