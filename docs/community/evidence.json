@@ -1,0 +1,43 @@
+{
+  "repository": "LeaderX404/Burhan",
+  "source_commit": "eaaae2811091c5145b3f0821bd7ccca7253060f1",
+  "compiler_commit": "cdadecf1bc124ecdddf6f28470899af624535706",
+  "compiler_sha256": "16d627c60867ff7ec81e03c5dedc99fb6000cf25a22d0ee1bfc8cb3b3978dcae",
+  "platform": "Linux x86-64",
+  "repeat_build_and_stdout_match": true,
+  "cases": [
+    {
+      "id": 1,
+      "title": "مرحبًا بالعالم",
+      "source": "اطبع_سطر \"مرحبًا بالعالم\"\n",
+      "stdout": "مرحبًا بالعالم\n",
+      "source_file": "examples/01.برهان",
+      "output_file": "examples/01.stdout.txt",
+      "source_sha256": "1d8b704510e703d72b0f2fde4fed809f4f3e6f9370efd5873225ecca3d5991a6",
+      "output_sha256": "d03b69bee63601899a3c343fa245e3a64d6823847e608f82f06026cbb118744a",
+      "elf_sha256": "ba63de083e8a74f36da1ab4442d551438181cfc832559ad7603524573f898617"
+    },
+    {
+      "id": 2,
+      "title": "حساب السعر",
+      "source": "اجعل سعر = 50\nاجعل عدد = 3\nاطبع_سطر سعر * عدد\n",
+      "stdout": "150\n",
+      "source_file": "examples/02.برهان",
+      "output_file": "examples/02.stdout.txt",
+      "source_sha256": "a2130f0c9c70cb9c42f1d05c7c8f39bc326d4aff05fc59f284a3765764abc828",
+      "output_sha256": "9a7f91a861f59c0cb27f0af9323d158fdab7740d5e3c8016a60f4b04c0fc41e0",
+      "elf_sha256": "a6efd4d8eda265404290ffbc1ad8dfd4e316164b6627ff22aab9ab52e3984d65"
+    },
+    {
+      "id": 3,
+      "title": "دالة وحلقة",
+      "source": "دالة مجموع(عدد)\n    اجعل نتيجة = 0\n    طالما عدد > 0\n        اجعل نتيجة = نتيجة + عدد\n        اجعل عدد = عدد - 1\n    نهاية\n    أرجع نتيجة\nنهاية\nاطبع_سطر مجموع(5)\n",
+      "stdout": "15\n",
+      "source_file": "examples/03.برهان",
+      "output_file": "examples/03.stdout.txt",
+      "source_sha256": "8e2c77b1cd885d1f5f6e8cf96b2ab4a0aff1251cf2d86b23f76945fd05214933",
+      "output_sha256": "238903180cc104ec2c5d8b3f20c5bc61b389ec0a967df8cc208cdc7cd454174f",
+      "elf_sha256": "34b4f6b5308bae8e70becfe6c1084b62a5e3774606e5e455f11b74487ca262dd"
+    }
+  ]
+}
