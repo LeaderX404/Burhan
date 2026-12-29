@@ -1,4 +1,4 @@
-name: Native dictionary key regions
+name: Native bounded container regions
 on:
   push:
     branches: [main]
@@ -35,7 +35,7 @@ jobs:
           mkdir "$d"
           env -i PATH=/not-present ./أدوات/برهان build "$d/build"
           cmp "$seed" "$d/build/seed"
-          for name in ضغط-مفاتيح مفاتيح-محلية رجوع-مفاتيح تعديل-بعد-مفاتيح; do
+          for name in ضغط-مفاتيح مفاتيح-محلية رجوع-مفاتيح تعديل-بعد-مفاتيح ضغط-ترتيب ترتيب-راجع ضغط-ترقية-قائمة ترقية-سلوك; do
             "$seed" "$src/$name.برهان" -o "$d/$name"
             "$d/$name" > "$d/$name.out" 2> "$d/$name.err"
             cmp "$src/$name.out" "$d/$name.out"
@@ -51,3 +51,15 @@ jobs:
           "$d/probe" > "$d/probe.out" 2> "$d/probe.err"
           printf 'REGION_KEYS_OK\n' | cmp - "$d/probe.out"
           test ! -s "$d/probe.err"
+          "$d/link-probe" "$d/build/تشغيل.برهان" "$src/ترتيب-منطقة.خام.برهان" > "$d/sort-linked.برهان"
+          "$d/build/core" < "$d/sort-linked.برهان" > "$d/sort-probe.hex"
+          "$d/link-elf" "$d/sort-probe.hex" "$d/sort-probe"
+          "$d/sort-probe" > "$d/sort-probe.out" 2> "$d/sort-probe.err"
+          printf 'REGION_SORT_OK\n' | cmp - "$d/sort-probe.out"
+          test ! -s "$d/sort-probe.err"
+          "$d/link-probe" "$d/build/تشغيل.برهان" "$src/ترقية-قائمة.خام.برهان" > "$d/promote-linked.برهان"
+          "$d/build/core" < "$d/promote-linked.برهان" > "$d/promote-probe.hex"
+          "$d/link-elf" "$d/promote-probe.hex" "$d/promote-probe"
+          "$d/promote-probe" > "$d/promote-probe.out" 2> "$d/promote-probe.err"
+          printf 'REGION_LIST_PROMOTE_OK\n' | cmp - "$d/promote-probe.out"
+          test ! -s "$d/promote-probe.err"

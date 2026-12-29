@@ -134,14 +134,14 @@
         إن منطقة_قراءة_وعاء()
             أرجع 0
         نهاية
-    # Enumerating dictionary keys only reads the receiver and creates a
-    # fresh list. Newly allocated returned lists still cancel reclamation.
-    وإلا إن ر == 34
+    # Keys and sort both use مرتبة: read the receiver, write a fresh list.
+    # Newly allocated returned lists still cancel reclamation.
+    وإلا إن ر == 34 أو ر == 43
         اجعل موضع = سجل(5)
         إن موضع >= كلمة(إطار() + 12) + 4
             اجعل ق = كلمة(موضع - 4)
             إن منطقة_وعاء(1) أو منطقة_وعاء_قديم(ق،سجل(28))
-                إن وسم(ق) == 5
+                إن (ر == 34 و وسم(ق) == 5) أو (ر == 43 و وسم(ق) == 4)
                     أرجع 0
                 نهاية
             نهاية
@@ -244,6 +244,72 @@
         اجعل عمق = عمق + 1
     نهاية
 نهاية
+# An old immutable scalar is safe to preserve by identity. For text, the
+# exact contiguous bytes including terminator must precede the region mark.
+دالة منطقة_قيمة_قديمة_ثابتة(ق،حد)
+    إن ق == 0 أو ق == 536871040 أو ق == 536871056
+        أرجع 1
+    نهاية
+    إن ق < 536871168 أو ق > حد - 16
+        أرجع 0
+    نهاية
+    اجعل نوع = وسم(ق)
+    إن نوع == 2 أو نوع == 6
+        أرجع 1
+    نهاية
+    إن نوع != 3
+        أرجع 0
+    نهاية
+    اجعل ن = حجم(ق)
+    اجعل ب = بيانات(ق)
+    أرجع ب == ق + 16 و ب < حد و ن >= 0 و ن <= 4194304 و ن <= حد - ب - 1
+نهاية
+
+# Move only an independently allocated flat list whose live payload consists
+# entirely of old immutable values. No new/nested mutable values are moved.
+# On any uncertain shape, leave allocation intact and let the caller revoke.
+دالة منطقة_ترقية_قائمة(س،حد،موضع)
+    اجعل نهاية_قديمة = سجل(0)
+    إن س < حد أو س > نهاية_قديمة - 16 أو وسم(س) != 4
+        أرجع 0
+    نهاية
+    اجعل ن = حجم(س)
+    اجعل سعة = كلمة(س + 12)
+    إن ن < 0 أو ن > 4096 أو سعة < ن
+        أرجع 0
+    نهاية
+    اجعل ب = بيانات(س)
+    إن ن > 0
+        إن ب < س + 16 أو ب > نهاية_قديمة أو سعة > (نهاية_قديمة - ب) // 4
+            أرجع 0
+        نهاية
+        اجعل ي = 0
+        طالما ي < ن
+            إن ليس منطقة_قيمة_قديمة_ثابتة(كلمة(ب + ي * 4)،حد)
+                أرجع 0
+            نهاية
+            اجعل ي = ي + 1
+        نهاية
+    نهاية
+    اجعل حفظ = حد + 16 + ن * 4
+    منطقة_مسح_أطر(حد)
+    # Copy the backing down before overwriting any header.
+    إن ن > 0
+        انسخ(حد + 16، ب، ن * 4)
+    نهاية
+    ضع(حد،4)
+    ضع(حد + 4،ن)
+    ضع(حد + 8،0)
+    إن ن > 0
+        ضع(حد + 8،حد + 16)
+    نهاية
+    ضع(حد + 12،ن)
+    منطقة_صفر(حفظ،نهاية_قديمة)
+    سجل_ضع(0،حفظ)
+    ضع(موضع،حد)
+    أرجع 1
+نهاية
+
 دالة منطقة_اختم()
     اجعل حد = سجل(28)
     إن حد == 0
@@ -257,6 +323,13 @@
     اجعل موضع = سجل(5) - 4
     اجعل س = كلمة(موضع)
     اجعل نوع = وسم(س)
+    إن نوع == 4 و س >= حد
+        إن منطقة_ترقية_قائمة(س،حد،موضع)
+            أرجع 0
+        نهاية
+        منطقة_إلغاء()
+        أرجع 0
+    نهاية
     إن نوع != 0 و نوع != 1 و نوع != 2 و نوع != 3 و نوع != 6
         # A pre-existing container may return unchanged, never a newly
         # allocated container or one with backing crossing the saved mark.
