@@ -162,3 +162,6 @@ title: "Burhan documentation | توثيق برهان"
 [سجل المصادر وبصمات Git](portal/sources.json)
 
 {% endraw %}
+
+
+[مختبر برهان القابل للمشاركة | Shareable evidence gallery](community/)
