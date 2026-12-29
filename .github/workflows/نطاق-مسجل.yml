@@ -1,0 +1,78 @@
+name: Burhan registered arithmetic group
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'حزم_مضمنة/مهام/**'
+      - 'حزم_مضمنة/أمن_النقل/**'
+      - 'حزم_مضمنة/تشفير/**'
+      - 'حزم_مضمنة/نقل_النص/**'
+      - 'أدوات/برهان'
+      - 'لينكس/إكس86_64/**'
+      - '.github/workflows/نطاق-مسجل.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'حزم_مضمنة/مهام/**'
+      - 'حزم_مضمنة/أمن_النقل/**'
+      - 'حزم_مضمنة/تشفير/**'
+      - 'حزم_مضمنة/نقل_النص/**'
+      - 'أدوات/برهان'
+      - 'لينكس/إكس86_64/**'
+      - '.github/workflows/نطاق-مسجل.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Registered local and authenticated loopback arithmetic only
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          p="$RUNNER_TEMP/burhan-registered-group"
+          f="$root/حزم_مضمنة/مهام"
+          mkdir "$p"
+          clean() { env -i PATH=/not-present "$@"; }
+          compile() { clean "$root/أدوات/برهان" --root "$root" compile "$1" "$2" >/dev/null; }
+          compile "$f/اختبار_نطاق_مسجل.برهان" "$p/client-a"
+          compile "$f/اختبار_نطاق_مسجل.برهان" "$p/client-b"
+          cmp "$p/client-a" "$p/client-b"
+          compile "$f/عامل_موثق.برهان" "$p/worker"
+          clean "$p/client-a" local
+          umask 077
+          od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$p/key.hex"
+          test "$(wc -c < "$p/key.hex")" = 64
+          pids=()
+          cleanup() {
+            for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+            for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
+            rm -f "$p/key.hex"
+          }
+          trap cleanup EXIT
+          ready() {
+            for ((i=0;i<100;i++)); do
+              grep -qx READY "$1" && return 0
+              sleep 0.05
+            done
+            return 1
+          }
+          clean "$p/worker" 127.0.0.2 19461 "$p/key.hex" 1 > "$p/worker1.log" 2> "$p/worker1.err" & pids+=("$!")
+          clean "$p/worker" 127.0.0.3 19462 "$p/key.hex" 2 > "$p/worker2.log" 2> "$p/worker2.err" & pids+=("$!")
+          ready "$p/worker1.log"; ready "$p/worker2.log"
+          clean "$p/client-a" mixed 127.0.0.2 19461 127.0.0.3 19462 "$p/key.hex"
+          wait "${pids[0]}"; wait "${pids[1]}"; pids=()
+          test "$(grep -c '^AUTH TASK$' "$p/worker1.log")" = 1
+          test "$(grep -c '^AUTH TASK$' "$p/worker2.log")" = 2
+          clean "$p/worker" 127.0.0.2 19463 "$p/key.hex" 1 > "$p/wrong-worker.log" 2> "$p/wrong-worker.err" & pids+=("$!")
+          ready "$p/wrong-worker.log"
+          clean "$p/client-a" wrong-key 127.0.0.2 19463 127.0.0.3 19464 "$p/key.hex"
+          wait "${pids[0]}"; pids=()
+          grep -qx AUTH\ REJECT "$p/wrong-worker.log"
+          test "$(grep -c '^AUTH TASK$' "$p/wrong-worker.log" || true)" = 0
