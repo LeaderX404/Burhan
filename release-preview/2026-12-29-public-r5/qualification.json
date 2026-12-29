@@ -1,0 +1,172 @@
+{
+  "state": "qualified-public-release",
+  "source_commit": "083883410c11753ee131187affc35d03ec6e2243",
+  "source_tree": "a12fec9ded449aece57df9fb1288eb9b1c44eb72",
+  "source_paths_verified": 1486,
+  "pull_requests": [
+    174,
+    175,
+    176,
+    177
+  ],
+  "exact_head_176": "402a1b350fee8cc33748fd358c4684c039d37215",
+  "exact_head_176_runs": [
+    52401657817,
+    52401657831,
+    52401657928,
+    52401657821,
+    52401657826,
+    52401657820
+  ],
+  "post_merge_run_ids": [
+    52418201198,
+    52418201159,
+    52418201118,
+    52418201255,
+    52418201241,
+    52418201214
+  ],
+  "files": {
+    "Burhan-Linux-x86_64.tar.gz": "5d1c94543364c43a9b50196377c0aefa4d056fcef401cbca5e0009245954723d",
+    "Burhan-Source.tar.gz": "e2402ea58f067c2ed3597f91380bb1ea91a3757ff097581df83b375f78f39c04",
+    "ترقية-مشتركة.برهان": "2aa555b48781761e0a0986bb00e7baf7501974e15849c00deca7a4ad8f639292",
+    "memory-benchmark.json": "e9523bae4519236b63af619b55723978fd1ba2b2813bac44f62e8dd56a0669ab"
+  },
+  "native_seed_sha256": "e2f3ff2b7e4c530c9b619199377752f25078c6ad8b714de21ce475f915dc1b28",
+  "native_driver_sha256": "0116079ad2a51becee8ebf614dbf29e5a4c06c2d6a5732d07fdeb572a6054613",
+  "fresh_starter": {
+    "internal_hashes": "pass",
+    "hello_output": "13",
+    "region_cases": 5,
+    "independent_value_cases": 10,
+    "separate_builds_byte_identical": true,
+    "downstream_db_cases": 4,
+    "downstream_jadhwa_output": "[حق، محمول، [2، 2، [58، 64، 139، 154]]، تم]",
+    "downstream_note": "read-only pinned fixtures; no downstream changes"
+  },
+  "source_downloads_byte_identical": true,
+  "benchmark": {
+    "r4": {
+      "seconds": 0.27290937499856227,
+      "peak_kib": 65280.0
+    },
+    "previous": {
+      "seconds": 0.2980946825009596,
+      "peak_kib": 65280.0
+    },
+    "candidate": {
+      "seconds": 0.22727014149859315,
+      "peak_kib": 8352.0
+    }
+  },
+  "limitations": [
+    "bounded Linux x86-64 region recovery, not universal memory safety",
+    "no claim of C/Rust parity",
+    "no native Windows or physical GPU/NPU qualification"
+  ],
+  "artifact_blobs": {
+    "Burhan-Linux-x86_64.tar.gz": "a817360c49a882a24267943da01072ad8300cf34",
+    "Burhan-Source.tar.gz": "ee71c846669dd1ea036e3284e8a9d902f0716c22"
+  },
+  "native_post_merge_retry": {
+    "failed_job_id": 162147105345,
+    "reason": "authenticated negative peer readiness timeout",
+    "retry_job_id": 162160868919,
+    "retry_conclusion": "success",
+    "same_commit": true,
+    "checks_changed": false
+  },
+  "post_merge_jobs": {
+    "52418201198": [
+      {
+        "name": "exact-elf-publication",
+        "id": 162147105126,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "52418201159": [
+      {
+        "name": "verify",
+        "id": 162147105112,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "52418201118": [
+      {
+        "name": "native-and-artifact-validation",
+        "id": 162147103961,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "52418201255": [
+      {
+        "name": "region-keys",
+        "id": 162147104746,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "52418201241": [
+      {
+        "name": "verify",
+        "id": 162160868919,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "tls",
+        "id": 162160870432,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "legacy-wasm",
+        "id": 162160871480,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "tls-deadline-proof",
+        "id": 162160919364,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "runner-probe",
+        "id": 162160935317,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "memory-reclaim",
+        "id": 162160938199,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "52418201214": [
+      {
+        "name": "verify",
+        "id": 162147235142,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "native-wasm-generations",
+        "id": 162147235429,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "native-wasm-cross",
+        "id": 162147235442,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "post_merge_conclusions": "All 6 exact workflow runs and all 13 latest-attempt jobs successful"
+}
