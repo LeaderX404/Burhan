@@ -144,6 +144,13 @@ jobs:
           env -i PATH=/not-present ./أدوات/برهان verify-agent-inference "$RUNNER_TEMP/agent-inference"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-syntax "$RUNNER_TEMP/agent-syntax"
           env -i PATH=/not-present ./أدوات/برهان verify-agent-integrated "$RUNNER_TEMP/agent-integrated"
+      - name: Bounded disjunctive arithmetic contracts, 60 cases and 960 exact values
+        run: |
+          src="$PWD/اختبارات/أصلي/أنواع/شاهد-بدائل-حساب-واسع"
+          exe="$RUNNER_TEMP/disjunctive-arithmetic"
+          ./لينكس/إكس86_64/بذرة1 "$src.برهان" -o "$exe"
+          "$exe" >"$exe.out"
+          cmp "$src.out" "$exe.out"
       - name: Full native compiler, driver, libraries and app gate
         run: env -i PATH=/not-present ./أدوات/برهان verify "$RUNNER_TEMP/native"
       - name: Natural grammar production and offline lexical identity
