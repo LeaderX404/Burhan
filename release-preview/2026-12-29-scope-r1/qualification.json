@@ -1,0 +1,44 @@
+{
+  "release": "local-scope-r1",
+  "scope": "bounded local cooperative interpreter, typed ordered integers and signed division/remainder; Linux x86-64; not distributed or a security sandbox",
+  "source_commit": "d0403714398cfd69d20930967a00537fd380c787",
+  "source_tree": "4735da59a309cf0d31b31c00f2c4e6ebf2ba9afd",
+  "source_leaves": 1537,
+  "qualified_pr": {
+    "number": 182,
+    "head": "32e8c2c5304b722591e1f75688a1f21d9e8dbf2d",
+    "workflows": [
+      52483225999,
+      52483225998,
+      52483226070,
+      52483225973
+    ],
+    "all_11_jobs": "success",
+    "tree_exactly_matches_merged_source": true
+  },
+  "prior_main_181_postmerge": "all 12 jobs successful",
+  "postmerge_182": {
+    "runs": [
+      52500730123,
+      52500730182,
+      52500730087,
+      52500730076,
+      52500730134
+    ],
+    "status_at_release_preparation": "in progress; no postmerge claim"
+  },
+  "local_proof": {
+    "independent_builds": 2,
+    "scope_sha256": "e415b753fe5e3e7d0e19e8c0f38376633d98e71a4d6fe11807144d8c7d21d032",
+    "source_snapshot_exact": 1537,
+    "source_extraction_rebuild_matches": true,
+    "scope_gate": "LOCAL_SCOPE_OK",
+    "old_continuation_cases": 16,
+    "integer_division_oracle_pairs": 144,
+    "fresh_package_expected": [
+      "[5060، 5، -9، 0]",
+      "[5392، 5]"
+    ],
+    "partial_result_on_division_zero": false
+  }
+}
