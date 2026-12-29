@@ -11,7 +11,7 @@
 [English quick start](توثيق/بدء_بدء_إنجليزي.md) · [المساهمة / Contribute](CONTRIBUTING.md) · [الرؤية / Roadmap](توثيق/إنسان_آلة_لغة_خارطة_طريق.md)
 
 
-[مختبر برهان القابل للمشاركة](docs/community/index.html) · [التجربة العامة بعد نشر Pages](https://leaderx404.github.io/Burhan/community/) · [إعادة الإنتاج وشارة المجتمع](docs/community/README.md). يعرض المختبر نواتج تشغيل أصلية مثبتة؛ ليس محركًا حيًا في المتصفح.
+[مختبر برهان القابل للمشاركة](docs/community/index.md) · [التجربة العامة بعد نشر Pages](https://leaderx404.github.io/Burhan/community/) · [إعادة الإنتاج وشارة المجتمع](docs/community/README.md). يعرض المختبر نواتج تشغيل أصلية مثبتة؛ ليس محركًا حيًا في المتصفح.
 
 ## جرّبها في 30 ثانية | Try it in 30 seconds
 

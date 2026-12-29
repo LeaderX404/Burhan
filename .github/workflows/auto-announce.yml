@@ -14,7 +14,9 @@ jobs:
           ref: main
           persist-credentials: false
       - name: Generate reviewable draft
-        run: node docs/community/announcement.mjs "$GITHUB_EVENT_PATH" announcement.md
+        run: |
+          ./لينكس/إكس86_64/بذرة1 docs/community/إعلان.برهان -o "$RUNNER_TEMP/announcement"
+          "$RUNNER_TEMP/announcement" "$GITHUB_EVENT_PATH" > announcement.md
       - uses: actions/upload-artifact@v4
         with:
           name: release-announcement-draft
