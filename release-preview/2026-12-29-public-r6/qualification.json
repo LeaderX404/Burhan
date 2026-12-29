@@ -1,0 +1,195 @@
+{
+  "release": "2026-12-29-public-r6",
+  "source": {
+    "commit": "2ba52ba4b0219de842efd63683b413fe286b9b15",
+    "tree": "b33152eab5d36f4ce1dee452f96ee5184b9bfa6a",
+    "verified_leaf_count": 1500,
+    "previous_source_commit": "d57153691f279e6d5e862ed938288a0d7d038f31",
+    "previous_source_tree": "ee9978f9b826d3d738ab99985b61ee5ca0bbdbec",
+    "source_change_after_previous": "one Markdown downloads index only"
+  },
+  "checks": {
+    "final_main_exact": [
+      {
+        "id": 52456398510,
+        "jobs": [
+          {
+            "name": "memory-reclaim",
+            "id": 162274566696,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "legacy-wasm",
+            "id": 162274567010,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "verify",
+            "id": 162274567102,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "runner-probe",
+            "id": 162274567103,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "tls-deadline-proof",
+            "id": 162274567199,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "tls",
+            "id": 162274567208,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 52456398460,
+        "jobs": [
+          {
+            "name": "verify",
+            "id": 162274566242,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 52456398472,
+        "jobs": [
+          {
+            "name": "native-and-artifact-validation",
+            "id": 162274565574,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 52456398483,
+        "jobs": [
+          {
+            "name": "native-wasm-generations",
+            "id": 162274679358,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "native-wasm-cross",
+            "id": 162274679690,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "verify",
+            "id": 162274679996,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "previous_source_identical_path_filtered": [
+      {
+        "id": 52451206237,
+        "jobs": [
+          {
+            "name": "exact-elf-publication",
+            "id": 162257488420,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 52451206157,
+        "jobs": [
+          {
+            "name": "region-keys",
+            "id": 162257487779,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "total_successful_jobs": 13,
+    "superseded_previous_sovereign_run": {
+      "id": 52451206190,
+      "conclusion": "cancelled",
+      "reason": "concurrency cancellation by following main push",
+      "replacement": 52456398483
+    }
+  },
+  "archives": {
+    "Burhan-Linux-x86_64.tar.gz": {
+      "sha256": "13658bc029625add79d471d48f47160a803b5cbca7b72decfa0f121e2dda0361",
+      "bytes": 255568
+    },
+    "Burhan-Source.tar.gz": {
+      "sha256": "182c8fcb417f0e269da2786ef2dcbc9ee52a397a615f723dc92f0ec338befef2",
+      "bytes": 9830203
+    }
+  },
+  "starter": {
+    "seed_sha256": "48633aa4087d14db60f6029862f1c4835655483c65371e108ca0dc173b35fa26",
+    "driver_sha256": "42da7e6463fa8a523042d2411d3697841f8630b067a008442670cd1632032c33",
+    "independent_builds_byte_identical": true,
+    "internal_manifest_verified": 16,
+    "fresh_local_hello_stdout": "13\n"
+  },
+  "formal": {
+    "prior_ir_status_diagnostics_exact": 307,
+    "contracts": 60,
+    "contract_results": 960,
+    "independent_model": {
+      "cases": 1875,
+      "rectangles": 7500,
+      "enumerated_values": 24300,
+      "boundary_witnesses": 15000
+    },
+    "six_target_matrix": {
+      "accepted": 36,
+      "rejected_without_executable": 24,
+      "accepted_results": 378
+    },
+    "bounded_union": {
+      "alternatives_per_operand": 8,
+      "pairs": 64,
+      "operand_bound": 1000000
+    },
+    "fresh_local_contract_cases": {
+      "accepted": 3,
+      "refused_R002_no_executable": 3
+    },
+    "reviewer_pair": {
+      "original_stdout": "-12\n10\n",
+      "changed_only": "الناتج <= 15 → الناتج <= 14",
+      "invalid_independent_witness": {
+        "input": [
+          3,
+          5
+        ],
+        "result": 15
+      },
+      "refusal_diagnostic": "السطر 2، العمود 10 — R002: تعذر إثبات قيد refinement قبل التنفيذ\n",
+      "no_output_executable": true
+    },
+    "release_readme_example_stdout": "-10\n-8\n8\n10\n"
+  },
+  "limitations": [
+    "bounded proof, not all programs or general safety",
+    "no broad C/Rust performance assertion",
+    "no physical GPU/NPU qualification",
+    "bounded batch worker does not gain newly proved alternate contracts",
+    "actual public download verified separately after publishing exact branch"
+  ]
+}
