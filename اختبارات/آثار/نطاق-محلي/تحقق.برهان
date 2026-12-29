@@ -126,4 +126,27 @@
     نهاية
 نهاية
 تطابق(مجلد + "/calls-existing.out"، "")
+# Independent group execution must preserve the already checked values.
+لكل زوج في [["eight"،"values-eight"]،["two"،"values-two"]،["division"،"division-values"]،["calls"،"calls-eight"]]
+    تطابق(مجلد + "/parallel-" + زوج[0] + ".out"، لينكس_اقرأ_ملف(مجلد + "/" + زوج[1] + ".out"))
+    اجعل عدد = "8"
+    إن زوج[0] == "two"
+        اجعل عدد = "2"
+    نهاية
+    تطابق(مجلد + "/parallel-" + زوج[0] + "/workers-ready"، عدد)
+نهاية
+لكل اسم في ["فشل"،"وقود"،"قسمة-صفر"،"قيمة-نص"،"قيمة-دون-سطر"]
+    تطابق(مجلد + "/parallel-" + اسم + ".out"، "")
+    إن ليس يحتوي(لينكس_اقرأ_ملف(مجلد + "/parallel-" + اسم + ".err")،"S003: failed local task 2")
+        ارفض("لم يُرفض شقيق محلي")
+    نهاية
+نهاية
+تطابق(مجلد + "/parallel-خدمة-غير-محلية.out"، "")
+تطابق(مجلد + "/parallel-خدمة-غير-محلية.err"، "S001: مهمة 2 [تحضير]: خدمة خارج النطاق المحلي\n")
+تطابق(مجلد + "/parallel-siblings.out"، "")
+إن ليس يحتوي(لينكس_اقرأ_ملف(مجلد + "/parallel-siblings.err")،"S003: failed local task 8")
+    ارفض("لم يرفض فشل الشقيق الأخير")
+نهاية
+تطابق(مجلد + "/parallel-check.out"، "")
+تطابق(مجلد + "/parallel-single-bad.out"، "")
 اطبع سطر "LOCAL_SCOPE_OK"
