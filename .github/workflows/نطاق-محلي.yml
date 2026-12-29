@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'تطبيقات/جدولة.برهان'
+      - 'تطبيقات/نداءات_محلية.برهان'
       - 'أدوات/أصلي/*نطاق*.برهان'
       - 'أدوات/أصلي/مضيف.برهان'
       - 'أدوات/برهان'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'تطبيقات/جدولة.برهان'
+      - 'تطبيقات/نداءات_محلية.برهان'
       - 'أدوات/أصلي/*نطاق*.برهان'
       - 'أدوات/أصلي/مضيف.برهان'
       - 'أدوات/برهان'
@@ -106,5 +108,23 @@ jobs:
           test ! -s "$p/division-float.out"
           if clean "$p/division/scheduler" "$p/division/task-1" 1234 "$p/division/task-2" 1235 > "$p/division-legacy.out" 2> "$p/division-legacy.err"; then exit 1; fi
           test ! -s "$p/division-legacy.out"
+          calls() { clean "$p/a/scope" --calls "$root" "$@"; }
+          c="$f/نداءات"
+          calls "$p/calls-eight" "$c/وحدة.برهان" "$c/ثمانية.نداءات" > "$p/calls-eight.out"
+          calls "$p/calls-two" "$c/وحدة.برهان" "$c/اثنان.نداءات" > "$p/calls-two.out"
+          for n in فشل مجهول وسائط أثر; do
+            unit=وحدة
+            if test "$n" = أثر; then unit=أثر; fi
+            if calls "$p/calls-run-$n" "$c/$unit.برهان" "$c/$n.نداءات" > "$p/calls-$n.out" 2> "$p/calls-$n.err"; then exit 1; fi
+            test ! -s "$p/calls-$n.out"
+          done
+          for n in بتر فراغ إضافة حد زيادة تسعة; do
+            if calls "$p/calls-run-$n" "$c/وحدة.برهان" "$c/$n.نداءات" > "$p/calls-$n.out" 2> "$p/calls-$n.err"; then exit 1; fi
+            test ! -s "$p/calls-$n.out"
+            test ! -e "$p/calls-run-$n/module.برهان"
+            test ! -e "$p/calls-run-$n/call-1.برهان"
+          done
+          if calls "$p/calls-eight" "$c/وحدة.برهان" "$c/اثنان.نداءات" > "$p/calls-existing.out" 2> "$p/calls-existing.err"; then exit 1; fi
+          test ! -s "$p/calls-existing.out"
           compile "$f/تحقق.برهان" "$p/oracle"
           clean "$p/oracle" "$p"
