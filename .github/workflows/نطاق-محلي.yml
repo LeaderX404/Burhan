@@ -126,5 +126,27 @@ jobs:
           done
           if calls "$p/calls-eight" "$c/وحدة.برهان" "$c/اثنان.نداءات" > "$p/calls-existing.out" 2> "$p/calls-existing.err"; then exit 1; fi
           test ! -s "$p/calls-existing.out"
+          parallel() { clean "$p/a/scope" --parallel-values "$root" "$@"; }
+          parallel "$p/parallel-eight" "$f/طويل.برهان" "$f/قصير.برهان" "$f/قيمة-سالبة.برهان" "$f/قيمة-صفر.برهان" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" "$f/قصير.برهان" "$f/طويل.برهان" > "$p/parallel-eight.out"
+          parallel "$p/parallel-two" "$f/قيمة-حد-علوي.برهان" "$f/قيمة-حد-سفلي.برهان" > "$p/parallel-two.out"
+          parallel "$p/parallel-division" "$f/قسمة-1.برهان" "$f/قسمة-2.برهان" "$f/قسمة-3.برهان" "$f/قسمة-4.برهان" "$f/قسمة-5.برهان" "$f/قسمة-6.برهان" "$f/قسمة-7.برهان" "$f/قسمة-8.برهان" > "$p/parallel-division.out"
+          clean "$p/a/scope" --parallel-calls "$root" "$p/parallel-calls" "$c/وحدة.برهان" "$c/ثمانية.نداءات" > "$p/parallel-calls.out"
+          for n in فشل وقود خدمة-غير-محلية قسمة-صفر قيمة-نص قيمة-دون-سطر; do
+            if parallel "$p/parallel-run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/parallel-$n.out" 2> "$p/parallel-$n.err"; then exit 1; fi
+            test ! -s "$p/parallel-$n.out"
+            test ! -e "$p/parallel-run-$n/workers-ready"
+            test -z "$(find "$p/parallel-run-$n" -maxdepth 1 -name 'value-*' -print)"
+          done
+          if parallel "$p/parallel-siblings" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/طويل.برهان" "$f/فشل.برهان" > "$p/parallel-siblings.out" 2> "$p/parallel-siblings.err"; then exit 1; fi
+          test ! -s "$p/parallel-siblings.out"
+          test ! -e "$p/parallel-siblings/workers-ready"
+          test -z "$(find "$p/parallel-siblings" -maxdepth 1 -name 'value-*' -print)"
+          for n in eight two division calls; do
+            test -z "$(find "$p/parallel-$n" -maxdepth 1 -name 'value-*' -print)"
+          done
+          clean "$p/parallel-two/scheduler" --local-check "$p/parallel-two/task-1" "$p/parallel-two/task-2" > "$p/parallel-check.out"
+          if clean "$p/parallel-two/scheduler" --local-single "$p/parallel-two/task-1" "$p/parallel-two/task-2" > "$p/parallel-single-bad.out" 2> "$p/parallel-single-bad.err"; then exit 1; fi
+          test ! -s "$p/parallel-check.out"
+          test ! -s "$p/parallel-single-bad.out"
           compile "$f/تحقق.برهان" "$p/oracle"
           clean "$p/oracle" "$p"
