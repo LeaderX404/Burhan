@@ -16,6 +16,19 @@
 # fixed-quotient refinement rule. The full compiler source is untouched.
 # Exact single replacement fails closed if the canonical rule changes.
 اجعل س = مرة(س،"                إن ح==ص و يسار[0]//ح==يسار[1]//ح\n                    أرجع قيد_مجال_إلى_قيد([يسار[0]%ح،يسار[1]%ح])\n                نهاية\n"،"")
+# Refinement contracts are outside this closed worker. Exclude the new
+# disjunctive transfer helper from this composition, retain the conservative
+# transfer and independent grammar refusal. Both markers must be unique.
+اجعل بداية_بدائل = قسم(س،"دالة قيد_حساب_بدائل(عامل، يسار، يمين، أ، ب)\n")
+إن طول(بداية_بدائل)!=2
+    ارفض("worker disjunctive composition contract changed")
+نهاية
+اجعل نهاية_بدائل = قسم(بداية_بدائل[1]،"دالة قيد_فرع_ممكن(فرع)\n")
+إن طول(نهاية_بدائل)!=2
+    ارفض("worker disjunctive boundary changed")
+نهاية
+اجعل س = بداية_بدائل[0]+"دالة قيد_فرع_ممكن(فرع)\n"+نهاية_بدائل[1]
+اجعل س = مرة(س،"قيد_حساب_بدائل(عامل، مجال_يسار، مجال_يمين، قيد_يسار، قيد_يمين)"،"قيد_حساب_مجال(عامل، مجال_يسار، مجال_يمين، قيد_يمين)")
 # The supervisor passes a private, digest-checked copy as argument 1.
 اجعل س = مرة(س،"اجعل زه_نواة = لينكس_اقرأ_ملف(\""+تشغيل+"\")"،"اجعل زه_نواة = لينكس_اقرأ_ملف(لينكس_وسيط(1))")
 اجعل س = مرة(س،"اجعل زب_رقم = 1\n"،"اجعل زب_رقم = 2\n")
