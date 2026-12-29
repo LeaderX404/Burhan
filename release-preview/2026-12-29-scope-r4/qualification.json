@@ -1,0 +1,65 @@
+{
+  "release": "Scope R4",
+  "source_commit": "ff305686d1180cac1f49234472048d7365950145",
+  "source_tree": "5c7f3fc2c6c154c8a88fb3e1e36d550ffd34ff09",
+  "source_paths": 1581,
+  "qualified_pr_head": "df3c2ba618f01b5418987ac0b6c14360c18f440a",
+  "pr_workflow_runs": [
+    52560098433,
+    52560098515,
+    52560098364,
+    52560098343
+  ],
+  "pr_jobs_success": 11,
+  "previous_main_checks": "success",
+  "post_merge_checks_at_packaging": "in_progress",
+  "post_merge_workflow_runs": [
+    52578216062,
+    52578216030,
+    52578216106,
+    52578216038,
+    52578216085
+  ],
+  "binary_sha256": "3355a1b1c2920efbe3324f83788065ceb546ce0c79718242833de31b7a36419c",
+  "deterministic_rebuilds": 2,
+  "internal_checksums": 29,
+  "fresh_directory_parallel_calls": [
+    15,
+    55,
+    -18,
+    42,
+    1,
+    1,
+    21,
+    0
+  ],
+  "fresh_directory_parallel_values": [
+    5392,
+    5390,
+    5392,
+    5390,
+    5408,
+    5410,
+    5408,
+    5410
+  ],
+  "ready_workers": 8,
+  "zero_divisor_stdout_bytes": 0,
+  "zero_divisor_ready_receipt": false,
+  "archives": {
+    "burhan-local-scope-r4-linux-x86_64.tar.gz": "c22d23a03c0cc175affc970071681109680998e65abb5e6c67fa727480aa0cdd",
+    "burhan-local-scope-r4-source.tar.gz": "f0bdc83d193f842f634793d1b704ccf6f60b25135e8b4dbc52587d676bdb1bec"
+  },
+  "registered_demo_sha256": "f5ddd36123ff01dc95a255a6ebacac8d7eb04291b1cac232d01882e681bed729",
+  "seed_sha256": "adcb1c9c6d4aee6e2e269c022319ae5ec73e964ad27494de7b72ec4381e11285",
+  "registered_demo_local": "REGISTERED LOCAL OK",
+  "registered_loopback_results": [
+    15,
+    99,
+    1000000,
+    21,
+    0
+  ],
+  "registered_no_fallback": true,
+  "physical_hosts_verified": false
+}
