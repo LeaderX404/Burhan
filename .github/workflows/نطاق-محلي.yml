@@ -93,5 +93,18 @@ jobs:
           test ! -s "$p/join-failed.out"
           if clean "$p/a/scope" > "$p/no-argv.out" 2> "$p/no-argv.err"; then exit 1; fi
           test ! -s "$p/no-argv.out"
+          for n in 1 2 3 4 5 6 7 8; do
+            compile "$f/قسمة-$n.برهان" "$p/division-native-$n"
+            clean "$p/division-native-$n" > "$p/division-native-$n.out"
+          done
+          values "$p/division" "$f/قسمة-1.برهان" "$f/قسمة-2.برهان" "$f/قسمة-3.برهان" "$f/قسمة-4.برهان" "$f/قسمة-5.برهان" "$f/قسمة-6.برهان" "$f/قسمة-7.برهان" "$f/قسمة-8.برهان" > "$p/division-values.out"
+          for n in قسمة-صفر باقي-صفر; do
+            if values "$p/division-run-$n" "$f/قصير.برهان" "$f/$n.برهان" > "$p/division-$n.out" 2> "$p/division-$n.err"; then exit 1; fi
+            test ! -s "$p/division-$n.out"
+          done
+          if values "$p/division-float" "$f/قصير.برهان" "$f/قسمة-عشرية.برهان" > "$p/division-float.out" 2> "$p/division-float.err"; then exit 1; fi
+          test ! -s "$p/division-float.out"
+          if clean "$p/division/scheduler" "$p/division/task-1" 1234 "$p/division/task-2" 1235 > "$p/division-legacy.out" 2> "$p/division-legacy.err"; then exit 1; fi
+          test ! -s "$p/division-legacy.out"
           compile "$f/تحقق.برهان" "$p/oracle"
           clean "$p/oracle" "$p"
