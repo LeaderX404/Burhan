@@ -41,10 +41,10 @@ jobs:
           "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
           "$seed" "$d/cross.برهان" -o "$d/cross"
           "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
-          for n in سلوك قديم حد قيمة سداسي سعة عدد; do
+          for n in سلوك قديم حد قيمة سداسي سعة عدد حد-كامل; do
             "$d/cross" "$root/اختبارات/أصلي/مخزن-بايتات/$n.برهان" -o "$payload/$n"
           done
-          (cd "$payload"; sha256sum compiler سلوك قديم حد قيمة سداسي سعة عدد > SHA256SUMS)
+          (cd "$payload"; sha256sum compiler سلوك قديم حد قيمة سداسي سعة عدد حد-كامل > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: arm-buffers
@@ -68,10 +68,12 @@ jobs:
         run: |
           d="$RUNNER_TEMP/arm-buffers"
           (cd "$d"; sha256sum -c SHA256SUMS)
-          chmod u+x "$d"/{compiler,سلوك,قديم,حد,قيمة,سداسي,سعة,عدد}
+          chmod u+x "$d"/{compiler,سلوك,قديم,حد,قيمة,سداسي,سعة,عدد,حد-كامل}
           test "$(uname -m)" = aarch64
           "$d/سلوك" > "$d/result"
           printf 'RAW_BUFFER_OK\n' | cmp - "$d/result"
+          "$d/حد-كامل" > "$d/result"
+          printf 'RAW_BUFFER_MAX_OK\n' | cmp - "$d/result"
           for pair in قديم:B001 حد:B006 قيمة:B008 سداسي:سداسي سعة:B002 عدد:B005; do
             n=${pair%:*}
             expected=${pair#*:}
@@ -82,4 +84,4 @@ jobs:
           cmp "$d/سلوك" "$d/native-test"
           "$d/native-test" > "$d/result"
           printf 'RAW_BUFFER_OK\n' | cmp - "$d/result"
-          echo 'BURHAN_ARM64_RAW_BUFFER=10000 recycle cycles; 6/6 fail-closed; native compiler byte parity'
+          echo 'BURHAN_ARM64_RAW_BUFFER=10000 recycle cycles; 512 MiB max boundary; 6/6 fail-closed; native compiler byte parity'
