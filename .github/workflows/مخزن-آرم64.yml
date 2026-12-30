@@ -1,0 +1,85 @@
+name: ARM64 native byte buffer qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/مخزن-آرم64.yml'
+  pull_request:
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/مخزن-آرم64.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build compiler and existing raw buffer fixtures
+        shell: bash
+        run: |
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          d="$RUNNER_TEMP/arm-cross"
+          payload="$RUNNER_TEMP/arm-buffers"
+          mkdir -p "$d" "$payload"
+          printf '%s  %s\n' 7e4fe44abf58e076ca79aa401ce1a31a9b004fbd344bd549a0181b23d77c63ea "$seed" | sha256sum -c -
+          for part in نواة تشغيل بذرة; do
+            "$seed" "$root/لينكس/آرم64/ربط_$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-نواة" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-تشغيل" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
+          for n in سلوك قديم حد قيمة سداسي سعة عدد; do
+            "$d/cross" "$root/اختبارات/أصلي/مخزن-بايتات/$n.برهان" -o "$payload/$n"
+          done
+          (cd "$payload"; sha256sum compiler سلوك قديم حد قيمة سداسي سعة عدد > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arm-buffers
+          path: ${{ runner.temp }}/arm-buffers
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: arm-buffers
+          path: ${{ runner.temp }}/arm-buffers
+      - name: Run raw buffer tests and rebuild using native ARM64 compiler
+        shell: bash
+        run: |
+          d="$RUNNER_TEMP/arm-buffers"
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{compiler,سلوك,قديم,حد,قيمة,سداسي,سعة,عدد}
+          test "$(uname -m)" = aarch64
+          "$d/سلوك" > "$d/result"
+          printf 'RAW_BUFFER_OK\n' | cmp - "$d/result"
+          for pair in قديم:B001 حد:B006 قيمة:B008 سداسي:سداسي سعة:B002 عدد:B005; do
+            n=${pair%:*}
+            expected=${pair#*:}
+            if "$d/$n" > "$d/out" 2> "$d/err"; then exit 1; fi
+            grep -F "$expected" "$d/err"
+          done
+          "$d/compiler" "$PWD/اختبارات/أصلي/مخزن-بايتات/سلوك.برهان" -o "$d/native-test"
+          cmp "$d/سلوك" "$d/native-test"
+          "$d/native-test" > "$d/result"
+          printf 'RAW_BUFFER_OK\n' | cmp - "$d/result"
+          echo 'BURHAN_ARM64_RAW_BUFFER=10000 recycle cycles; 6/6 fail-closed; native compiler byte parity'
