@@ -1,0 +1,98 @@
+name: Native raw buffer copying
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/نسخ-مخزن/**'
+      - '.github/workflows/نسخ-مخزن.yml'
+  pull_request:
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/نسخ-مخزن/**'
+      - '.github/workflows/نسخ-مخزن.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Native x86-64 raw copy tests and ARM64 cross build
+        shell: bash
+        run: |
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          src="$root/اختبارات/أصلي/نسخ-مخزن"
+          d="$RUNNER_TEMP/copy-cross"
+          x="$RUNNER_TEMP/copy-x86"
+          payload="$RUNNER_TEMP/copy-arm"
+          mkdir -p "$d" "$x" "$payload"
+          (cd "$root/لينكس/إكس86_64"; sha256sum -c SHA256SUMS)
+          for n in سلوك تداخل حد قديم; do
+            "$seed" "$src/$n.برهان" -o "$x/$n"
+          done
+          "$x/سلوك" > "$x/result"
+          printf 'RAW_COPY_OK\n' | cmp - "$x/result"
+          for pair in تداخل:B014 حد:B006 قديم:B001; do
+            n=${pair%:*}; expected=${pair#*:}
+            if "$x/$n" > "$x/out" 2>"$x/err"; then exit 1; fi
+            grep -F "$expected" "$x/err"
+          done
+          for part in نواة تشغيل بذرة; do
+            "$seed" "$root/لينكس/آرم64/ربط_$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-نواة" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-تشغيل" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
+          for n in سلوك تداخل حد قديم; do
+            "$d/cross" "$src/$n.برهان" -o "$payload/$n"
+          done
+          (cd "$payload"; sha256sum compiler سلوك تداخل حد قديم > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: copy-arm
+          path: ${{ runner.temp }}/copy-arm
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: copy-arm
+          path: ${{ runner.temp }}/copy-arm
+      - name: Execute 32 MiB raw copy and reject invalid operations on ARM64
+        shell: bash
+        run: |
+          d="$RUNNER_TEMP/copy-arm"
+          test "$(uname -m)" = aarch64
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{compiler,سلوك,تداخل,حد,قديم}
+          "$d/سلوك" > "$d/result"
+          printf 'RAW_COPY_OK\n' | cmp - "$d/result"
+          for pair in تداخل:B014 حد:B006 قديم:B001; do
+            n=${pair%:*}; expected=${pair#*:}
+            if "$d/$n" > "$d/out" 2>"$d/err"; then exit 1; fi
+            grep -F "$expected" "$d/err"
+          done
+          "$d/compiler" "$PWD/اختبارات/أصلي/نسخ-مخزن/سلوك.برهان" -o "$d/native-test"
+          cmp "$d/سلوك" "$d/native-test"
+          "$d/native-test" > "$d/result"
+          printf 'RAW_COPY_OK\n' | cmp - "$d/result"
+          echo 'RAW_COPY_ARM64=32MiB; byte-identical native output; invalid overlap/range/stale rejected'

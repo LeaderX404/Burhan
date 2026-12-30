@@ -1,0 +1,106 @@
+name: ARM64 binary file snapshot qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'لينكس/إكس86_64/بذرة1'
+      - 'اختبارات/أصلي/ملف-آرم64/**'
+      - '.github/workflows/ملف-آرم64.yml'
+  pull_request:
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'لينكس/إكس86_64/بذرة1'
+      - 'اختبارات/أصلي/ملف-آرم64/**'
+      - '.github/workflows/ملف-آرم64.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build native ARM64 compiler and file snapshot workers
+        shell: bash
+        run: |
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          d="$RUNNER_TEMP/arm-cross"
+          payload="$RUNNER_TEMP/arm-files"
+          mkdir -p "$d" "$payload"
+          (cd "$root/لينكس/إكس86_64"; sha256sum -c SHA256SUMS)
+          for part in نواة تشغيل بذرة; do
+            "$seed" "$root/لينكس/آرم64/ربط_$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-نواة" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-تشغيل" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          test "$(wc -m < "$d/cross.برهان")" -le 524288
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
+          for n in ملف ملف-قديم; do
+            "$d/cross" "$root/اختبارات/أصلي/ملف-آرم64/$n.برهان" -o "$payload/$n"
+          done
+          (cd "$payload"; sha256sum compiler ملف ملف-قديم > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arm-files
+          path: ${{ runner.temp }}/arm-files
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: arm-files
+          path: ${{ runner.temp }}/arm-files
+      - name: Execute binary snapshots on native ARM64 and compare self-built ELF
+        shell: bash
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/arm-files"
+          test "$(uname -m)" = aarch64
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{compiler,ملف,ملف-قديم}
+          "$d/compiler" "$PWD/اختبارات/أصلي/ملف-آرم64/ملف.برهان" -o "$d/rebuilt"
+          cmp "$d/ملف" "$d/rebuilt"
+          printf '\000\377\200A' > "$d/image"
+          dd if=/dev/zero bs=1M count=6 status=none >> "$d/image"
+          printf '\001\002\376\377' >> "$d/image"
+          for exe in ملف rebuilt; do
+            "$d/$exe" "$d/image" 8388608 > "$d/result"
+            printf '6291464\n[0، 255، 128، 65]\n[1، 2، 254، 255]\n' | cmp - "$d/result"
+          done
+          printf '\000\377\200A\001\002\376\377' > "$d/small"
+          "$d/ملف" "$d/small" 8 > "$d/result"
+          printf '8\n[0، 255، 128، 65]\n[1، 2، 254، 255]\n' | cmp - "$d/result"
+          touch "$d/empty"
+          mkfifo "$d/fifo"
+          for p in "$d/empty" "$d/image"; do
+            if "$d/ملف" "$p" 4 > "$d/out" 2>"$d/err"; then exit 1; fi
+            grep -F 'B010' "$d/err"
+            test ! -s "$d/out"
+          done
+          for p in "$d" "$d/fifo" /dev/null; do
+            if timeout 3 "$d/ملف" "$p" 100 > "$d/out" 2>"$d/err"; then exit 1; fi
+            grep -F 'B011' "$d/err"
+            test ! -s "$d/out"
+          done
+          if "$d/ملف" "$d/absent" 100 > "$d/out" 2>"$d/err"; then exit 1; fi
+          test -s "$d/err"
+          test ! -s "$d/out"
+          if "$d/ملف-قديم" "$d/small" > "$d/out" 2>"$d/err"; then exit 1; fi
+          grep -F 'B001' "$d/err"
+          echo 'BURHAN_ARM64_BINARY_FILES=6MiB+; fail-closed; byte-identical self-hosted ELF'
