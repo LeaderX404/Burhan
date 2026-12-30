@@ -1,0 +1,75 @@
+name: ARM64 reusable stdin qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/نافذة-آرم64.yml'
+  pull_request:
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/مخزن-بايتات/**'
+      - '.github/workflows/نافذة-آرم64.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build stream tests with pinned Burhan compiler
+        shell: bash
+        run: |
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          d="$RUNNER_TEMP/stream-cross"
+          payload="$RUNNER_TEMP/arm-stream"
+          mkdir -p "$d" "$payload"
+          printf '%s  %s\n' 7e4fe44abf58e076ca79aa401ce1a31a9b004fbd344bd549a0181b23d77c63ea "$seed" | sha256sum -c -
+          for part in نواة تشغيل بذرة; do
+            "$seed" "$root/لينكس/آرم64/ربط_$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-نواة" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-تشغيل" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          for n in تدفق مدخل-كبير; do
+            "$d/cross" "$root/اختبارات/أصلي/مخزن-بايتات/$n.برهان" -o "$payload/$n"
+          done
+          (cd "$payload"; sha256sum تدفق مدخل-كبير > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arm-stream
+          path: ${{ runner.temp }}/arm-stream
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: cross
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: arm-stream
+          path: ${{ runner.temp }}/arm-stream
+      - name: Verify reusable window and unchanged single-input limit
+        shell: bash
+        run: |
+          d="$RUNNER_TEMP/arm-stream"
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{تدفق,مدخل-كبير}
+          test "$(uname -m)" = aarch64
+          awk 'BEGIN {for(i=0;i<640;i++){for(j=0;j<8192;j++)printf "%s",i?"b":"a";printf "\n"};printf "tail"}' > "$d/input"
+          "$d/تدفق" < "$d/input" > "$d/result"
+          printf 'STREAM_WINDOW_OK\n' | cmp - "$d/result"
+          head -c 4194305 /dev/zero | tr '\000' 'x' > "$d/oversize"
+          if "$d/مدخل-كبير" < "$d/oversize" > "$d/out" 2> "$d/err"; then exit 1; fi
+          grep -F 'المدخل كبير جدا' "$d/err"
+          echo 'BURHAN_ARM64_STREAM=5MiB reused; single input limit preserved'
