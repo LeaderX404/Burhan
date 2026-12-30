@@ -49,3 +49,38 @@ jobs:
           head -c 4194305 /dev/zero | tr '\000' 'x' > "$d/oversize"
           if "$d/مدخل-كبير" < "$d/oversize" > "$d/out" 2> "$d/err"; then exit 1; fi
           grep -F 'المدخل كبير جدا' "$d/err"
+      - name: Binary regular-file snapshot gate
+        shell: bash
+        run: |
+          set -eu
+          seed="$PWD/لينكس/إكس86_64/بذرة1"
+          src="$PWD/اختبارات/أصلي/مخزن-بايتات"
+          d="$RUNNER_TEMP/raw-files"
+          mkdir "$d"
+          "$seed" "$src/ملف.برهان" -o "$d/file"
+          "$seed" "$src/ملف-قديم.برهان" -o "$d/stale"
+          printf '\000\377\200A' > "$d/image"
+          dd if=/dev/zero bs=1M count=6 status=none >> "$d/image"
+          printf '\001\002\376\377' >> "$d/image"
+          "$d/file" "$d/image" 8388608 > "$d/result"
+          printf '6291464\n[0، 255، 128، 65]\n[1، 2، 254، 255]\n' | cmp - "$d/result"
+          printf '\000\377\200A\001\002\376\377' > "$d/small"
+          "$d/file" "$d/small" 8 > "$d/result"
+          printf '8\n[0، 255، 128، 65]\n[1، 2، 254، 255]\n' | cmp - "$d/result"
+          touch "$d/empty"
+          mkfifo "$d/fifo"
+          for p in empty image; do
+            if "$d/file" "$d/$p" 4 > "$d/out" 2>"$d/err"; then exit 1; fi
+            grep -F 'B010' "$d/err"
+            test ! -s "$d/out"
+          done
+          for p in "$d" "$d/fifo" /dev/null; do
+            if timeout 3 "$d/file" "$p" 100 > "$d/out" 2>"$d/err"; then exit 1; fi
+            grep -F 'B011' "$d/err"
+            test ! -s "$d/out"
+          done
+          if "$d/file" "$d/absent" 100 > "$d/out" 2>"$d/err"; then exit 1; fi
+          test -s "$d/err"
+          test ! -s "$d/out"
+          if "$d/stale" "$d/small" > "$d/out" 2>"$d/err"; then exit 1; fi
+          grep -F 'B001' "$d/err"
