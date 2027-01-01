@@ -1,0 +1,119 @@
+name: ARM64 native KVM session ABI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'لينكس/إكس86_64/بذرة1'
+      - 'اختبارات/أصلي/آلة-كي-في-إم/**'
+      - '.github/workflows/آلة-كي-في-إم.yml'
+  pull_request:
+    paths:
+      - 'لينكس/آرم64/**'
+      - 'لينكس/إكس86_64/بذرة1'
+      - 'اختبارات/أصلي/آلة-كي-في-إم/**'
+      - '.github/workflows/آلة-كي-في-إم.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile exact runtime ABI algorithm and fault oracle using Burhan
+        shell: bash
+        run: |
+          set -eu
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          d="$RUNNER_TEMP/kvm"
+          mkdir -p "$d"
+          (cd "$root/لينكس/إكس86_64"; sha256sum -c SHA256SUMS)
+          cat "$root/لينكس/آرم64/آلة_كي_في_إم.برهان" "$root/اختبارات/أصلي/آلة-كي-في-إم/محاكاة.برهان" > "$d/oracle.برهان"
+          "$seed" "$d/oracle.برهان" -o "$d/oracle"
+          for mode in prepare run missing; do
+            "$d/oracle" "$mode" | grep -Fx KVM_NATIVE_UAPI_OK
+          done
+          "$d/oracle" run 0 | grep -Fx KVM_NATIVE_UAPI_OK
+          for f in $(seq 1 34); do
+            if "$d/oracle" run "$f" > "$d/out" 2> "$d/err"; then exit 1; fi
+            grep -F 'KVM:' "$d/err"
+            test ! -s "$d/out"
+          done
+          for mode in not-char wrong-device bad-size bad-map bad-mmio bad-exit; do
+            if "$d/oracle" "$mode" > "$d/out" 2> "$d/err"; then exit 1; fi
+            grep -F 'KVM:' "$d/err"
+            test ! -s "$d/out"
+          done
+      - name: Build actual ARM64 self-hosting compiler and KVM probe
+        shell: bash
+        run: |
+          set -eu
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          d="$RUNNER_TEMP/kvm"
+          payload="$RUNNER_TEMP/kvm-payload"
+          mkdir -p "$payload"
+          cp "$root/لينكس/آرم64/ربط_نواة.برهان" "$d/link-core.برهان"
+          cp "$root/لينكس/آرم64/ربط_تشغيل.برهان" "$d/link-runtime.برهان"
+          cp "$root/لينكس/آرم64/ربط_بذرة.برهان" "$d/link-seed.برهان"
+          for part in core runtime seed; do
+            "$seed" "$d/link-$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-core" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-runtime" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-seed" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          test "$(wc -m < "$d/cross.برهان")" -le 524288
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
+          cp "$root/اختبارات/أصلي/آلة-كي-في-إم/مسبار.برهان" "$payload/probe.برهان"
+          "$d/cross" "$payload/probe.برهان" -o "$payload/probe"
+          (cd "$payload"; sha256sum compiler probe probe.برهان > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kvm-payload
+          path: ${{ runner.temp }}/kvm-payload
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kvm-payload
+          path: ${{ runner.temp }}/kvm-payload
+      - name: Recompile and test fail-closed on actual ARM64 Linux
+        shell: bash
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/kvm-payload"
+          test "$(uname -m)" = aarch64
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{compiler,probe}
+          "$d/compiler" "$d/probe.برهان" -o "$d/rebuilt"
+          cmp "$d/probe" "$d/rebuilt"
+          for exe in probe rebuilt; do
+            timeout 30 "$d/$exe" "$d/missing" valid | grep -Fx 77
+            for mode in size pc dtb freed; do
+              if timeout 30 "$d/$exe" "$d/missing" "$mode" > "$d/out" 2> "$d/err"; then exit 1; fi
+              test -s "$d/err"
+              test ! -s "$d/out"
+            done
+            if timeout 30 "$d/$exe" /dev/null valid > "$d/out" 2> "$d/err"; then exit 1; fi
+            grep -F 'KVM: expected KVM character device' "$d/err"
+            test ! -s "$d/out"
+          done
+          if test -r /dev/kvm && test -w /dev/kvm; then
+            timeout 30 "$d/probe" /dev/kvm valid | grep -Fx 0
+            echo 'KVM_PREPARATION=real device; guest not run'
+          else
+            echo 'KVM_PREPARATION=not tested; device unavailable'
+          fi
