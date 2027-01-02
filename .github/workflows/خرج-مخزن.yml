@@ -1,0 +1,116 @@
+name: Native binary buffer stdout
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/خرج-مخزن/**'
+      - '.github/workflows/خرج-مخزن.yml'
+  pull_request:
+    paths:
+      - 'لينكس/إكس86_64/**'
+      - 'لينكس/آرم64/**'
+      - 'اختبارات/أصلي/خرج-مخزن/**'
+      - '.github/workflows/خرج-مخزن.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and execute x86 binary stdout, then cross-compile ARM64
+        shell: bash
+        run: |
+          root="$PWD"
+          seed="$root/لينكس/إكس86_64/بذرة1"
+          src="$root/اختبارات/أصلي/خرج-مخزن"
+          d="$RUNNER_TEMP/output-cross"
+          x="$RUNNER_TEMP/output-x86"
+          payload="$RUNNER_TEMP/output-arm"
+          mkdir -p "$d" "$x" "$payload"
+          (cd "$root/لينكس/إكس86_64"; sha256sum -c SHA256SUMS)
+          for n in سلوك حد قديم سقف سقف-مباشر; do
+            "$seed" "$src/$n.برهان" -o "$x/$n"
+          done
+          test_dir="$x"
+          python3 -c 'import sys;sys.stdout.buffer.write(bytes(range(256))*16384)' > "$test_dir/input"
+          "$test_dir/سلوك" "$test_dir/input" > "$test_dir/output"
+          cmp "$test_dir/input" "$test_dir/output"
+          for pair in حد:B006 قديم:B001 سقف-مباشر:خرج; do
+            n=${pair%:*}
+            expected=${pair#*:}
+            if "$test_dir/$n" > "$test_dir/out" 2>"$test_dir/err"; then exit 1; fi
+            test ! -s "$test_dir/out"
+            grep -F "$expected" "$test_dir/err"
+          done
+          if "$test_dir/سقف" > "$test_dir/out" 2>"$test_dir/err"; then exit 1; fi
+          printf x | cmp - "$test_dir/out"
+          grep -F 'تجاوز سعة الخرج' "$test_dir/err"
+          if "$test_dir/سلوك" "$test_dir/input" > /dev/full 2>"$test_dir/err"; then exit 1; fi
+          echo 'RAW_STDOUT=4MiB byte-exact; quota shared; bounds, stale handle and write failure rejected'
+          for part in نواة تشغيل بذرة; do
+            "$seed" "$root/لينكس/آرم64/ربط_$part.برهان" -o "$d/link-$part"
+          done
+          "$d/link-نواة" "$root" > "$d/core.برهان"
+          "$seed" "$d/core.برهان" -o "$d/core"
+          "$d/link-تشغيل" "$root" > "$d/runtime.برهان"
+          "$d/core" < "$d/runtime.برهان" > "$d/runtime.hex"
+          "$d/link-بذرة" "$root" "$d/runtime.hex" > "$d/cross.برهان"
+          "$seed" "$d/cross.برهان" -o "$d/cross"
+          "$d/cross" "$d/cross.برهان" -o "$payload/compiler"
+          for n in سلوك حد قديم سقف سقف-مباشر; do
+            "$d/cross" "$src/$n.برهان" -o "$payload/$n"
+          done
+          (cd "$payload"; sha256sum compiler سلوك حد قديم سقف سقف-مباشر > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: output-arm
+          path: ${{ runner.temp }}/output-arm
+          if-no-files-found: error
+          retention-days: 3
+  native:
+    needs: cross
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: output-arm
+          path: ${{ runner.temp }}/output-arm
+      - name: Native ARM64 binary stdout and deterministic self-hosting
+        shell: bash
+        run: |
+          d="$RUNNER_TEMP/output-arm"
+          src="$PWD/اختبارات/أصلي/خرج-مخزن"
+          test "$(uname -m)" = aarch64
+          (cd "$d"; sha256sum -c SHA256SUMS)
+          chmod u+x "$d"/{compiler,سلوك,حد,قديم,سقف,سقف-مباشر}
+          test_dir="$d"
+          python3 -c 'import sys;sys.stdout.buffer.write(bytes(range(256))*16384)' > "$test_dir/input"
+          "$test_dir/سلوك" "$test_dir/input" > "$test_dir/output"
+          cmp "$test_dir/input" "$test_dir/output"
+          for pair in حد:B006 قديم:B001 سقف-مباشر:خرج; do
+            n=${pair%:*}
+            expected=${pair#*:}
+            if "$test_dir/$n" > "$test_dir/out" 2>"$test_dir/err"; then exit 1; fi
+            test ! -s "$test_dir/out"
+            grep -F "$expected" "$test_dir/err"
+          done
+          if "$test_dir/سقف" > "$test_dir/out" 2>"$test_dir/err"; then exit 1; fi
+          printf x | cmp - "$test_dir/out"
+          grep -F 'تجاوز سعة الخرج' "$test_dir/err"
+          if "$test_dir/سلوك" "$test_dir/input" > /dev/full 2>"$test_dir/err"; then exit 1; fi
+          echo 'RAW_STDOUT=4MiB byte-exact; quota shared; bounds, stale handle and write failure rejected'
+          "$d/compiler" "$src/سلوك.برهان" -o "$d/native-test"
+          cmp "$d/سلوك" "$d/native-test"
+          "$d/native-test" "$d/input" > "$d/native-output"
+          cmp "$d/input" "$d/native-output"
